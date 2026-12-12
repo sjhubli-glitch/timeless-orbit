@@ -312,6 +312,67 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   .bottom{gap:6px}.log{max-height:48px}
 }
 
+
+/* ===== seats with a fan of face-down cards, all players around the table ===== */
+:root{--back:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20160%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22g%22%20cx%3D%2250%25%22%20cy%3D%2250%25%22%20r%3D%2270%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%232b8a60%22/%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%2316573e%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230b3226%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20width%3D%22100%22%20height%3D%22160%22%20rx%3D%229%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%2288%22%20height%3D%22148%22%20rx%3D%227%22%20fill%3D%22none%22%20stroke%3D%22%23e6cf9e%22%20stroke-width%3D%223%22/%3E%3Cellipse%20cx%3D%2250%22%20cy%3D%2280%22%20rx%3D%2232%22%20ry%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22%23e6cf9e%22%20stroke-width%3D%223%22%20transform%3D%22rotate%28-28%2050%2080%29%22/%3E%3Cellipse%20cx%3D%2250%22%20cy%3D%2280%22%20rx%3D%2232%22%20ry%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22%23e6cf9e%22%20stroke-width%3D%223%22%20transform%3D%22rotate%2828%2050%2080%29%22/%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2280%22%20r%3D%229%22%20fill%3D%22%23e6cf9e%22/%3E%3C/svg%3E")}
+.seat{gap:3px}
+.seat .seat-name{display:flex;align-items:center;gap:6px;justify-content:center;max-width:100%;background:#5a3a26;color:#fff;border-radius:999px;padding:3px 10px;font-weight:700;font-size:13px}
+.seat .seat-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .cnt{background:#fff;color:#5a3a26;border-radius:999px;padding:0 7px;font-size:12px;font-weight:800}
+.seat .fan{display:flex;justify-content:center;align-items:flex-start;padding:4px 2px 2px}
+.seat .fan i{display:block;flex:0 0 auto;width:var(--mw,30px);height:calc(var(--mw,30px) * 1.55);border-radius:4px;background:var(--back) center/cover;
+  box-shadow:0 2px 4px #0005,0 0 0 1px #fff8;margin-left:calc(var(--mw,30px) * -.62)}
+.seat .fan i:first-child{margin-left:0}
+.seat .pts{font-size:12px;font-weight:700;color:#8a6a2a}
+.seat .turn-tag{display:none;font-size:11px;font-weight:800;color:#fff;background:#c8402a;border-radius:999px;padding:1px 8px}
+.seat.active .turn-tag{display:inline-block}
+.seat.active .seat-name{background:#c8402a;box-shadow:0 0 0 3px #f6c24a}
+#seatLeft .fan,#seatRight .fan{flex-direction:column;align-items:center}
+#seatLeft .fan i,#seatRight .fan i{margin-left:0;margin-top:calc(var(--mw,30px) * -1.08)}
+#seatLeft .fan i:first-child,#seatRight .fan i:first-child{margin-top:0}
+#araInfo{display:inline-flex;align-items:center;gap:5px}
+#araInfo .swatch{width:14px;height:14px}
+#youInfo{display:none}
+#setBtn{display:none}
+
+@media (max-width:760px){
+  /* top strip: ROOM · USER · clock · TURN · AARA */
+  .topbar{flex-direction:column;align-items:stretch}
+  .topbar .info{display:grid;grid-template-columns:auto 1fr auto 1fr auto;align-items:center;gap:4px;overflow:visible;white-space:normal;
+    background:#fffdf6;border:2px solid #3e8e5e;border-radius:999px;padding:3px 40px 3px 10px}
+  .topbar .info>span{text-align:center;font-size:11px;line-height:1.15}
+  #roomInfo{display:block} #roomInfo.tag{background:none;padding:0;color:#5b4730}
+  #roundInfo,#directionInfo{display:none}
+  #youInfo{display:block;font-weight:800;color:#203b30;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #turnClock{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;background:#2f9a4f;color:#fff;border:none;font-size:13px}
+  #turnClock.warn{background:#c8402a}
+  #turnInfo{font-weight:800;color:#c8402a}
+  #araInfo{justify-content:center;font-weight:800;color:#2f7d3f}
+  #setBtn{display:inline-flex;position:absolute;right:12px;top:50%;transform:translateY(-50%);min-height:30px;width:30px;padding:0;font-size:14px}
+  body.show-audio #setBtn{top:22px}
+  .topbar{position:relative}
+  .audio{display:none} body.show-audio .audio{display:flex;flex-wrap:wrap}
+  /* table with players around it */
+  .arena{grid-template-columns:74px minmax(0,1fr) 74px;grid-template-rows:auto minmax(0,1fr);gap:4px 4px}
+  #seatTop{grid-column:1 / 4;grid-row:1;justify-content:center}
+  #seatLeft,#seatRight{display:flex;grid-row:2;align-self:center}
+  #seatLeft{grid-column:1;justify-self:stretch} #seatRight{grid-column:3;justify-self:stretch}
+  .table{grid-column:2;grid-row:2;border-radius:20px}
+  .seat{padding:3px 2px;border-radius:12px;background:#fff8ea}
+  #seatTop .seat{flex-direction:column;flex:0 1 auto;width:auto;max-width:70vw;padding:3px 10px}
+  #seatTop .seat .mini,#seatTop .seat .fan{display:flex}
+  .seat .seat-name{font-size:11px;padding:2px 7px;gap:4px}
+  #seatLeft .seat-name,#seatRight .seat-name{flex-direction:column;border-radius:10px;padding:2px 4px}
+  #seatLeft .seat-name b,#seatRight .seat-name b{max-width:62px;font-size:10px}
+  .seat .cnt{font-size:10px;padding:0 5px}
+  .seat .pts{font-size:10px}
+  .seat .fan{--mw:22px;padding-top:3px}
+  #seatTop .seat .fan{--mw:24px}
+  :root{--pile-h:min(15vh,112px)}
+  .table .chip{display:none}
+  .piles{gap:12px}
+}
+
 </style>
 <!-- Online mode (internet): Firebase. Loaded with defer, so the offline modes work without internet. -->
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -370,7 +431,8 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
 
 <section id="game" class="hidden">
   <div class="topbar">
-    <div class="info"><span id="roomInfo" class="tag">LOCAL GAME</span><span id="roundInfo" class="tag"></span><span id="turnInfo"></span><span id="directionInfo"></span><span id="turnClock">30s</span></div>
+    <div class="info"><span id="roomInfo" class="tag">LOCAL GAME</span><span id="youInfo"></span><span id="roundInfo" class="tag"></span><span id="turnInfo"></span><span id="directionInfo"></span><span id="turnClock">30s</span><span id="araInfo"></span></div>
+    <button class="btn light" id="setBtn" onclick="document.body.classList.toggle('show-audio')" title="Sound settings">⚙</button>
     <div class="audio">
       <button class="btn light" onclick="openRules()">📜<span class="t"> नियम</span></button>
       <button class="btn light toggle" id="hideBtn" onclick="toggleHide()" title="हर बारी के बाद पत्ते छुपाने वाली स्क्रीन">🙈<span class="t"> पत्ते छुपाएँ</span></button>
@@ -437,7 +499,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.12-i</b></footer>
+<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-a</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -838,15 +900,13 @@ function loadLocalStats(){try{const v=JSON.parse(localStorage.getItem('timelessO
 function seatClass(rel,n){if(n===2)return 'top';if(n===3)return rel===1?'left':'right';return ['self','left','top','right'][rel]}
 function totalOf(name){let m=lan?S&&S.match:G&&G.match;return m&&m.totals?m.totals[name]||0:0}
 function seatHtml(name,count,active,extra,off){
-  let backs=Array.from({length:Math.min(count,10)},()=>'<i></i>').join('');
-  return `<div class="seat ${active?'active':''} ${off?'off':''}"><div class="mini">${backs}</div><b>${esc(name)}</b><div class="pill">${count} card${count===1?'':'s'} · <span class="star">⭐ ${totalOf(name)}</span>${extra||''}</div></div>`;
+  let backs=Array.from({length:Math.min(count,8)},()=>'<i></i>').join('');
+  return `<div class="seat ${active?'active':''} ${off?'off':''}"><div class="seat-name"><b>${esc(name)}</b><span class="cnt">${count}</span></div><div class="fan">${backs}</div><div class="pts">⭐ ${totalOf(name)}${extra||''}</div><span class="turn-tag">▶ बारी</span></div>`;
 }
 function placeSeats(list){ // list: [{rel,html}]
   let n=list.length+1,top=[],left='',right='';
   list.forEach(x=>{let s=seatClass(x.rel,n);if(s==='left')left=x.html;else if(s==='right')right=x.html;else top.push(x.html)});
-  if(window.matchMedia('(max-width:760px)').matches){ // phone: all opponents in one row, in turn order
-    $('seatTop').innerHTML=list.map(x=>x.html).join('');$('seatLeft').innerHTML='';$('seatRight').innerHTML='';
-  }else{$('seatTop').innerHTML=top.join('');$('seatLeft').innerHTML=left;$('seatRight').innerHTML=right}
+  $('seatTop').innerHTML=top.join('');$('seatLeft').innerHTML=left;$('seatRight').innerHTML=right;
 }
 function paintTable(top,color,deckCount,canDraw){
   let tk=top?top.page:'';if($('topCard')._p!==tk){$('topCard').innerHTML=top?cardHtml(top,false):'';$('topCard')._p=tk;fitFaces($('topCard'))}
@@ -854,6 +914,7 @@ function paintTable(top,color,deckCount,canDraw){
   $('drawCount').textContent=deckCount+' cards';
   $('currentColor').textContent='चालू आरा: '+(ARA_NAME[colors.indexOf(color)]||'')+' ('+String(color||'').toUpperCase()+')';
   $('colorSwatch').style.background=COLOR_HEX[color]||'#ccc';
+  $('araInfo').innerHTML='<span class="swatch" style="background:'+(COLOR_HEX[color]||'#ccc')+'"></span>'+esc(ARA_NAME[colors.indexOf(color)]||'');
   $('drawPile').classList.toggle('disabled',!canDraw);
   $('drawBtn').disabled=!canDraw;
 }
@@ -866,9 +927,10 @@ function paintHand(hand,myTurn,blockedAll,onlyLast){
 function renderGame(){
   if(!G)return;
   let n=G.players.length,me=current();
-  $('roomInfo').textContent='LOCAL PASS & PLAY';
+  $('roomInfo').textContent=window.matchMedia('(max-width:760px)').matches?'LOCAL':'LOCAL PASS & PLAY';
   $('hideBtn').classList.remove('hidden');$('hideBtn').classList.toggle('on',hideBetween);
-  $('turnInfo').textContent='TURN: '+me.name;
+  $('turnInfo').textContent=window.matchMedia('(max-width:760px)').matches?'बारी: '+me.name:'TURN: '+me.name;
+  $('youInfo').textContent=me.name;
   $('directionInfo').textContent=G.dir===1?'↻ Clockwise':'↺ Anti-clockwise';
   placeSeats(G.players.map((p,i)=>({p,i,rel:(i-G.turn+n)%n})).filter(x=>x.rel!==0).map(x=>({rel:x.rel,html:seatHtml(x.p.name,x.p.hand.length,false)})));
   let busy=G.over||!!G.pending||G.needReveal;
@@ -1135,7 +1197,8 @@ function renderLanGame(s,force){
   let n=s.players.length,myIdx=Math.max(0,s.players.findIndex(x=>x.id===s.you.id));
   let myTurn=s.status==='playing'&&s.current_id===s.you.id;
   $('roomInfo').textContent=(net==='online'?'🌐 ':'')+'ROOM '+room;$('hideBtn').classList.add('hidden');
-  $('turnInfo').textContent=myTurn?'YOUR TURN':'TURN: '+s.current_name;
+  $('turnInfo').textContent=myTurn?(window.matchMedia('(max-width:760px)').matches?'आपकी बारी':'YOUR TURN'):(window.matchMedia('(max-width:760px)').matches?'बारी: ':'TURN: ')+s.current_name;
+  $('youInfo').textContent=s.you.name;
   $('directionInfo').textContent=s.direction===1?'↻ Clockwise':'↺ Anti-clockwise';
   placeSeats(s.players.map((p,i)=>({p,rel:(i-myIdx+n)%n})).filter(x=>x.rel!==0).map(x=>({rel:x.rel,html:seatHtml(x.p.name,x.p.count,x.p.id===s.current_id,x.p.connected===false?' · RECONNECTING':'',x.p.connected===false)})));
   paintTable(s.top,s.color,s.deck_count,myTurn&&!s.needs_color);
