@@ -274,6 +274,44 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   #reader{height:auto;max-height:none}
   .r-title{font-size:19px}.r-row .val{font-size:17px}
 }
+
+/* ===== PHONE: compact game screen — table + your cards fit on one screen ===== */
+@media (max-width:760px){
+  body.in-game .brand,body.in-game footer{display:none}
+  body.in-game .wrap{padding:4px 6px 8px}
+  #game{gap:5px}
+  :root{--hand-h:min(25vh,178px);--pile-h:min(17vh,128px)}
+  .topbar{padding:4px 6px;gap:4px;border-radius:12px}
+  .topbar .info{gap:6px;font-size:12px;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;max-width:100%}
+  .topbar .tag{padding:2px 7px;font-size:11px}
+  #roomInfo{display:none}
+  #turnClock{padding:1px 7px;min-width:38px}
+  .audio{flex-wrap:nowrap;overflow-x:auto;max-width:100%;gap:4px}
+  .audio .btn{min-height:28px;min-width:32px;padding:2px 7px;font-size:12px;box-shadow:0 2px 0 #cdbb94}
+  #seatTop{gap:4px}
+  #seatTop .seat{flex-direction:row;justify-content:center;gap:5px;padding:3px 5px;font-size:11px;border-radius:10px}
+  #seatTop .seat .mini{display:none}
+  #seatTop .seat b{max-width:42vw}
+  .table{padding:6px 6px;border-width:7px;border-radius:22px;gap:5px}
+  .table:before{display:none}
+  .pile-label,.tap-hint,#topName{display:none}
+  .pile-sub{font-size:11px;min-height:0}
+  .piles{gap:18px}
+  .table-info{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:5px}
+  .chip{font-size:11px;padding:2px 8px 2px 3px}.swatch{width:15px;height:15px}
+  #notice{font-size:11px;padding:2px 10px}
+  .handbar{gap:6px}
+  #handTitle{font-size:14px}#handTitle small{font-size:11px}
+  .hand-actions .btn{min-height:34px;padding:4px 11px;font-size:13px}
+  .handzone{display:flex;flex-direction:column;gap:6px}
+  #hand{order:1;padding:14px 6px 6px}
+  #reader{order:2;height:auto;padding:6px 10px}
+  .r-title{font-size:17px}.r-row .val{font-size:16px}.r-row .lab{font-size:12px}
+  .r-actions .btn{min-height:30px;font-size:12px;padding:3px 8px}
+  .r-hint{display:none}
+  .bottom{gap:6px}.log{max-height:48px}
+}
+
 </style>
 <!-- Online mode (internet): Firebase. Loaded with defer, so the offline modes work without internet. -->
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -399,7 +437,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.12-h</b></footer>
+<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.12-i</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
