@@ -2,6 +2,7 @@
 <html lang="hi">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Timeless Orbit — Offline</title>
 <style>
@@ -398,7 +399,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online</footer>
+<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.12-h</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1058,6 +1059,7 @@ async function joinRoom(){try{let name=$('playerName').value.trim(),mobile=$('pl
 function showLobby(s,host){show('lobby');$('inviteBtn').classList.toggle('hidden',net!=='online');
   try{localStorage.setItem('toName',$('playerName').value.trim());localStorage.setItem('toMobile',$('playerMobile').value.trim())}catch(e){}$('roomLabel').textContent=room;$('startBtn').classList.toggle('hidden',!host);renderLobby(s)}
 function renderLobby(s){$('lobbyCount').textContent=s.players.length+'/4 players';
+  if(net==='online'){S=Object.assign({},s,{you:s.players.find(p=>p.id===pid)||{}});if(s.quick&&s.players.length===1)oMergeCheck()}
   let onl=net==='online';$('readyBtn').classList.toggle('hidden',onl);lastLobbyQuick=!!s.quick;
   if(onl){let host=s.players.find(p=>p.id===s.host_id);let firstOn=s.players.find(p=>p.connected!==false);
     if((!host||host.connected===false)&&firstOn&&firstOn.id===pid&&!renderLobby._c){renderLobby._c=1;api('claimhost',{code:room,player_id:pid}).finally(()=>renderLobby._c=0)}
@@ -1251,10 +1253,40 @@ async function oOpenSync(g){ // keep the list of rooms that are waiting for play
   if(!g||!g.quick)return;let r=ONLINE.db.ref('open/'+g.code);
   try{if(g.status==='lobby'&&g.players.length>0&&g.players.length<4)await r.set({created:g.created||Date.now(),count:g.players.length});else await r.remove()}catch(e){}
 }
+async function oOpenRooms(){
+  let all=(await ONLINE.db.ref('open').once('value')).val()||{},now=Date.now(),res={};
+  Object.entries(all).forEach(([c,v])=>{if(!v||now-(v.created||0)>3*3600e3){ONLINE.db.ref('open/'+c).remove();return}res[c]=v});
+  return res;
+}
+/* Two players pressing "Play" at the same moment can each make a new room.
+   A player waiting ALONE moves to a better room that has a free seat:
+   better = more players, or the same number but created earlier. So rooms always merge. */
+async function oMergeCheck(){
+  if(net!=='online'||!S||S.status!=='lobby'||!S.quick||S.players.length!==1||oMergeCheck.busy)return;
+  if(Date.now()-(oMergeCheck.last||0)<2500)return;oMergeCheck.last=Date.now();oMergeCheck.busy=true;
+  try{
+    let opens=await oOpenRooms(),mine=opens[room]||{created:(ONLINE.cache&&ONLINE.cache.g&&ONLINE.cache.g.created)||Date.now(),count:1};
+    let better=Object.entries(opens).filter(([c,v])=>c!==room&&(v.count||0)>=1&&(v.count||0)<4&&
+      ((v.count||0)>1||(v.created||0)<mine.created||((v.created||0)===mine.created&&c<room)))
+      .sort((a,b)=>(b[1].count-a[1].count)||(a[1].created-b[1].created));
+    for(const [code] of better){
+      let pres=(await oRef(code).child('p').once('value')).val()||{};
+      if(!Object.keys(pres).length&&Date.now()-(opens[code].created||0)>20000){ONLINE.db.ref('open/'+code).remove();continue}
+      let old=room,oldPid=pid;
+      try{
+        let r=await oJoin(code,ONLINE.name||S.you.name,ONLINE.mh,true,pres);
+        try{await oTx(old,g=>{g.players=g.players.filter(x=>x.id!==oldPid)});ONLINE.db.ref('rooms/'+old+'/p/'+oldPid).remove();ONLINE.db.ref('open/'+old).remove()}catch(e){}
+        room=r.code;pid=r.player_id;lastLobbyQuick=true;S=null;
+        $('lobbyMsg').textContent='Aapko doosre khiladiyon wale room mein jod diya gaya.';
+        showLobby(r.state,r.state.host_id===pid);refreshLan();return;
+      }catch(e){if(!e.skip)throw e}
+    }
+  }catch(e){}finally{oMergeCheck.busy=false}
+}
 async function oCreate(name,mh,quick){
   let code;for(let t=0;t<6;t++){code=rid(5,'ABCDEFGHJKLMNPQRSTUVWXYZ23456789');let ex=await oRef(code).child('g').once('value');if(!ex.exists())break}
   let id=rid(12,'abcdefghijklmnopqrstuvwxyz0123456789');
-  let g={code,host_id:id,status:'lobby',created:Date.now(),quick:!!quick,settings:{first:0,kp:10,target:500},players:[{id,name,mh,ready:true}]};
+  let g={code,host_id:id,status:'lobby',created:Date.now(),quick:!!quick,settings:{first:0,kp:10,target:500},players:[{id,name,mh,ready:true,joined:Date.now()}]};
   await oRef(code).child('g').set(g);oSubscribe(code,id);await oLock(code,id);await oOpenSync(oNorm(g));
   return {code,player_id:id,state:oState(oNorm(g),id),quick:!!quick};
 }
@@ -1267,14 +1299,14 @@ async function oJoin(code,name,mh,quick,pres){
     back=false;
     if(quick){
       if(g.status!=='lobby'||!g.quick){let e=Error('room busy');e.skip=true;throw e}
-      if(pres)g.players=g.players.filter(p=>pres[p.id]);            // remove people who closed the page
+      if(pres){let now=Date.now();g.players=g.players.filter(p=>pres[p.id]||now-(p.joined||0)<20000)}  // remove people who closed the page (not the ones who just joined)
       if(g.players.length>=4){let e=Error('room full');e.skip=true;throw e}
     }else{
       if(g.status!=='lobby')throw Error('Game shuru ho chuka hai. Usi room code aur usi mobile number se dobara judiye.');
       if(g.players.length>=4)throw Error('Room bhar gaya hai (maximum 4 players).');
     }
     if(g.players.some(p=>p.name.toLowerCase()===name.toLowerCase()))name=name+' '+(g.players.length+1);
-    g.players.push({id,name,mh,ready:true});
+    g.players.push({id,name,mh,ready:true,joined:Date.now()});
     if(!g.players.some(p=>p.id===g.host_id))g.host_id=g.players[0].id;
     if(g.quick&&g.players.length===4){                              // full room starts by itself
       let st=g.settings||{first:0,kp:10,target:500};
@@ -1290,7 +1322,7 @@ async function onlineApi(path,data){
   if(path==='create'||path==='join'||path==='quick'){
     let name=(data.name||'').trim().slice(0,22),mobile=String(data.mobile||'').replace(/\D/g,'');
     if(!name)throw Error('Apna naam likhiye.');if(mobile.length!==10)throw Error('10 ank ka mobile number likhiye.');
-    let mh=await sha(mobile);ONLINE.mh=mh;
+    let mh=await sha(mobile);ONLINE.mh=mh;ONLINE.name=name;
     // one mobile number = one room at a time; if you are still in a room, you go back to it
     let lock=(await ONLINE.db.ref('mobiles/'+mh).once('value')).val();
     let lockedRoom=null;
@@ -1299,11 +1331,11 @@ async function onlineApi(path,data){
     if(lockedRoom)throw Error('Ye mobile number abhi room '+lockedRoom+' mein khel raha hai. Ek number se ek hi room mein khel sakte hain.');
     if(path==='join')return oJoin(String(data.code||'').trim().toUpperCase(),name,mh,false);
     if(path==='quick'){
-      let opens=(await ONLINE.db.ref('open').orderByChild('created').limitToFirst(20).once('value')).val()||{};
+      let opens=await oOpenRooms();
       let codes=Object.keys(opens).sort((a,b)=>(opens[a].created||0)-(opens[b].created||0));
       for(const code of codes){
         let pres=(await oRef(code).child('p').once('value')).val()||{};
-        if(!Object.keys(pres).length){ONLINE.db.ref('open/'+code).remove();continue}   // nobody online there
+        if(!Object.keys(pres).length&&Date.now()-(opens[code].created||0)>20000){ONLINE.db.ref('open/'+code).remove();continue}   // nobody online there
         try{return await oJoin(code,name,mh,true,pres)}catch(e){if(e.skip)continue;throw e}
       }
     }
