@@ -338,6 +338,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
       <button class="btn light" id="masterSound" onclick="toggleAudio('master')">🔊 Sound</button>
       <button class="btn light" id="voiceSound" onclick="toggleAudio('voice')">🗣 Voice</button>
       <button class="btn light" id="effectSound" onclick="toggleAudio('effects')">🎴 Effects</button>
+      <button class="btn light" id="musicBtn" onclick="toggleAudio('music')">🎵 Music</button>
       <button class="btn light toggle" id="autoReadBtn" onclick="toggleAudio('autoread')" title="Har chala gaya card bolkar padha jayega">📖<span class="t"> Auto-read</span></button>
       <button class="btn light toggle" id="twoTapBtn" onclick="toggleAudio('twotap')" title="Pehla tap: card padhiye · Doosra tap: card chaliye">👆<span class="t"> 2-tap play</span></button>
       <label class="vol">Vol <input id="volumeControl" type="range" min="0" max="100" value="65" oninput="setVolume(this.value)"></label>
@@ -615,7 +616,7 @@ function legal(card){
 }
 
 /* ---------- Hindi voice + sound engine ---------- */
-const audioPrefs={master:true,voice:true,effects:true,volume:0.65,autoread:true,twotap:!!(window.matchMedia&&matchMedia('(hover: none)').matches)};
+const audioPrefs={master:true,voice:true,effects:true,music:true,volume:0.65,autoread:true,twotap:!!(window.matchMedia&&matchMedia('(hover: none)').matches)};
 let audioCtx=null,turnSeconds=30,turnTimer=null,lastTick=-1;
 function loadAudioPrefs(){try{Object.assign(audioPrefs,JSON.parse(localStorage.getItem('toAudioPrefs')||'{}'))}catch(e){}}
 function saveAudioPrefs(){try{localStorage.setItem('toAudioPrefs',JSON.stringify(audioPrefs))}catch(e){}updateAudioButtons()}
@@ -624,21 +625,87 @@ function updateAudioButtons(){
   set('masterSound',audioPrefs.master,'🔊','🔇','Sound','Sound off');
   set('voiceSound',audioPrefs.voice,'🗣','🗣','Voice','Voice off');
   set('effectSound',audioPrefs.effects,'🎴','🎴','Effects','Effects off');
+  set('musicBtn',audioPrefs.music,'🎵','🎵','Music','Music off');
   [['autoReadBtn','autoread'],['twoTapBtn','twotap']].forEach(([id,k])=>{let el=$(id);if(el)el.classList.toggle('on',!!audioPrefs[k])});
   let vol=$('volumeControl');if(vol)vol.value=Math.round(audioPrefs.volume*100);
 }
-function toggleAudio(which){audioPrefs[which]=!audioPrefs[which];if(which==='twotap'){selPage=null;setTimeout(paintReader)}if(which==='master'&&audioPrefs.master)unlockAudio();if(!audioPrefs.master||!audioPrefs.voice){try{speechSynthesis.cancel()}catch(e){}}saveAudioPrefs()}
-function setVolume(v){audioPrefs.volume=Number(v)/100;saveAudioPrefs()}
-function unlockAudio(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume()}catch(e){}}
-function tone(freq=440,duration=.09,wave='sine',delay=0){
-  if(!audioPrefs.master||!audioPrefs.effects||audioPrefs.volume<=0)return;
-  try{unlockAudio();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=wave;o.frequency.value=freq;g.gain.setValueAtTime(.0001,audioCtx.currentTime+delay);g.gain.exponentialRampToValueAtTime(.13*audioPrefs.volume,audioCtx.currentTime+delay+.01);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+delay+duration);o.connect(g);g.connect(audioCtx.destination);o.start(audioCtx.currentTime+delay);o.stop(audioCtx.currentTime+delay+duration+.02)}catch(e){}
+function toggleAudio(which){audioPrefs[which]=!audioPrefs[which];if(which==='twotap'){selPage=null;setTimeout(paintReader)}if(which==='master'&&audioPrefs.master)unlockAudio();if(!audioPrefs.master||!audioPrefs.voice){try{speechSynthesis.cancel()}catch(e){}}saveAudioPrefs();setTimeout(()=>{if(audioCtx)musicUpdate()})}
+function setVolume(v){audioPrefs.volume=Number(v)/100;if(SFX.out)SFX.out.gain.value=audioPrefs.volume;saveAudioPrefs()}
+function unlockAudio(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended'&&!(window.OfflineAudioContext&&audioCtx instanceof OfflineAudioContext)){let pr=audioCtx.resume();if(pr&&pr.catch)pr.catch(()=>{})}}catch(e){}}
+/* ---- table sound engine: card swish, table thump, temple bells, soft ambient music (all made in the browser) ---- */
+const SFX={ready:false};
+function audioHere(){return !document.hidden&&(document.hasFocus?document.hasFocus():true)} // only the tab in front makes sound
+function sfxInit(){
+  unlockAudio();if(!audioCtx||SFX.ready)return !!audioCtx;
+  const ac=audioCtx;SFX.ready=true;
+  SFX.out=ac.createGain();SFX.out.gain.value=audioPrefs.volume;
+  let comp=ac.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;
+  SFX.out.connect(comp);comp.connect(ac.destination);
+  // small hall reverb made from decaying noise
+  let len=Math.floor(ac.sampleRate*2.2),ir=ac.createBuffer(2,len,ac.sampleRate);
+  for(let ch=0;ch<2;ch++){let d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2)}
+  SFX.rev=ac.createConvolver();SFX.rev.buffer=ir;SFX.revIn=ac.createGain();SFX.revIn.gain.value=.55;SFX.revIn.connect(SFX.rev);SFX.rev.connect(SFX.out);
+  let nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;SFX.noise=nb;
+  return true;
 }
+function sfxOn(){return audioPrefs.master&&audioPrefs.effects&&audioPrefs.volume>0&&audioHere()&&sfxInit()}
+function env(g,t,a,peak,d){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)}
+function swish(delay=0,dur=.14,f0=2600,f1=900,peak=.5){ // card sliding through air / on felt
+  let ac=audioCtx,t=ac.currentTime+delay,src=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain();
+  src.buffer=SFX.noise;bp.type='bandpass';bp.Q.value=1.1;bp.frequency.setValueAtTime(f0,t);bp.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  env(g,t,dur*.35,peak,dur*.65);src.connect(bp);bp.connect(g);g.connect(SFX.out);src.start(t,Math.random()*.5);src.stop(t+dur+.05)}
+function thump(delay=0,f=140,peak=.55,dur=.16){ // card / chip landing on the wooden table
+  let ac=audioCtx,t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();
+  o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(40,f*.45),t+dur);
+  env(g,t,.004,peak,dur);o.connect(g);g.connect(SFX.out);o.start(t);o.stop(t+dur+.05);
+  let src=ac.createBufferSource(),hp=ac.createBiquadFilter(),g2=ac.createGain();src.buffer=SFX.noise;hp.type='highpass';hp.frequency.value=1800;
+  env(g2,t,.002,peak*.35,.03);src.connect(hp);hp.connect(g2);g2.connect(SFX.out);src.start(t,Math.random()*.5);src.stop(t+.06)}
+function bell(delay=0,f=660,peak=.22,dur=1.6,wet=.6){ // soft temple-bell / ghanti tone
+  let ac=audioCtx,t=ac.currentTime+delay,mix=ac.createGain();mix.gain.value=1;
+  [[1,1],[2.76,.45],[5.4,.22],[8.93,.1]].forEach(([m,a])=>{let o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*m;
+    env(g,t,.006,peak*a,dur/(m*.7+.3));o.connect(g);g.connect(mix);o.start(t);o.stop(t+dur+.1)});
+  let dry=ac.createGain(),w=ac.createGain();dry.gain.value=1-wet*.5;w.gain.value=wet;mix.connect(dry);mix.connect(w);dry.connect(SFX.out);w.connect(SFX.revIn)}
+function woodTick(delay=0,loud=1){let ac=audioCtx,t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();
+  o.type='triangle';o.frequency.setValueAtTime(1500,t);o.frequency.exponentialRampToValueAtTime(700,t+.04);env(g,t,.002,.16*loud,.05);o.connect(g);g.connect(SFX.out);o.start(t);o.stop(t+.08)}
+function tone(freq=440,duration=.09,wave='sine',delay=0){if(sfxOn())bell(delay,freq,.15,duration*6,.3)}
+const PENTA=[523.25,587.33,659.25,783.99,880,1046.5];
 function sound(kind){
-  const seq={card:[[520,.055],[760,.07]],draw:[[300,.12],[220,.13]],reverse:[[660,.1],[440,.1],[660,.16]],skip:[[380,.1],[260,.16]],plus2:[[330,.1],[330,.1],[220,.18]],plus4:[[260,.1],[260,.1],[196,.25]],win:[[523,.12],[659,.12],[784,.22]],tick:[[900,.025]],uno:[[660,.1],[880,.2]],start:[[440,.12],[660,.12],[880,.2]],error:[[200,.12]]};
-  (seq[kind]||seq.card).forEach((a,i)=>tone(a[0],a[1],'triangle',i*.085));
+  if(!sfxOn())return;
+  switch(kind){
+    case 'card':swish(0,.13,2800,900,.45);thump(.11,150,.5);break;
+    case 'select':swish(0,.06,4000,2500,.7);break;
+    case 'draw':swish(0,.22,700,2600,1);swish(.12,.1,2600,1500,.5);thump(.2,170,.25);break;
+    case 'reverse':swish(0,.16,900,2600,.4);swish(.2,.16,2600,900,.4);bell(.36,659.25,.26,1.2);bell(.5,523.25,.22,1.4);break;
+    case 'skip':thump(0,110,.6,.2);bell(.08,392,.2,1.3);break;
+    case 'plus2':thump(0,120,.6);thump(.16,120,.6);bell(.3,392,.18,1.2);break;
+    case 'plus4':[0,.14,.28,.42].forEach((d,i)=>thump(d,100+i*15,.6));bell(.6,293.66,.22,1.8);break;
+    case 'wild':PENTA.forEach((f,i)=>bell(i*.07,f,.2,1.3,.7));break;
+    case 'uno':bell(0,523.25,.5,3.2,.8);bell(.02,1046.5,.16,2.4,.8);break;     // Jai Jinendra ghanti
+    case 'turn':bell(0,880,.32,1.4,.6);bell(.12,1318.5,.2,1.2,.6);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}break;
+    case 'tick':woodTick(0,turnSeconds<=3?1.4:.8);break;
+    case 'start':for(let i=0;i<9;i++)swish(i*.055,.05,3200,1800,.45);bell(.6,523.25,.32,2.2,.8);break;
+    case 'win':[523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=>bell(i*.13,f,.2,2.4,.8));bell(.75,523.25,.18,3.2,.9);break;
+    case 'error':thump(0,90,.4,.12);thump(.12,80,.35,.12);break;
+    default:swish(0,.1,2400,1000,.3);
+  }
 }
-function speak(text,queue){if(!audioPrefs.master||!audioPrefs.voice||!('speechSynthesis'in window))return;try{if(!queue)speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang='hi-IN';u.rate=.94;u.pitch=1;u.volume=audioPrefs.volume;speechSynthesis.speak(u)}catch(e){}}
+/* soft background music: tanpura-like drone (Sa-Pa) with a gentle bell now and then */
+let MUS=null;
+function musicUpdate(){
+  let want=audioPrefs.master&&audioPrefs.music&&audioPrefs.volume>0&&audioHere()&&!$('game').classList.contains('hidden');
+  if(want&&!MUS&&sfxInit()){
+    let ac=audioCtx,out=ac.createGain();out.gain.value=.0001;out.gain.exponentialRampToValueAtTime(.05,ac.currentTime+3);
+    let lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;out.connect(lp);lp.connect(SFX.out);lp.connect(SFX.revIn);
+    let oscs=[[130.81,0],[196,.6],[261.63,-.4],[130.81*1.003,0]].map(([f,pan])=>{let o=ac.createOscillator(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();
+      o.type='sawtooth';o.frequency.value=f;g.gain.value=.25;l.frequency.value=.07+Math.random()*.08;lg.gain.value=.12;l.connect(lg);lg.connect(g.gain);
+      o.connect(g);g.connect(out);o.start();l.start();return [o,l]}).flat();
+    let timer=setInterval(()=>{if(audioHere()&&audioPrefs.effects)bell(0,PENTA[Math.floor(Math.random()*PENTA.length)]/2,.05,3,.9)},9000);
+    MUS={out,oscs,timer};
+  }else if(!want&&MUS){let m=MUS;MUS=null;clearInterval(m.timer);try{m.out.gain.cancelScheduledValues(audioCtx.currentTime);m.out.gain.setTargetAtTime(.0001,audioCtx.currentTime,.4);setTimeout(()=>m.oscs.forEach(o=>{try{o.stop()}catch(e){}}),1500)}catch(e){}}
+}
+setInterval(()=>{if(audioCtx)musicUpdate()},1500);
+['visibilitychange','focus','blur'].forEach(ev=>window.addEventListener(ev,()=>{if(audioCtx)musicUpdate()}));
+function speak(text,queue){if(!audioPrefs.master||!audioPrefs.voice||!('speechSynthesis'in window)||!audioHere())return;try{if(!queue)speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang='hi-IN';u.rate=.94;u.pitch=1;u.volume=audioPrefs.volume;speechSynthesis.speak(u)}catch(e){}}
 function announce(kind,player){
   const messages={start:'जय जिनेन्द्र। टाइमलेस ऑर्बिट शुरू करते हैं।',reverse:'रिवर्स! खेलने की दिशा बदल गई।',draw:'कार्ड उठाइए।',plus2:'दो कार्ड उठाइए।',plus4:'चार कार्ड उठाइए।',skip:'स्किप! अगली बारी।',uno:'जय जिनेन्द्र! एक कार्ड बचा है।',win:(player||'')+' विजेता हैं। बहुत बहुत बधाई!',turn:(player||'')+' की बारी।'};
   if(messages[kind])speak(messages[kind],kind==='turn'||kind==='draw');
@@ -650,7 +717,8 @@ function resetTurnClock(){
   turnTimer=setInterval(()=>{
     if(!clockActive())return;
     turnSeconds=Math.max(0,turnSeconds-1);paintClock();
-    if(turnSeconds>0&&turnSeconds<=10&&turnSeconds!==lastTick){sound('tick');lastTick=turnSeconds}
+    let mine=!lan||(S&&S.you&&S.current_id===S.you.id);
+    if(mine&&turnSeconds>0&&turnSeconds<=5&&turnSeconds!==lastTick){sound('tick');lastTick=turnSeconds}
     if(turnSeconds===0){speak('समय पूरा हुआ। कृपया अपनी चाल चलें।');stopTurnClock()}
   },1000);
 }
@@ -708,7 +776,7 @@ function nextTurn(skip=0){
   G.turn=(G.turn+G.dir*(1+skip)+G.players.length*4)%G.players.length;G.drawn=false;
   if(hideBetween&&G.players.length>1){G.needReveal=true;stopTurnClock();turnSeconds=30;paintClock()} else resetTurnClock();
 }
-function revealHand(){if(!G)return;G.needReveal=false;selPage=null;hoverPage=null;$('handover').classList.add('hidden');resetTurnClock();announce('turn',current().name);renderGame()}
+function revealHand(){if(!G)return;G.needReveal=false;selPage=null;hoverPage=null;$('handover').classList.add('hidden');resetTurnClock();sound('turn');announce('turn',current().name);renderGame()}
 function pointsOf(c,kp){if(cardColor(c)==='wild')return 50;if(['SKIP','REV','+2'].includes(c.v))return 20;if(!topicOf(c))return 0;return kp===-1?Math.floor((c.page-1)/10)+1:kp}
 function curKp(){let m=lan?S&&S.match:G&&G.match;return m?m.kp:10}
 function cardPoints(c){return pointsOf(c,curKp())}
@@ -870,7 +938,7 @@ function closeCompare(){$('compareBox').classList.add('hidden');try{speechSynthe
 function speakCompare(){let t=Number($('compareBox').dataset.topic);unlockAudio();let was=audioPrefs.voice;audioPrefs.voice=true;speak([0,1,2,3,4,5].map(a=>speechOf({page:a*10+t,c:colors[a]})).join(' '));audioPrefs.voice=was}
 function cardTap(i){
   let hand=myHand(),c=hand[i];if(!c)return;
-  if(audioPrefs.twotap&&selPage!==c.page){selPage=c.page;hoverPage=null;markSelected();paintReader();return}
+  if(audioPrefs.twotap&&selPage!==c.page){sound('select');selPage=c.page;hoverPage=null;markSelected();paintReader();return}
   if(!canActNow()){selPage=c.page;markSelected();paintReader();if(lan&&S&&S.current_id!==S.you.id)notice('Abhi '+S.current_name+' ki baari hai — aap card padh sakte hain.');return}
   playCard(i);
 }
@@ -922,7 +990,7 @@ function penalty(k){ // next player draws k and loses the turn
 function chooseColor(c){if(lan)return chooseLanColor(c);chooseLocalColor(c)}
 function chooseLocalColor(c){
   if(!G||!G.pending)return;
-  let val=G.pending.value;G.pending=null;G.color=c;$('colorPick').classList.add('hidden');sound('card');
+  let val=G.pending.value;G.pending=null;G.color=c;$('colorPick').classList.add('hidden');sound('wild');
   G.log.push(current().name+' chose '+c.toUpperCase());
   if(val==='+4')penalty(4);else nextTurn();
   renderGame();
@@ -1019,8 +1087,8 @@ function renderLanGame(s,force){
   S=s;
   if(s.status==='playing'||s.status==='finished'){
     if(lastLanDirection!==null&&s.direction!==lastLanDirection){sound('reverse');announce('reverse')}
-    if(lastLanTopPage!==null&&s.top&&s.top.page!==lastLanTopPage){sound('card');autoRead(s.top);if(s.top.v==='+2'){sound('plus2');announce('plus2')}else if(s.top.v==='+4'){sound('plus4');announce('plus4')}else if(s.top.v==='SKIP'){sound('skip');announce('skip')}}
-    if(lastLanTurn!==s.current_id&&s.status==='playing'){resetTurnClock();if(s.current_id===s.you.id)speak('अब आपकी बारी है।')}
+    if(lastLanTopPage!==null&&s.top&&s.top.page!==lastLanTopPage){sound('card');autoRead(s.top);if(s.top.v==='+2'){sound('plus2');announce('plus2')}else if(s.top.v==='+4'){sound('plus4');announce('plus4')}else if(s.top.v==='SKIP'){sound('skip');announce('skip')}else if(s.top.v==='REV'){sound('reverse')}else if(s.top.v==='WILD'){sound('wild')}}
+    if(lastLanTurn!==s.current_id&&s.status==='playing'){resetTurnClock();if(s.current_id===s.you.id){sound('turn');speak('आपकी बारी।',true)}}
     lastLanTurn=s.current_id;lastLanDirection=s.direction;lastLanTopPage=s.top?s.top.page:null;
   }
   show('game');
