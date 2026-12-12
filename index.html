@@ -1,0 +1,1271 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Timeless Orbit — Offline</title>
+<style>
+/* ============ TIMELESS ORBIT — CLEAN LAYOUT (single stylesheet, no overrides) ============ */
+:root{
+  --ink:#1d2b26; --muted:#7a6a52; --cream:#f8f3e9; --paper:#fffdf8;
+  --gold:#c69a52; --gold-2:#e6cf9e; --wood:#4f3221; --felt:#1b6446; --felt-2:#0e3b2c;
+  --brown:#a8806f; --green:#5fae3e; --blue:#1595c8; --pink:#d04f9c; --purple:#8a6bb8; --olive:#7d8233;
+  --card-ratio:0.625;                       /* actual card image = 235 x 376 */
+  --hand-h:clamp(150px,29vh,250px);
+  --pile-h:clamp(110px,24vh,250px);
+  --hdr:60px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:"Segoe UI","Nirmala UI","Noto Sans Devanagari",Arial,sans-serif;color:var(--ink);
+  background:radial-gradient(ellipse at 50% 0%,#fffdf8 0,#efe8da 65%,#e1d6c3 100%) fixed;}
+.hidden{display:none!important}
+button{font:inherit;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 20px;
+  border-radius:999px;border:1px solid #b99359;background:linear-gradient(160deg,#25704f,#164a35);color:#fff;
+  font-weight:700;letter-spacing:.02em;box-shadow:0 3px 0 #0c3527,0 6px 12px #193c2b22;transition:transform .1s,filter .1s}
+.btn:hover{filter:brightness(1.08)}.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #0c3527}
+.btn.light{background:#f5eddd;color:#4b3927;border-color:#c8b58e;box-shadow:0 3px 0 #cdbb94}
+.btn.small{min-height:34px;padding:6px 12px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+input,select{font:inherit;min-height:44px;padding:10px 14px;border-radius:12px;border:1px solid #d3c39f;background:#fffdf7;min-width:0}
+label{font-weight:600}
+
+/* ---------- header + setup panels ---------- */
+.brand{text-align:center;padding:14px 12px 6px}
+.brand h1{font-family:Georgia,"Times New Roman",serif;color:#214d3b;letter-spacing:.14em;margin:0;font-size:clamp(24px,4vw,38px);text-shadow:0 2px 0 #fff}
+.brand p{margin:2px 0 0;font-size:11px;letter-spacing:.16em;color:var(--muted)}
+.wrap{width:min(1440px,100%);margin:0 auto;padding:6px 14px 14px}
+.panel{max-width:760px;margin:14px auto;background:rgba(255,253,248,.95);border:1px solid #d8c6a2;border-radius:22px;padding:20px;box-shadow:0 12px 32px #39271614}
+.panel h2{font-family:Georgia,serif;color:#214d3b;margin:2px 0 14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}.row>*{flex:1 1 180px}
+.muted{color:var(--muted);font-size:14px}
+.status{padding:10px 14px;border-radius:12px;background:#fff5d7;border:1px solid #ecd69a;margin:10px 0}
+#passNames{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.check{display:flex;gap:10px;align-items:center;font-weight:500}.check input{min-height:0;width:20px;height:20px}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.lobby-p{padding:12px;border:1px solid #e3d5b5;border-radius:14px;background:#fffdf7}
+.pill{font-size:12px;font-weight:700;color:#23834b}
+.topline{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:700;color:#214d3b}
+
+/* ---------- GAME SCREEN ---------- */
+#game{display:flex;flex-direction:column;gap:8px}
+body.in-game .brand p,body.in-game footer{display:none}
+body.in-game .brand{padding:6px 12px 2px}body.in-game .brand h1{font-size:clamp(20px,2.4vw,30px)}
+@media (min-width:761px){
+  body.in-game .wrap{padding-bottom:6px}
+  #game{height:calc(100vh - var(--hdr) - 12px);height:calc(100dvh - var(--hdr) - 12px);min-height:560px}
+  .arena{min-height:0}
+}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  background:linear-gradient(180deg,#fffdf8,#f0e7d7);border:1px solid #c7a56a;border-radius:18px;padding:7px 12px;box-shadow:0 4px 14px #34251612}
+.topbar .info{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-weight:700;color:#254b3b;font-size:14px}
+.topbar .tag{background:#efe4cf;border-radius:999px;padding:4px 10px;font-size:12px;color:#5b4730}
+#turnClock{font-variant-numeric:tabular-nums;font-weight:800;color:#9a4b24;background:#fff0d6;border:1px solid #efc999;padding:3px 10px;border-radius:20px;min-width:48px;text-align:center}
+#turnClock.warn{background:#c8402a;color:#fff;border-color:#c8402a}
+.audio{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.audio .btn{min-height:32px;padding:4px 11px;font-size:12px}
+.audio .btn.off{opacity:.55}
+.vol{display:flex;align-items:center;gap:6px;font-size:12px;color:#66543a;background:#f5eddd;border:1px solid #c8b58e;border-radius:999px;padding:3px 10px}
+.vol input{width:80px;min-height:0;padding:0;accent-color:#23684b}
+
+/* arena: seats around an oval table (grid, so nothing overlaps) */
+.arena{flex:1 1 auto;display:grid;grid-template-columns:minmax(130px,170px) minmax(0,1fr) minmax(130px,170px);
+  grid-template-rows:auto minmax(0,1fr);gap:6px 14px;align-items:center;min-height:0}
+#seatTop{grid-column:2;grid-row:1;display:flex;justify-content:center;gap:10px;min-height:0}
+#seatLeft{grid-column:1;grid-row:2;justify-self:end}
+#seatRight{grid-column:3;grid-row:2;justify-self:start}
+.table{grid-column:2;grid-row:2;position:relative;align-self:stretch;min-height:calc(var(--pile-h) + 92px);
+  border:clamp(9px,1.3vw,16px) solid var(--wood);border-radius:50%/50%;
+  background:radial-gradient(ellipse at 50% 42%,#2a7d58 0%,var(--felt) 58%,var(--felt-2) 100%);
+  box-shadow:inset 0 0 0 3px #e0bf83,inset 0 0 0 7px #6d4528,inset 0 0 46px #071f18,0 16px 28px #2c211a50;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px 8%;overflow:hidden}
+.table:before{content:"✦  TIMELESS ORBIT  ✦";position:absolute;inset:12px;border:1px solid #ffffff2e;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;color:#f7e9c514;letter-spacing:.22em;font:900 clamp(18px,3vw,36px) Georgia,serif;pointer-events:none}
+.table>*{position:relative;z-index:1}
+.piles{display:flex;align-items:flex-end;justify-content:center;gap:clamp(22px,5vw,70px)}
+.pile{display:flex;flex-direction:column;align-items:center;gap:5px}
+.pile-label{font-size:11px;font-weight:700;letter-spacing:.12em;color:#e8f2e3}
+.pile-sub{font-size:12px;color:#d9e8d8;min-height:16px}
+.chip{display:inline-flex;align-items:center;gap:8px;background:#f7f0df;color:#3d3325;border:1px solid #d6b77d;border-radius:999px;padding:3px 12px 3px 4px;font-size:12px;font-weight:700}
+.swatch{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0003}
+#notice{max-width:min(560px,100%);text-align:center;background:#f7f0dfee;color:#3d3325;border:1px solid #d6b77d;border-radius:999px;padding:5px 16px;font-size:13px;font-weight:600}
+
+/* seats */
+.seat{width:100%;max-width:170px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 10px;text-align:center;
+  background:linear-gradient(145deg,#fffefa,#f1e7d5);border:1px solid #cdb98f;border-radius:16px;box-shadow:0 6px 14px #24180f22;font-size:13px}
+#seatTop .seat{width:170px}
+.seat b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat.active{outline:3px solid #d8ad58;background:#fff4d2;box-shadow:0 0 0 6px #d8ad5833,0 8px 18px #24180f30}
+.seat.off{opacity:.6}
+.mini{display:flex;justify-content:center;height:24px}
+.mini i{display:block;width:15px;height:23px;margin-left:-7px;border:1.5px solid #fff;border-radius:3px;background:linear-gradient(135deg,#1b6446,#0e3b2c);box-shadow:0 1px 3px #0004}
+.mini i:first-child{margin-left:0}
+
+/* ---------- cards ---------- */
+.card{all:unset;box-sizing:border-box;position:relative;display:block;flex:0 0 auto;height:var(--h);width:calc(var(--h) * var(--card-ratio));
+  border-radius:calc(var(--h) * .055);background:#fff;padding:3px;box-shadow:0 6px 14px #0b1f1640,0 0 0 1px #0002;
+  transition:transform .14s ease,box-shadow .14s ease,filter .14s ease,margin .14s ease}
+.card img{display:block;width:100%;height:100%;object-fit:cover;border-radius:calc(var(--h) * .045);user-select:none;-webkit-user-drag:none;pointer-events:none}
+.pile .card{--h:var(--pile-h)}
+.card.back{cursor:pointer;padding:0;background:radial-gradient(circle at 50% 50%,#2b8a60 0,#16573e 55%,#0b3226 100%);border:3px solid #f6ecd3;overflow:hidden}
+.card.back svg{width:100%;height:100%;display:block}
+.card.back:hover{transform:translateY(-3px)}
+.card.back:focus-visible,.card:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
+.card.back.disabled{cursor:default;filter:saturate(.6) brightness(.85)}
+#topCard{min-width:calc(var(--pile-h) * var(--card-ratio));height:var(--pile-h)}
+#topCard .card{animation:land .25s ease-out}
+@keyframes land{from{transform:scale(1.15) rotate(-4deg);opacity:.3}to{transform:none;opacity:1}}
+
+/* hand */
+.handbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#handTitle{font-family:Georgia,serif;color:#214d3b;font-size:18px;margin:0}
+#handTitle small{font-family:inherit;color:var(--muted);font-size:13px;font-weight:400}
+.hand-actions{display:flex;gap:8px;flex-wrap:wrap}
+#hand{--h:var(--hand-h);position:relative;display:flex;align-items:flex-end;justify-content:center;
+  min-height:calc(var(--h) + 30px);padding:20px 14px 8px;border-radius:20px;
+  background:linear-gradient(180deg,#fffdf8,#eee3d0);border:1px solid #d2bd96;box-shadow:inset 0 2px 10px #47351a14;
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+#hand.scroll{justify-content:flex-start}
+#hand .card{--h:var(--hand-h);cursor:pointer}
+#hand .card.playable{box-shadow:0 0 0 3px #e7b84a,0 8px 16px #0b1f1650}
+#hand .card.blocked{filter:saturate(.5) brightness(.9);cursor:not-allowed}
+#hand .card:hover,#hand .card:focus-visible{transform:translateY(-14px);z-index:20}
+#hand .card.blocked:hover{transform:translateY(-4px)}
+#hand .empty{align-self:center;color:var(--muted);font-weight:600}
+.bottom{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.log{flex:1 1 300px;max-height:64px;overflow:auto;font-size:12px;background:#f7f0e3;border:1px solid #d8c7a5;border-radius:12px;padding:6px 10px;line-height:1.55}
+
+/* ---------- reader: card text in big clear letters ---------- */
+.handzone{display:grid;grid-template-columns:minmax(270px,330px) minmax(0,1fr);gap:10px;align-items:stretch;min-height:0}
+#reader{--rc:#c69a52;--rcd:#6b4e1f;height:calc(var(--hand-h) + 32px);display:flex;flex-direction:column;gap:5px;
+  background:#fffdf6;border:2px solid var(--rc);border-radius:18px;padding:8px 12px 8px;box-shadow:0 6px 16px #3324161a;overflow:hidden}
+.r-head{display:flex;justify-content:space-between;align-items:center;gap:6px;background:var(--rc);color:#fff;border-radius:10px;padding:3px 10px;font-size:12px;font-weight:700}
+.r-head .who{opacity:.92;font-weight:600}
+.r-body{flex:1 1 auto;overflow:auto;min-height:0;padding-right:2px}
+.r-title{font-size:21px;font-weight:800;color:var(--rcd);line-height:1.25;margin:2px 0 4px}
+.r-row{margin:3px 0 6px}
+.r-row .lab{display:block;font-size:14px;font-weight:700;color:#6f5d45}
+.r-row .val{display:block;font-size:20px;font-weight:800;color:var(--rcd);line-height:1.3}
+.r-actions{display:flex;gap:6px;flex-wrap:wrap}
+.r-actions .btn{min-height:32px;padding:4px 11px;font-size:13px;flex:1 1 auto}
+.r-hint{font-size:11px;color:#8a7a62;text-align:center}
+#hand .card.selected{transform:translateY(-16px);box-shadow:0 0 0 4px #b8323f,0 10px 20px #0b1f1660;z-index:25}
+.toggle.on{background:#214d3b;color:#fff;border-color:#214d3b;box-shadow:0 3px 0 #0c3527}
+/* compare dialog */
+.cmp{display:grid;gap:8px;text-align:left;margin-top:10px}
+.cmp-item{border-left:8px solid var(--rc);background:#fffaf0;border-radius:12px;padding:7px 12px}
+.cmp-item.now{outline:3px solid #e7b84a}
+.cmp-item .ara{font-size:12px;font-weight:800;color:var(--rcd)}
+.cmp-item .val{font-size:17px;font-weight:700;color:#2d2418}
+.cmp-item .lab{font-size:12px;color:#86735a}
+#handoverReader{margin:10px 0 4px;text-align:left}
+#handoverReader .mini-reader{border:2px solid var(--rc);border-radius:14px;padding:8px 12px;background:#fffaf0}
+
+/* table: piles on the left, info on the right (oval is wide and short) */
+@media (min-width:761px){
+  .table{flex-direction:row;gap:clamp(18px,3vw,44px);padding:10px 9%}
+  .table-info{display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:300px}
+  #notice{border-radius:14px;text-align:left}
+}
+.table-info{display:flex;flex-direction:column;align-items:center;gap:8px}
+.tap-hint{font-size:11px;color:#d7e9d6}
+.pile #drawPile{--h:calc(var(--pile-h) * .74)}
+.pile #topCard .card{--h:var(--pile-h)}
+@media (max-width:1500px){.audio .btn .t{display:none}.audio .btn{min-width:38px;padding:4px 9px}}
+/* knowledge card face drawn as sharp text (instead of the small blurry image) */
+.kf{position:relative;width:100%;height:100%;overflow:hidden;border-radius:calc(var(--h) * .045);
+  background:repeating-conic-gradient(from 0deg at 50% 56%,var(--kc) 0 7.5deg,var(--kl) 7.5deg 15deg)}
+.kf-top,.kf-bot{position:absolute;left:0;right:0;text-align:center;color:#fff;font-weight:800;white-space:nowrap;
+  font-size:calc(var(--h) * .043);text-shadow:0 1px 2px #0005;letter-spacing:.01em}
+.kf-top{top:4.5%}.kf-bot{bottom:4.5%;transform:rotate(180deg)}
+.kf-leaf{position:absolute;left:8%;right:8%;top:15%;bottom:15%;background:#fff;
+  border-radius:58% 0 58% 0/40% 0 40% 0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:5% 7%;overflow:hidden;line-height:1.2;box-shadow:inset 0 0 0 1px #0000000d}
+.kf-title{font-weight:800;color:var(--kd);font-size:1.12em;margin-bottom:.18em}
+.kf-lab{font-weight:700;color:#5d4c3a;font-size:.8em;margin-top:.22em}
+.kf-val{font-weight:800;color:var(--kd);font-size:1em}
+#topCard .card,#drawPile{cursor:zoom-in}
+#topCard .card{cursor:zoom-in}
+.zoom{display:flex;gap:18px;align-items:center;justify-content:center;flex-wrap:wrap;width:min(980px,100%)}
+.zoom .card{--h:min(68vh,560px);cursor:default}
+.zoom .side{background:var(--paper);border:2px solid var(--gold);border-radius:20px;padding:14px;width:min(380px,100%);display:flex;flex-direction:column;gap:10px}
+.zoom .mini-reader{border:2px solid var(--rc);border-radius:14px;padding:8px 12px;background:#fffaf0}
+.zoom .mini-reader .r-title{font-size:26px}.zoom .mini-reader .r-row .val{font-size:22px}
+@media (max-width:760px){.zoom .card{--h:min(52vh,420px)}}
+/* points */
+.score-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
+.score-table th{font-size:12px;color:#86735a;font-weight:700;text-align:right;padding:4px 6px;border-bottom:2px solid #e2d3b0}
+.score-table th:first-child,.score-table td:first-child{text-align:left}
+.score-table td{padding:7px 6px;border-bottom:1px solid #eee2c6;text-align:right}
+.score-table tr.won td{background:#fff4d2;font-weight:800}
+.score-table td.tot{font-weight:800;color:#214d3b;font-size:17px}
+.pts-legend{font-size:12px;color:#86735a;margin-top:6px}
+.star{color:#b8872d;font-weight:800}
+#matchInfo{font-weight:700;color:#5b4730}
+/* rules dialog */
+#rulesBox .dialog{width:min(720px,100%);text-align:left}
+#rulesBox h2{text-align:center}
+.rules{font-size:16px;line-height:1.6;color:#2d2418}
+.rules h3{font-family:Georgia,serif;color:#214d3b;margin:14px 0 4px;text-align:center}
+.rules li{margin:6px 0}
+.rules i{color:#6b5a42}
+.rules .sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin:0 3px 0 6px;border:1px solid #0002}
+.btn.warn{background:linear-gradient(160deg,#c8402a,#962c1c);border-color:#7d2416;box-shadow:0 3px 0 #6b1f13}
+
+/* ---------- overlays ---------- */
+.overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;background:#0d241cd6;backdrop-filter:blur(3px)}
+.dialog{width:min(520px,100%);max-height:92vh;overflow:auto;background:var(--paper);border:2px solid var(--gold);border-radius:22px;padding:20px;text-align:center;box-shadow:0 20px 60px #0008}
+.dialog h2{font-family:Georgia,serif;color:#214d3b;margin:0 0 6px}
+.dialog .big{font-size:clamp(26px,5vw,36px);font-weight:800;color:#7a101b;margin:6px 0 14px}
+.colours{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.colours button{min-height:70px;border-radius:16px;border:3px solid #fff;color:#fff;font-weight:800;letter-spacing:.08em;font-size:15px;
+  text-shadow:0 1px 2px #0007;box-shadow:0 0 0 1px #0003,0 5px 12px #0003;transition:transform .1s}
+.colours button:hover{transform:translateY(-3px) scale(1.03)}
+.c-brown{background:var(--brown)}.c-green{background:var(--green)}.c-blue{background:var(--blue)}
+.c-pink{background:var(--pink)}.c-purple{background:var(--purple)}.c-olive{background:var(--olive)}
+.score-row{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px solid #eadfbe;text-align:left}
+.score-row span{font-size:13px;color:#67553e;text-align:right}
+.dialog h3{font-family:Georgia,serif;color:#214d3b;margin:16px 0 4px;text-align:left}
+.win{font-size:24px;font-weight:800;color:#7a101b}
+footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
+
+/* ---------- short laptop screens ---------- */
+@media (min-width:761px) and (max-height:820px){
+  :root{--hand-h:clamp(130px,26vh,200px);--pile-h:clamp(110px,19vh,160px)}
+  #game{gap:5px}
+  .seat{padding:4px 8px}
+  #hand{padding-top:14px}
+  .btn{min-height:38px;padding:7px 16px}
+}
+@media (min-width:761px) and (max-height:760px){
+  :root{--hand-h:clamp(120px,24vh,180px);--pile-h:clamp(100px,18vh,135px)}
+  .pile-label{display:none}
+  .table{gap:5px;padding:8px 8%}
+  .mini{height:16px}.mini i{width:11px;height:16px}
+  .seat{font-size:12px;gap:2px}
+  #notice{padding:3px 14px;font-size:12px}
+  .chip{padding:2px 10px 2px 3px}.swatch{width:16px;height:16px}
+  .topbar{padding:4px 10px}
+}
+
+/* ---------- phones / narrow ---------- */
+@media (max-width:760px){
+  :root{--hand-h:min(31vh,172px);--pile-h:min(24vh,170px)}
+  .wrap{padding:4px 8px 10px}
+  .brand{padding:8px 8px 2px}.brand p{display:none}
+  .panel{padding:14px}
+  .topbar{padding:6px 8px;border-radius:14px}
+  .topbar .info{gap:8px;font-size:13px}
+  .audio .vol{display:none}
+  .arena{grid-template-columns:1fr;grid-template-rows:auto auto;gap:8px}
+  #seatTop{grid-column:1;grid-row:1;flex-wrap:nowrap;gap:6px}
+  #seatTop .seat{width:auto;flex:1 1 0;min-width:0;max-width:none;padding:5px 4px;font-size:12px;border-radius:12px}
+  #seatLeft,#seatRight{display:none}
+  .table{grid-column:1;grid-row:2;border-radius:28px;padding:12px 8px;min-height:0}
+  .table:before{border-radius:20px;inset:8px}
+  .mini{height:18px}.mini i{width:11px;height:17px;margin-left:-6px}
+  #handTitle{font-size:15px}
+  .hand-actions .btn{min-height:38px;padding:6px 12px;font-size:13px}
+  #hand{padding:16px 8px 6px;border-radius:14px}
+  #hand .card:hover{transform:translateY(-8px)}
+  .handzone{grid-template-columns:1fr}
+  #reader{height:auto;max-height:none}
+  .r-title{font-size:19px}.r-row .val{font-size:17px}
+}
+</style>
+<!-- Online mode (internet): Firebase. Loaded with defer, so the offline modes work without internet. -->
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script defer src="firebase-config.js"></script>
+</head>
+<body>
+<header class="brand"><h1>TIMELESS ORBIT</h1><p>JAIN-INSPIRED CARD JOURNEY</p></header>
+<main class="wrap">
+
+<section id="home" class="panel">
+  <h2>Choose your testing mode</h2>
+  <div class="row">
+    <button class="btn" onclick="showMode('pass')">One Computer · Pass &amp; Play</button>
+    <button class="btn light" onclick="showMode('lan')">Multiple Devices · Same Wi-Fi</button>
+    <button class="btn" onclick="showMode('online')">🌐 Online · Internet (अलग-अलग जगह से)</button>
+  </div>
+  <p class="muted">Pass &amp; Play works directly in this browser. Wi-Fi mode uses the small local Python host included in this package. No Firebase and no internet connection.</p>
+  <p class="muted"><b>नियम संक्षेप में:</b> ५-५ कार्ड बांटें। ऊपर के कार्ड से <b>आरा</b> (रंग), <b>बात</b> (विषय) या <b>ACTION</b> मिलता हो तो कार्ड खेलें। एक कार्ड बचे तो <b>“जय जिनेन्द्र”</b> बोलें।</p>
+  <div class="row"><button class="btn light" onclick="openRules()">📜 खेल के पूरे नियम</button></div>
+</section>
+
+<section id="passSetup" class="panel hidden">
+  <h2>Start a local game</h2>
+  <div class="row"><label for="passCount" style="flex:0 0 auto">Number of players</label>
+    <select id="passCount" onchange="renderNames()"><option>2</option><option>3</option><option selected>4</option></select></div>
+  <div id="passNames" class="row" oninput="renderFirstOptions()"></div>
+  <div class="row"><label for="passFirst" style="flex:0 0 auto">कौन शुरू करेगा? <span class="muted">(सबसे छोटा खिलाड़ी)</span></label><select id="passFirst"></select></div>
+<div class="row"><label for="passKp" style="flex:0 0 auto">Knowledge card के अंक</label><select id="passKp"><option value="10" selected>10 अंक हर कार्ड</option><option value="5">5 अंक हर कार्ड</option><option value="-1">आरे का नंबर (१ला = 1 … छट्ठा = 6)</option></select></div>
+  <div class="row"><label for="passTarget" style="flex:0 0 auto">Match कितने अंकों तक?</label><select id="passTarget"><option value="500" selected>500 अंक (UNO जैसा)</option><option value="300">300 अंक</option><option value="200">200 अंक</option><option value="100">100 अंक</option><option value="0">सिर्फ 1 round</option></select></div>
+  <label class="check"><input type="checkbox" id="hideBetween" checked> Hide cards between turns (pass the device screen)</label>
+  <div class="row"><button class="btn" onclick="startPass()">Start Journey</button><button class="btn light" onclick="goHome()">Back</button></div>
+</section>
+
+<section id="lanSetup" class="panel hidden">
+  <h2 id="lanTitle">Join a local Wi-Fi room</h2>
+  <div class="row"><input id="playerName" placeholder="Your player name" maxlength="22"><input id="playerMobile" type="tel" inputmode="numeric" placeholder="10-digit mobile number" maxlength="10"></div>
+  <div class="row"><input id="roomCode" placeholder="Room code (for joining)" maxlength="6" style="text-transform:uppercase"></div>
+  <div class="row"><button class="btn" onclick="createRoom()">Create room</button><button class="btn light" onclick="joinRoom()">Join room</button></div>
+  <div id="lanMessage" class="status">Start the host on the Windows computer first. All devices must use the same Wi-Fi/hotspot.</div>
+  <div class="muted" id="lanHelp">On the host computer open <b>http://localhost:8765</b>. On phones open <b>http://HOST-IP:8765</b> (shown in the black host window).</div>
+  <div class="row"><button class="btn light" onclick="goHome()">Back</button></div>
+</section>
+
+<section id="lobby" class="panel hidden">
+  <div class="topline"><span>ROOM <b id="roomLabel"></b></span><span id="lobbyCount"></span></div>
+  <h2>Lobby</h2><div id="lobbyPlayers" class="players"></div>
+  <div class="row" style="margin-top:12px"><button class="btn" id="readyBtn" onclick="toggleReady()">I'm Ready</button><button class="btn" id="startBtn" onclick="startLan()">Start Game (Host)</button><button class="btn light hidden" id="inviteBtn" onclick="copyInvite()">🔗 Link copy करें</button><button class="btn light" onclick="leaveRoom()">Leave</button></div>
+  <div class="row" id="lanFirstRow"><label for="lanFirst" style="flex:0 0 auto">कौन शुरू करेगा? <span class="muted">(सबसे छोटा खिलाड़ी)</span></label><select id="lanFirst"></select></div>
+<div id="lanSettings"><div class="row"><label for="lanKp" style="flex:0 0 auto">Knowledge card के अंक</label><select id="lanKp"><option value="10" selected>10 अंक हर कार्ड</option><option value="5">5 अंक हर कार्ड</option><option value="-1">आरे का नंबर (१ला = 1 … छट्ठा = 6)</option></select></div>
+  <div class="row"><label for="lanTarget" style="flex:0 0 auto">Match कितने अंकों तक?</label><select id="lanTarget"><option value="500" selected>500 अंक (UNO जैसा)</option><option value="300">300 अंक</option><option value="200">200 अंक</option><option value="100">100 अंक</option><option value="0">सिर्फ 1 round</option></select></div></div>
+  <div id="lobbyMsg" class="muted">The host can start when 2–4 players have joined. Everyone should mark Ready.</div>
+</section>
+
+<section id="game" class="hidden">
+  <div class="topbar">
+    <div class="info"><span id="roomInfo" class="tag">LOCAL GAME</span><span id="roundInfo" class="tag"></span><span id="turnInfo"></span><span id="directionInfo"></span><span id="turnClock">30s</span></div>
+    <div class="audio">
+      <button class="btn light" onclick="openRules()">📜<span class="t"> नियम</span></button>
+      <button class="btn light toggle" id="hideBtn" onclick="toggleHide()" title="हर बारी के बाद पत्ते छुपाने वाली स्क्रीन">🙈<span class="t"> पत्ते छुपाएँ</span></button>
+      <button class="btn light" id="masterSound" onclick="toggleAudio('master')">🔊 Sound</button>
+      <button class="btn light" id="voiceSound" onclick="toggleAudio('voice')">🗣 Voice</button>
+      <button class="btn light" id="effectSound" onclick="toggleAudio('effects')">🎴 Effects</button>
+      <button class="btn light toggle" id="autoReadBtn" onclick="toggleAudio('autoread')" title="Har chala gaya card bolkar padha jayega">📖<span class="t"> Auto-read</span></button>
+      <button class="btn light toggle" id="twoTapBtn" onclick="toggleAudio('twotap')" title="Pehla tap: card padhiye · Doosra tap: card chaliye">👆<span class="t"> 2-tap play</span></button>
+      <label class="vol">Vol <input id="volumeControl" type="range" min="0" max="100" value="65" oninput="setVolume(this.value)"></label>
+    </div>
+  </div>
+
+  <div class="arena">
+    <div id="seatTop"></div>
+    <div id="seatLeft"></div>
+    <div class="table">
+      <div class="piles">
+        <div class="pile">
+          <div class="pile-label">DRAW PILE</div>
+          <button class="card back" id="drawPile" onclick="drawCard()" aria-label="Draw a card">
+            <svg viewBox="0 0 100 160" aria-hidden="true">
+              <rect x="7" y="7" width="86" height="146" rx="8" fill="none" stroke="#e6cf9e" stroke-width="1.6"/>
+              <ellipse cx="50" cy="80" rx="34" ry="13" fill="none" stroke="#e6cf9e" stroke-width="1.3" transform="rotate(-28 50 80)"/>
+              <ellipse cx="50" cy="80" rx="34" ry="13" fill="none" stroke="#e6cf9e" stroke-width="1.3" transform="rotate(28 50 80)"/>
+              <circle cx="50" cy="80" r="9" fill="#e6cf9e"/><circle cx="50" cy="80" r="4" fill="#16573e"/>
+              <text x="50" y="30" text-anchor="middle" font-family="Georgia,serif" font-size="9" letter-spacing="2" fill="#e6cf9e">TIMELESS</text>
+              <text x="50" y="138" text-anchor="middle" font-family="Georgia,serif" font-size="9" letter-spacing="2" fill="#e6cf9e">ORBIT</text>
+            </svg>
+          </button>
+          <div id="drawCount" class="pile-sub"></div>
+        </div>
+        <div class="pile">
+          <div class="pile-label">DISCARD PILE</div>
+          <div id="topCard" onclick="zoomTop()" title="बड़ा करके पढ़िए"></div>
+          <div class="pile-sub" id="topName"></div>
+        </div>
+      </div>
+      <div class="table-info">
+        <div class="chip"><span class="swatch" id="colorSwatch"></span><span id="currentColor">Active colour</span></div>
+        <div id="notice">Match the colour, topic or action.</div>
+        <div class="tap-hint">👆 बीच वाले कार्ड पर क्लिक करें — बड़ा दिखेगा</div>
+      </div>
+    </div>
+    <div id="seatRight"></div>
+  </div>
+
+  <div class="handbar">
+    <h2 id="handTitle">Your cards</h2>
+    <div class="hand-actions">
+      <button class="btn warn hidden" id="catchBtn" onclick="catchUno()">🚨 नहीं बोला!</button>
+      <button class="btn" id="unoBtn" onclick="callUno()">🙏 जय जिनेन्द्र</button>
+      <button class="btn light" id="drawBtn" onclick="drawCard()">Draw a card</button>
+    </div>
+  </div>
+  <div class="handzone">
+    <aside id="reader" aria-live="polite"></aside>
+    <div id="hand" class="hand"></div>
+  </div>
+  <div class="bottom">
+    <div class="log" id="gameLog"></div>
+    <button class="btn light small" onclick="newGame()">New Game</button>
+    <button class="btn light small" onclick="exitGame()">Exit</button>
+  </div>
+</section>
+</main>
+<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online</footer>
+
+<!-- colour choice for Wild / +4 -->
+<div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
+  <div class="dialog">
+    <h2>नया आरा चुनिए</h2>
+    <div class="muted">आरा CHANGE / +4 — कौन सा आरा चालू करना है?</div>
+    <div class="colours">
+      <button class="c-brown" onclick="chooseColor('brown')">१ला आरा<br><small>BROWN</small></button>
+      <button class="c-green" onclick="chooseColor('green')">२रा आरा<br><small>GREEN</small></button>
+      <button class="c-blue" onclick="chooseColor('blue')">३रा आरा<br><small>BLUE</small></button>
+      <button class="c-pink" onclick="chooseColor('pink')">४था आरा<br><small>PINK</small></button>
+      <button class="c-purple" onclick="chooseColor('purple')">५वां आरा<br><small>PURPLE</small></button>
+      <button class="c-olive" onclick="chooseColor('olive')">छट्ठा आरा<br><small>OLIVE</small></button>
+    </div>
+  </div>
+</div>
+
+<!-- pass & play hand-over screen -->
+<div id="handover" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Pass the device">
+  <div class="dialog">
+    <h2>Pass the device to</h2>
+    <div class="muted" style="font-size:12px">यह स्क्रीन इसलिए है ताकि अगले खिलाड़ी के पत्ते दूसरे न देखें। ज़रूरत न हो तो ऊपर <b>🙈 पत्ते छुपाएँ</b> बंद करें।</div>
+    <div class="big" id="handoverName"></div>
+    <div class="muted" id="handoverInfo"></div>
+    <div id="handoverReader"></div>
+    <div class="row" id="handoverUnoRow"><button class="btn light" onclick="callUno()" id="handoverUno">जय जिनेन्द्र</button><button class="btn warn" onclick="catchUno()" id="handoverCatch">🚨 नहीं बोला!</button></div>
+    <div class="row"><button class="btn" onclick="revealHand()">Show my cards</button><button class="btn light" onclick="toggleHide()">🙈 छुपाना बंद करें</button></div>
+  </div>
+</div>
+
+<!-- big view of one card -->
+<div id="zoomBox" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Card" onclick="if(event.target===this)closeZoom()">
+  <div class="zoom"><div id="zoomCard"></div>
+    <div class="side"><div id="zoomText"></div>
+      <div class="r-actions" id="zoomBtns"></div>
+    </div>
+  </div>
+</div>
+
+<!-- same topic in all six aras -->
+<div id="compareBox" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Compare aras" onclick="if(event.target===this)closeCompare()">
+  <div class="dialog">
+    <h2 id="cmpTitle"></h2>
+    <div class="muted">छहों आरों में यह विषय कैसे बदलता है</div>
+    <div class="cmp" id="cmpList"></div>
+    <div class="row"><button class="btn light" onclick="speakCompare()">🔊 सब सुनिए</button><button class="btn" onclick="closeCompare()">बंद करें</button></div>
+  </div>
+</div>
+
+<div id="rulesBox" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Rules" onclick="if(event.target===this)closeRules()">
+  <div class="dialog"><h2>कैसे खेलें — Jaina Timeless Orbit</h2>
+<div class="rules">
+<ul>
+<li>इस GAME को २ से ४ PLAYER खेल सकते हैं।</li>
+<li>सभी PLAYER को ५-५ CARDS बांटे।</li>
+<li>शेष CARDS सभी के बीच में DRAW PILE के रूप में रखे, जिसमें से सारे PLAYERS खेल के दौरान CARDS उठाएंगे।</li>
+<li>GAME START करने के लिए DRAW PILE का ऊपरी CARD उल्टा करें और वह DISCARD PILE बन जाएगी।</li>
+<li>सबसे छोटे PLAYER से GAME शुरू करें। उसके हाथ में मौजूद CARD का <b>आरा, बात या ACTION</b>, DISCARD PILE के ऊपर के CARD से MATCH करता है, तो वह CARD खेले।<br><i>जैसे – यदि DISCARD PILE के ऊपर वाले CARD में आरा १ का नाम है, तो आप आपके पास में रहे किसी भी आरा १ के CARD को या फिर आरे के नाम के किसी भी CARD को खेल सकते हैं।</i></li>
+<li>आपके पास खेलने के लिए ऐसा कोई CARD नहीं है जो आरा, बात या ACTION से MATCH कर रहा है, तो DRAW PILE से एक CARD उठा लें। उठाया हुआ CARD यदि किसी भी तरह से MATCH करता है, तो आप उस CARD को तुरंत खेल सकते हैं।</li>
+<li>यदि अभी उठाए CARD को आप नहीं खेल सकते हैं, तो आपके बाद बैठे PLAYER के खेलने का CHANCE आएगा।</li>
+</ul>
+<h3>✦ ACTION CARDS ✦</h3>
+<ol>
+<li><b>SKIP CARD [⊘]</b> – आपके पास SKIP CARD है, जो DISCARD PILE के आरे के COLOR से MATCH करता है, तो वह आप खेल सकते हैं। यह CARD खेलने से आपके बाद वाले PLAYER का CHANCE SKIP हो जाएगा।</li>
+<li><b>REVERSE CARD [⇅]</b> – आपके पास यह CARD है, जो DISCARD PILE के आरे के COLOR से MATCH करता है, तो वह आप खेल सकते हैं। इससे आप GAME की DIRECTION को बदल सकते हैं। इससे आपके पहले खेलने वाले PLAYER का CHANCE फिर से आएगा।</li>
+<li><b>DRAW 2 CARD [+2]</b> – आप यह CARD खेलते हैं, तो आपके बाद के PLAYER को DRAW PILE से २ CARDS उठाने पड़ेंगे और उसका CHANCE SKIP हो जाएगा।</li>
+</ol>
+<h3>✦ WILD CARDS ✦</h3>
+<ol>
+<li><b>आरा CHANGE CARD</b> – आप यह CARD खेलते हैं, तो आप आरा बदल सकते हैं।<br><i>जैसे – DISCARD PILE के ऊपर का CARD २रे आरे का है और आप यह CARD खेलते हैं, तो आप "आरा CHANGE TO 3RD" या और कोई आरा बोलकर आरा बदल सकते हैं।</i></li>
+<li><b>DRAW 4 WILD CARD [+4]</b> – आप यह CARD खेलते हैं, तो आप आरा बदल सकते हैं, साथ ही आपके बाद के PLAYER को DRAW PILE से ४ CARDS उठाने पड़ेंगे और उसका CHANCE SKIP होगा।</li>
+</ol>
+<ul>
+<li>जब आपके पास केवल एक CARD बचता है, तो आपको <b>‘जय जिनेन्द्र’</b> बोलना है। यदि आप नहीं बोले और किसी दूसरे PLAYER के ध्यान में आया, तो आपको PENALTY के तौर पर DRAW PILE से १ CARD उठाना होगा।</li>
+<li>आप आपका LAST CARD नहीं खेल सकते, तो DRAW PILE से १ CARD उठाना होगा।</li>
+<li>जिसके सारे CARDS सबसे पहले समाप्त हो जायेंगे, वह विजेता होगा।</li>
+</ul>
+<h3>इस APP में</h3>
+<ul class="app-help">
+<li><b>आरा = रंग:</b> <span class="sw c-brown"></span>१ला आरा · <span class="sw c-green"></span>२रा · <span class="sw c-blue"></span>३रा · <span class="sw c-pink"></span>४था · <span class="sw c-purple"></span>५वां · <span class="sw c-olive"></span>छट्ठा आरा</li>
+<li><b>बात</b> = कार्ड का विषय (नाम, आहार की मात्रा, निवास स्थान …)। एक ही बात दूसरे आरे में भी खेल सकते हैं।</li>
+<li>एक कार्ड बचने पर तुरंत <b>“जय जिनेन्द्र”</b> बटन दबाइए। दूसरा खिलाड़ी <b>“🚨 नहीं बोला!”</b> दबाए तो १ कार्ड पेनल्टी।</li>
+<li>कार्ड उठाने के बाद वह MATCH करे तो खेलिए, नहीं तो <b>Pass</b> दबाइए।</li>
+<li>📖 पढ़िए पैनल में कार्ड बड़े अक्षरों में दिखता है · 🔊 सुनिए · 📚 सभी आरे।</li>
+<li><b>अंक (UNO जैसे, APP का नियम):</b> Wild / +4 = 50 · Skip / Reverse / +2 = 20 · Knowledge card = 10 (setup में बदल सकते हैं)। Round जीतने वाले को बाकी सबके हाथ के कार्डों के अंक मिलते हैं। जो पहले लक्ष्य (जैसे 500) तक पहुँचे वह Match विजेता।</li>
+</ul>
+</div>
+<div class="row"><button class="btn" onclick="closeRules()">ठीक है</button></div></div>
+</div>
+
+<!-- end of match -->
+<div id="scorePanel" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Match result">
+  <div class="dialog">
+    <div class="win" id="winTitle"></div>
+    <div id="matchInfo"></div>
+    <div id="scoreRows"></div>
+    <div class="pts-legend">अंक: Wild / +4 = 50 · Skip / Reverse / +2 = 20 · Knowledge card = <span id="kpLegend">10</span>. Round जीतने वाले को बाकी सबके हाथ के कार्डों के अंक मिलते हैं।</div>
+    <h3>Player Statistics</h3><div id="statRows"></div>
+    <h3>Leaderboard</h3><div id="leaderRows"></div>
+    <div class="row" style="margin-top:16px" id="scoreBtns"></div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let mode='pass',G=null,S=null,lan=false,room='',pid='',poller=null,localStats={},hideBetween=true;
+const colors=['brown','green','blue','pink','purple','olive'];
+const COLOR_HEX={brown:'#a8806f',green:'#5fae3e',blue:'#1595c8',pink:'#d04f9c',purple:'#8a6bb8',olive:'#7d8233',wild:'conic-gradient(#a8806f 0 16.6%,#5fae3e 0 33.3%,#1595c8 0 50%,#d04f9c 0 66.6%,#8a6bb8 0 83.3%,#7d8233 0)'};
+const TOPICS=['नाम','आरे की स्थिति','मनुष्य की स्थिति','मनुष्य की ऊंचाई','शरीर में पसलियां','आहार की मात्रा','निवास स्थान','आगे की गति','वातावरण','भूमि का स्वाद'];
+const ACTION_NAME={SKIP:'Skip',REV:'Reverse','+2':'+2',WILD:'Wild','+4':'+4'};
+/* Card text, transcribed from the card faces (pages 1–60). rows: [label, value]; label '' = no label */
+const ARA_NAME=['१ला आरा','२रा आरा','३रा आरा','४था आरा','५वां आरा','छट्ठा आरा'];
+const P='आरे के प्रारंभ में',E='आरा पूरा होते';
+const CARD_TEXT={
+1:['नाम',[['','सुखमा - सुखमा']]],
+2:['आरे की स्थिति',[['','४ क्रोडा क्रोडी सागरोपम']]],
+3:['मनुष्य की स्थिति',[[P,'३ पल्योपम'],[E,'२ पल्योपम']]],
+4:['मनुष्य की ऊंचाई',[[P,'३ गाउ'],[E,'२ गाउ']]],
+5:['शरीर में पसलियां',[[P,'२५६'],[E,'१२८']]],
+6:['आहार की मात्रा',[['','चना दाल जितना'],['आहार कब','३ अहोरात्री के बाद']]],
+7:['निवास स्थान',[['','जंगल में']]],
+8:['आगे की गति कौन-सी',[['','देवगति']]],
+9:['वातावरण',[['','अकर्मभूमि जैसा, कल्पवृक्ष के आधार पर जीवन यापन']]],
+10:['मिट्टी का स्वाद',[[P,'मिश्री जैसा'],[E,'शक्कर जैसा']]],
+11:['नाम',[['','सुखमा']]],
+12:['आरे की स्थिति',[['','३ क्रोडा क्रोडी सागरोपम']]],
+13:['मनुष्य की स्थिति',[[P,'२ पल्योपम'],[E,'१ पल्योपम']]],
+14:['मनुष्य की ऊंचाई',[[P,'२ गाउ'],[E,'१ गाउ']]],
+15:['शरीर में पसलियां',[[P,'१२८'],[E,'६४']]],
+16:['आहार की मात्रा',[['','बोर जितना'],['आहार कब','२ अहोरात्री के बाद']]],
+17:['निवास स्थान',[['','जंगल में']]],
+18:['आगे की गति कौन-सी',[['','देवगति']]],
+19:['वातावरण',[['','अकर्मभूमि जैसा, कल्पवृक्ष के आधार पर जीवन यापन']]],
+20:['भूमि का स्वाद',[[P,'शक्कर जैसा'],[E,'गुड जैसा']]],
+21:['नाम',[['','सुखमा - दुखमा']]],
+22:['आरे की स्थिति',[['','२ क्रोडा क्रोडी सागरोपम']]],
+23:['मनुष्य की स्थिति',[[P,'१ पल्योपम'],[E,'१ क्रोड पूर्व']]],
+24:['मनुष्य की ऊंचाई',[[P,'१ गाउ'],[E,'५०० धनुष']]],
+25:['शरीर में पसलियां',[[P,'६४'],[E,'३२']]],
+26:['आहार की मात्रा',[['','आंवले जितना'],['आहार कब','१ अहोरात्री के बाद']]],
+27:['निवास स्थान',[[P,'जंगल में'],[E,'शहर में']]],
+28:['आगे की गति कौन-सी',[[P,'देवगति'],[E,'५ गति']]],
+29:['वातावरण',[[P,'अकर्मभूमि जैसा'],[E,'कर्मभूमि जैसा, धर्म की समझ']]],
+30:['भूमि का स्वाद',[[P,'गुड जैसा'],[E,'अच्छी मिट्टी']]],
+31:['नाम',[['','दुखमा - सुखमा']]],
+32:['आरे की स्थिति',[['','१ क्रोडा क्रोडी सागरोपम में ४२००० वर्ष कम']]],
+33:['मनुष्य की स्थिति',[[P,'१ क्रोड पूर्व'],[E,'१०० वर्ष से कुछ अधिक']]],
+34:['मनुष्य की ऊंचाई',[[P,'५०० धनुष'],[E,'७ हाथ']]],
+35:['शरीर में पसलियां',[[P,'३२'],[E,'१६']]],
+36:['आहार की मात्रा',[['','३२ कवल'],['आहार कब','दिन में १ बार']]],
+37:['निवास स्थान',[['','शहर में']]],
+38:['आगे की गति कौन-सी',[['','५ गति']]],
+39:['वातावरण',[['','कर्मभूमि जैसा, असि-मसि-कृषि के आधार पर जीवन यापन, धर्म की समझ']]],
+40:['भूमि का स्वाद',[[P,'अच्छी मिट्टी'],[E,'घटिया मिट्टी']]],
+41:['नाम',[['','दुखमा']]],
+42:['आरे की स्थिति',[['','२१००० वर्ष']]],
+43:['मनुष्य की स्थिति',[[P,'१०० वर्ष से कुछ अधिक'],[E,'२० वर्ष']]],
+44:['मनुष्य की ऊंचाई',[[P,'७ हाथ'],[E,'२ हाथ']]],
+45:['शरीर में पसलियां',[[P,'१६'],[E,'८']]],
+46:['आहार की मात्रा',[['','अनियमित'],['आहार कब','दिन में दो बार']]],
+47:['निवास स्थान',[['','शहर में']]],
+48:['आगे की गति कौन-सी',[[P,'५ गति'],[E,'४ गति']]],
+49:['वातावरण',[['','कर्मभूमि जैसा, असि-मसि-कृषि के आधार पर जीवन यापन, परन्तु पापमय जीवन']]],
+50:['भूमि का स्वाद',[[P,'कुम्भार के निम्भाडे की राख'],[E,'अच्छी राख']]],
+51:['नाम',[['','दुखमा - दुखमा']]],
+52:['आरे की स्थिति',[['','२१००० वर्ष']]],
+53:['मनुष्य की स्थिति',[[P,'२० वर्ष'],[E,'१६ वर्ष']]],
+54:['मनुष्य की ऊंचाई',[[P,'२ हाथ'],[E,'१ हाथ']]],
+55:['शरीर में पसलियां',[[P,'८'],[E,'४']]],
+56:['आहार की मात्रा',[['','अपरिमित'],['आहार कब','भयंकर भूख, अनेक बार']]],
+57:['निवास स्थान',[['','बिलों में — मनुष्य - ६३, पशु - ६, पक्षी - ३']]],
+58:['आगे की गति कौन-सी',[['','नरक गति या तिर्यंच गति']]],
+59:['वातावरण',[['','हिंसात्मक']]],
+60:['भूमि का स्वाद',[[P,'अच्छी राख'],[E,'घटिया राख']]]
+};
+const ACTION_TEXT={
+ SKIP:['स्किप (Skip)',[['','अगले खिलाड़ी की बारी छूट जाती है।']]],
+ REV:['रिवर्स (Reverse)',[['','खेल की दिशा बदल जाती है — आपसे पहले खेलने वाले खिलाड़ी की फिर से बारी आएगी।']]],
+ '+2':['+2 (दो कार्ड)',[['','अगला खिलाड़ी २ कार्ड उठाएगा और उसकी बारी छूटेगी।']]],
+ WILD:['आरा CHANGE कार्ड',[['','कभी भी खेल सकते हैं। नया आरा (रंग) चुनिए।']]],
+ '+4':['+4 DRAW 4 WILD',[['','आरा बदलिए। अगला खिलाड़ी ४ कार्ड उठाएगा और उसकी बारी छूटेगी।']]]
+};
+
+const COLOR_DARK={brown:'#7d5546',green:'#3c7d22',blue:'#0b6e98',pink:'#a3306f',purple:'#5f4590',olive:'#575c12',wild:'#6b4e1f'};
+function cardInfo(c){ // {ara,title,rows,col}
+  let col=cardColor(c),p=Number(c.page);
+  if(CARD_TEXT[p]){let [title,rows]=CARD_TEXT[p];return {ara:ARA_NAME[Math.floor((p-1)/10)],title,rows,col}}
+  let [title,rows]=ACTION_TEXT[c.v]||[c.v,[]];
+  return {ara:col==='wild'?'कोई भी रंग':ARA_NAME[colors.indexOf(col)]+' का रंग',title,rows,col};
+}
+function speechOf(c){let i=cardInfo(c);return [i.ara,i.title].concat(i.rows.map(r=>r[0]?r[0]+', '+r[1]:r[1])).join('। ').replace(/ - /g,' ')+'।'}
+
+
+/* ---------- card helpers (shared by local + Wi-Fi) ---------- */
+function topicOf(card){let p=Number(card&&card.page);return p>=1&&p<=60?((p-1)%10)+1:0}
+function cardColor(card){
+  let p=Number(card&&card.page);
+  if(card&&card.c==='wild'||p>=79&&p<=84)return 'wild';
+  if(p>=1&&p<=60)return colors[Math.floor((p-1)/10)];
+  if(p>=61&&p<=78)return colors[(p-61)%6];
+  return String(card&&card.c||'').toLowerCase();
+}
+function cardName(c){let t=topicOf(c);let col=cardColor(c);return t?TOPICS[t-1]+' ('+col+')':(ACTION_NAME[c.v]||c.v)+(col!=='wild'?' ('+col+')':'')}
+function isLegal(card,top,active){
+  if(!card||!top)return false;
+  let cc=cardColor(card),t=topicOf(card);
+  if(cc==='wild')return true;
+  if(cc===String(active||'').toLowerCase())return true;
+  if(t)return t===topicOf(top);
+  return card.v===top.v;
+}
+function legal(card){
+  if(lan){return !!S&&isLegal(card,S.top,S.color)}
+  return !!G&&isLegal(card,G.discard[G.discard.length-1],G.color);
+}
+
+/* ---------- Hindi voice + sound engine ---------- */
+const audioPrefs={master:true,voice:true,effects:true,volume:0.65,autoread:true,twotap:!!(window.matchMedia&&matchMedia('(hover: none)').matches)};
+let audioCtx=null,turnSeconds=30,turnTimer=null,lastTick=-1;
+function loadAudioPrefs(){try{Object.assign(audioPrefs,JSON.parse(localStorage.getItem('toAudioPrefs')||'{}'))}catch(e){}}
+function saveAudioPrefs(){try{localStorage.setItem('toAudioPrefs',JSON.stringify(audioPrefs))}catch(e){}updateAudioButtons()}
+function updateAudioButtons(){
+  const set=(id,on,ia,ib,a,b)=>{let el=$(id);if(el){el.innerHTML=(on?ia:ib)+'<span class="t"> '+(on?a:b)+'</span>';el.title=on?a:b;el.classList.toggle('off',!on)}};
+  set('masterSound',audioPrefs.master,'🔊','🔇','Sound','Sound off');
+  set('voiceSound',audioPrefs.voice,'🗣','🗣','Voice','Voice off');
+  set('effectSound',audioPrefs.effects,'🎴','🎴','Effects','Effects off');
+  [['autoReadBtn','autoread'],['twoTapBtn','twotap']].forEach(([id,k])=>{let el=$(id);if(el)el.classList.toggle('on',!!audioPrefs[k])});
+  let vol=$('volumeControl');if(vol)vol.value=Math.round(audioPrefs.volume*100);
+}
+function toggleAudio(which){audioPrefs[which]=!audioPrefs[which];if(which==='twotap'){selPage=null;setTimeout(paintReader)}if(which==='master'&&audioPrefs.master)unlockAudio();if(!audioPrefs.master||!audioPrefs.voice){try{speechSynthesis.cancel()}catch(e){}}saveAudioPrefs()}
+function setVolume(v){audioPrefs.volume=Number(v)/100;saveAudioPrefs()}
+function unlockAudio(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume()}catch(e){}}
+function tone(freq=440,duration=.09,wave='sine',delay=0){
+  if(!audioPrefs.master||!audioPrefs.effects||audioPrefs.volume<=0)return;
+  try{unlockAudio();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=wave;o.frequency.value=freq;g.gain.setValueAtTime(.0001,audioCtx.currentTime+delay);g.gain.exponentialRampToValueAtTime(.13*audioPrefs.volume,audioCtx.currentTime+delay+.01);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+delay+duration);o.connect(g);g.connect(audioCtx.destination);o.start(audioCtx.currentTime+delay);o.stop(audioCtx.currentTime+delay+duration+.02)}catch(e){}
+}
+function sound(kind){
+  const seq={card:[[520,.055],[760,.07]],draw:[[300,.12],[220,.13]],reverse:[[660,.1],[440,.1],[660,.16]],skip:[[380,.1],[260,.16]],plus2:[[330,.1],[330,.1],[220,.18]],plus4:[[260,.1],[260,.1],[196,.25]],win:[[523,.12],[659,.12],[784,.22]],tick:[[900,.025]],uno:[[660,.1],[880,.2]],start:[[440,.12],[660,.12],[880,.2]],error:[[200,.12]]};
+  (seq[kind]||seq.card).forEach((a,i)=>tone(a[0],a[1],'triangle',i*.085));
+}
+function speak(text,queue){if(!audioPrefs.master||!audioPrefs.voice||!('speechSynthesis'in window))return;try{if(!queue)speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang='hi-IN';u.rate=.94;u.pitch=1;u.volume=audioPrefs.volume;speechSynthesis.speak(u)}catch(e){}}
+function announce(kind,player){
+  const messages={start:'जय जिनेन्द्र। टाइमलेस ऑर्बिट शुरू करते हैं।',reverse:'रिवर्स! खेलने की दिशा बदल गई।',draw:'कार्ड उठाइए।',plus2:'दो कार्ड उठाइए।',plus4:'चार कार्ड उठाइए।',skip:'स्किप! अगली बारी।',uno:'जय जिनेन्द्र! एक कार्ड बचा है।',win:(player||'')+' विजेता हैं। बहुत बहुत बधाई!',turn:(player||'')+' की बारी।'};
+  if(messages[kind])speak(messages[kind],kind==='turn'||kind==='draw');
+}
+function clockActive(){if(lan)return !!S&&S.status==='playing';return !!G&&!G.over&&!G.needReveal&&!G.pending}
+function stopTurnClock(){clearInterval(turnTimer);turnTimer=null}
+function resetTurnClock(){
+  turnSeconds=30;lastTick=-1;stopTurnClock();paintClock();
+  turnTimer=setInterval(()=>{
+    if(!clockActive())return;
+    turnSeconds=Math.max(0,turnSeconds-1);paintClock();
+    if(turnSeconds>0&&turnSeconds<=10&&turnSeconds!==lastTick){sound('tick');lastTick=turnSeconds}
+    if(turnSeconds===0){speak('समय पूरा हुआ। कृपया अपनी चाल चलें।');stopTurnClock()}
+  },1000);
+}
+function paintClock(){let el=$('turnClock');if(el){el.textContent=turnSeconds+'s';el.classList.toggle('warn',turnSeconds<=10)}}
+document.addEventListener('pointerdown',()=>{unlockAudio()},{once:true});
+
+/* ---------- screens ---------- */
+function show(id){['home','passSetup','lanSetup','lobby','game'].forEach(x=>$(x).classList.toggle('hidden',x!==id));
+  document.body.classList.toggle('in-game',id==='game');fitHeader()}
+function fitHeader(){document.documentElement.style.setProperty('--hdr',document.querySelector('.brand').offsetHeight+'px')}
+function showMode(m){mode=m;show(m==='pass'?'passSetup':'lanSetup');if(m==='pass')renderNames();
+  if(m==='lan'||m==='online'){net=m==='online'?'online':'lan';let on=net==='online';
+    $('lanTitle').textContent=on?'🌐 Online room (Internet)':'Join a local Wi-Fi room';
+    $('lanMessage').textContent=on?'Ek khiladi "Create room" dabaye aur link/code baaki sabko WhatsApp par bheje. Baaki "Join room" dabayein.':'Start the host on the Windows computer first. All devices must use the same Wi-Fi/hotspot.';
+    $('lanHelp').innerHTML=on?'Har khiladi apne phone/computer se, kahin se bhi khel sakta hai — sirf internet chahiye. Mobile number sirf dobara judne (reconnect) ke liye hai; ise chhupa kar rakha jata hai.':'On the host computer open <b>http://localhost:8765</b>. On phones open <b>http://HOST-IP:8765</b> (shown in the black host window).';
+    if(on&&!fbAvailable())setTimeout(()=>{if(!fbAvailable())$('lanMessage').textContent='Online mode abhi set nahi hai: firebase-config.js mein apna Firebase config daaliye (ONLINE-SETUP.txt dekhiye).'},1500);
+    try{let n=localStorage.getItem('toName'),mb=localStorage.getItem('toMobile');if(n&&!$('playerName').value)$('playerName').value=n;if(mb&&!$('playerMobile').value)$('playerMobile').value=mb}catch(e){}}}
+function goHome(){show('home');stopPoll();closeOverlays()}
+function closeOverlays(){['colorPick','handover','scorePanel'].forEach(x=>$(x).classList.add('hidden'))}
+function exitGame(){if(lan){leaveRoom();return}stopTurnClock();G=null;goHome()}
+function renderNames(){let n=+$('passCount').value;let old=[...document.querySelectorAll('#passNames input')].map(x=>x.value);
+  $('passNames').innerHTML=Array.from({length:n},(_,i)=>`<input id="pname${i}" maxlength="18" placeholder="Player ${i+1}" value="${esc(old[i]||['Sandeep','Suvarna','Diya','Kiran'][i])}">`).join('');renderFirstOptions()}
+function renderFirstOptions(){let sel=$('passFirst');if(!sel)return;let v=sel.value;let n=+$('passCount').value;
+  sel.innerHTML=Array.from({length:n},(_,i)=>`<option value="${i}">${esc(($('pname'+i)||{}).value||'Player '+(i+1))}</option>`).join('');if(v&&+v<n)sel.value=v}
+function openRules(){$('rulesBox').classList.remove('hidden')}
+function closeRules(){$('rulesBox').classList.add('hidden')}
+
+/* ---------- LOCAL (pass & play) engine ---------- */
+function makeDeck(){let d=[];for(let page=1;page<=60;page++){let c=colors[Math.floor((page-1)/10)];d.push({c,v:'Q'+page,t:((page-1)%10)+1,face:`cards/card-${String(page).padStart(2,'0')}.jpg`,page})}
+  for(let page=61;page<=84;page++){let v=page<=66?'SKIP':page<=72?'REV':page<=78?'+2':page%2===1?'WILD':'+4';let c=page>=79?'wild':colors[(page-61)%6];d.push({c,v,t:0,face:`cards/card-${String(page).padStart(2,'0')}.jpg`,page})}return shuffle(d)}
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function drawOne(){if(!G.deck.length&&G.discard.length>1){let keep=G.discard.pop();G.deck=shuffle(G.discard);G.discard=[keep]}return G.deck.length?G.deck.shift():null}
+function initGame(names,first=0,match=null){
+  loadLocalStats();closeOverlays();
+  let deck=makeDeck(),players=names.map((name,i)=>({id:'p'+i,name,hand:[]}));
+  players.forEach(p=>p.hand=deck.splice(0,5)); // official rule: 5 cards each
+  // opening card is always a knowledge card, so no action fires before the first turn
+  let k=deck.findIndex(c=>topicOf(c)>0);let top=deck.splice(k,1)[0];
+  $('topCard')._p=null;
+  G={match:match||{target:500,kp:10,totals:Object.fromEntries(names.map(n=>[n,0])),round:1,over:false},players,deck,discard:[top],turn:first%players.length,first,dir:1,color:cardColor(top),over:false,log:['Journey begins! Opening card: '+cardName(top)],unoPending:null,pending:null,needReveal:false};
+  show('game');sound('start');announce('start');
+  if(hideBetween&&players.length>1)G.needReveal=true; else resetTurnClock();
+  renderGame();
+}
+function startPass(){let n=+$('passCount').value,names=Array.from({length:n},(_,i)=>$('pname'+i).value.trim()||`Player ${i+1}`);
+  let seen={};names=names.map(x=>{seen[x]=(seen[x]||0)+1;return seen[x]>1?x+' '+seen[x]:x});
+  hideBetween=$('hideBetween').checked;lan=false;S=null;
+  initGame(names,+$('passFirst').value||0,{target:+$('passTarget').value,kp:+$('passKp').value,totals:Object.fromEntries(names.map(n=>[n,0])),round:1,over:false})}
+function current(){return G.players[G.turn]}
+function nextTurn(skip=0){
+  G.turn=(G.turn+G.dir*(1+skip)+G.players.length*4)%G.players.length;G.drawn=false;
+  if(hideBetween&&G.players.length>1){G.needReveal=true;stopTurnClock();turnSeconds=30;paintClock()} else resetTurnClock();
+}
+function revealHand(){if(!G)return;G.needReveal=false;selPage=null;hoverPage=null;$('handover').classList.add('hidden');resetTurnClock();announce('turn',current().name);renderGame()}
+function pointsOf(c,kp){if(cardColor(c)==='wild')return 50;if(['SKIP','REV','+2'].includes(c.v))return 20;if(!topicOf(c))return 0;return kp===-1?Math.floor((c.page-1)/10)+1:kp}
+function curKp(){let m=lan?S&&S.match:G&&G.match;return m?m.kp:10}
+function cardPoints(c){return pointsOf(c,curKp())}
+function kpText(kp){return kp===-1?'आरे का नंबर (1–6)':kp}
+function finishLocal(winner){
+  if(G.over)return;G.over=true;G.winner=winner.name;stopTurnClock();
+  let rows=G.players.map(p=>({name:p.name,remaining:p.hand.reduce((a,c)=>a+cardPoints(c),0),won:p.id===winner.id,earned:0}));
+  let earned=rows.filter(x=>!x.won).reduce((a,x)=>a+x.remaining,0);
+  rows.find(x=>x.won).earned=earned;
+  let m=G.match;m.totals[winner.name]=(m.totals[winner.name]||0)+earned;m.over=m.target<=0||m.totals[winner.name]>=m.target;
+  rows.forEach(r=>r.total=m.totals[r.name]||0);
+  G.scoreRows=rows;G.log.push(winner.name+' wins! +'+earned+' points');sound('win');announce('win',winner.name);saveLocalStats(rows);renderGame();
+}
+function saveLocalStats(rows){
+  rows.forEach(r=>{let s=localStats[r.name]||(localStats[r.name]={games:0,wins:0,totalPoints:0,highest:0});s.games++;if(r.won)s.wins++;s.totalPoints+=r.won?r.earned:0;s.highest=Math.max(s.highest,r.won?r.earned:0)});
+  try{localStorage.setItem('timelessOrbitStats',JSON.stringify(localStats))}catch(e){}
+}
+function loadLocalStats(){try{const v=JSON.parse(localStorage.getItem('timelessOrbitStats')||'{}');localStats=v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){localStats={}}}
+
+function seatClass(rel,n){if(n===2)return 'top';if(n===3)return rel===1?'left':'right';return ['self','left','top','right'][rel]}
+function totalOf(name){let m=lan?S&&S.match:G&&G.match;return m&&m.totals?m.totals[name]||0:0}
+function seatHtml(name,count,active,extra,off){
+  let backs=Array.from({length:Math.min(count,10)},()=>'<i></i>').join('');
+  return `<div class="seat ${active?'active':''} ${off?'off':''}"><div class="mini">${backs}</div><b>${esc(name)}</b><div class="pill">${count} card${count===1?'':'s'} · <span class="star">⭐ ${totalOf(name)}</span>${extra||''}</div></div>`;
+}
+function placeSeats(list){ // list: [{rel,html}]
+  let n=list.length+1,top=[],left='',right='';
+  list.forEach(x=>{let s=seatClass(x.rel,n);if(s==='left')left=x.html;else if(s==='right')right=x.html;else top.push(x.html)});
+  if(window.matchMedia('(max-width:760px)').matches){ // phone: all opponents in one row, in turn order
+    $('seatTop').innerHTML=list.map(x=>x.html).join('');$('seatLeft').innerHTML='';$('seatRight').innerHTML='';
+  }else{$('seatTop').innerHTML=top.join('');$('seatLeft').innerHTML=left;$('seatRight').innerHTML=right}
+}
+function paintTable(top,color,deckCount,canDraw){
+  let tk=top?top.page:'';if($('topCard')._p!==tk){$('topCard').innerHTML=top?cardHtml(top,false):'';$('topCard')._p=tk;fitFaces($('topCard'))}
+  $('topName').textContent=top?cardName(top):'';
+  $('drawCount').textContent=deckCount+' cards';
+  $('currentColor').textContent='चालू आरा: '+(ARA_NAME[colors.indexOf(color)]||'')+' ('+String(color||'').toUpperCase()+')';
+  $('colorSwatch').style.background=COLOR_HEX[color]||'#ccc';
+  $('drawPile').classList.toggle('disabled',!canDraw);
+  $('drawBtn').disabled=!canDraw;
+}
+function setDrawLabel(drawn){$('drawBtn').textContent=drawn?'Pass (keep card)':'Draw a card';$('drawPile').setAttribute('aria-label',drawn?'Pass':'Draw a card')}
+function paintHand(hand,myTurn,blockedAll,onlyLast){
+  let el=$('hand');
+  el.innerHTML=hand.length?hand.map((c,i)=>cardHtml(c,true,i,myTurn&&!blockedAll,onlyLast&&i!==hand.length-1)).join(''):'<div class="empty">No cards</div>';
+  layoutHand();fitFaces($('hand'));paintReader();
+}
+function renderGame(){
+  if(!G)return;
+  let n=G.players.length,me=current();
+  $('roomInfo').textContent='LOCAL PASS & PLAY';
+  $('hideBtn').classList.remove('hidden');$('hideBtn').classList.toggle('on',hideBetween);
+  $('turnInfo').textContent='TURN: '+me.name;
+  $('directionInfo').textContent=G.dir===1?'↻ Clockwise':'↺ Anti-clockwise';
+  placeSeats(G.players.map((p,i)=>({p,i,rel:(i-G.turn+n)%n})).filter(x=>x.rel!==0).map(x=>({rel:x.rel,html:seatHtml(x.p.name,x.p.hand.length,false)})));
+  let busy=G.over||!!G.pending||G.needReveal;
+  paintTable(G.discard[G.discard.length-1],G.color,G.deck.length,!busy);
+  $('handTitle').innerHTML=esc(me.name)+"'s cards <small>· "+me.hand.length+' in hand · <span class="star">⭐ '+totalOf(me.name)+' अंक</span></small>';
+  $('roundInfo').textContent='Round '+G.match.round+(G.match.target>0?' · लक्ष्य '+G.match.target:'');
+  if(G.needReveal&&!G.over){$('hand').innerHTML='<div class="empty">Cards hidden — waiting for '+esc(me.name)+'</div>';paintReader()}
+  else paintHand(me.hand,true,busy,G.drawn);
+  setDrawLabel(G.drawn);
+  $('notice').textContent=G.over?G.winner+' wins the journey!':G.log[G.log.length-1];
+  $('gameLog').innerHTML=G.log.slice(-10).reverse().map(x=>'• '+esc(x)).join('<br>');
+  $('colorPick').classList.toggle('hidden',!G.pending||G.over);
+  // hand-over overlay
+  let ho=G.needReveal&&!G.over&&!G.pending;
+  $('handover').classList.toggle('hidden',!ho);
+  if(ho){
+    $('handoverName').textContent=me.name;
+    $('handoverInfo').textContent='Last move: '+G.log[G.log.length-1];
+    let tc=G.discard[G.discard.length-1],tcol=cardColor(tc);
+    $('handoverReader').innerHTML=`<div class="mini-reader" style="--rc:${tcol==='wild'?'#b08a3c':COLOR_HEX[tcol]};--rcd:${COLOR_DARK[tcol]}">${readerHtml(tc,'टेबल पर अभी का कार्ड')}</div>`;
+    let up=G.unoPending&&G.players.find(x=>x.id===G.unoPending);
+    $('handoverUnoRow').classList.toggle('hidden',!up);
+    if(up){$('handoverUno').textContent='🙏 '+up.name+': जय जिनेन्द्र';$('handoverCatch').textContent='🚨 '+up.name+' ने नहीं बोला!'}
+  }
+  $('unoBtn').disabled=G.over;
+  let open=!G.over&&G.unoPending&&G.players.find(x=>x.id===G.unoPending&&x.hand.length===1);
+  $('catchBtn').classList.toggle('hidden',!open);if(open)$('catchBtn').textContent='🚨 '+open.name+' ने जय जिनेन्द्र नहीं बोला!';
+  if(G.over)renderScores(G.winner,G.scoreRows,localStats,G.match,true);
+}
+function faceHtml(c){
+  let p=Number(c.page),info=CARD_TEXT[p];
+  if(!info)return `<img src="${c.face}" alt="${esc(cardName(c))}" draggable="false">`;
+  let col=cardColor(c),ara='अवसर्पिणी काल - '+ARA_NAME[Math.floor((p-1)/10)];
+  let rows=info[1].map(r=>(r[0]?`<div class="kf-lab">${esc(r[0])}</div>`:'')+`<div class="kf-val">${esc(r[1])}</div>`).join('');
+  return `<div class="kf" style="--kc:${COLOR_HEX[col]};--kl:color-mix(in srgb,${COLOR_HEX[col]} 62%,#fff);--kd:${COLOR_DARK[col]}"><div class="kf-top">${ara}</div><div class="kf-leaf"><div class="kf-title">${esc(info[0])}</div>${rows}</div><div class="kf-bot">${ara}</div></div>`;
+}
+/* make the text as big as the leaf allows */
+function fitFaces(root){(root||document).querySelectorAll('.kf-leaf').forEach(l=>{
+  let h=l.getBoundingClientRect().height,w=l.getBoundingClientRect().width;if(!h)return;
+  let size=Math.min(h*0.16,w*0.15),n=0;l.style.fontSize=size+'px';
+  while((l.scrollHeight>l.clientHeight+1||l.scrollWidth>l.clientWidth+1)&&n<25){size*=0.93;l.style.fontSize=size+'px';n++}
+})}
+function cardHtml(c,clickable,i,canPlay,forceBlock){
+  let cls='card';
+  if(clickable){cls+=canPlay?(legal(c)&&!forceBlock?' playable':' blocked'):''}
+  if(clickable&&c.page===selPage)cls+=' selected';
+  let attrs=clickable?`onclick="cardTap(${i})" data-page="${c.page}" aria-label="${esc(cardName(c))}"`:`tabindex="-1" aria-label="${esc(cardName(c))}"`;
+  return `<button class="${cls}" ${attrs}>${faceHtml(c)}</button>`;
+}
+/* fit all cards in one row: overlap when the row is too wide, scroll only on very small screens */
+function layoutHand(){
+  let el=$('hand');let cards=[...el.querySelectorAll('.card')];if(!cards.length){el.classList.remove('scroll');return}
+  cards.forEach(c=>c.style.marginLeft='');
+  let cs=getComputedStyle(el),W=el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  let cw=cards[0].getBoundingClientRect().width,n=cards.length,gap=10;
+  let step=n>1?Math.min(cw+gap,(W-cw)/(n-1)):cw;
+  let minStep=Math.max(34,cw*0.36);
+  let scroll=step<minStep;if(scroll)step=minStep;
+  el.classList.toggle('scroll',scroll);
+  cards.forEach((c,i)=>{c.style.marginLeft=i?(step-cw)+'px':'0px'});
+}
+window.addEventListener('resize',()=>{if($('topCard'))$('topCard')._p=null;if(lan&&S&&S.status!=='lobby')renderLanGame(S,true);else if(G)renderGame()});
+
+/* ---------- READER: big clear card text, speak, compare ---------- */
+let selPage=null,hoverPage=null;
+function myHand(){if(lan)return S&&S.you?S.you.hand||[]:[];if(!G||G.needReveal)return [];return current().hand}
+function topCardNow(){if(lan)return S&&S.top;return G&&G.discard[G.discard.length-1]}
+function canActNow(){if(lan)return !!S&&S.status==='playing'&&S.current_id===S.you.id&&!S.needs_color;return !!G&&!G.over&&!G.pending&&!G.needReveal}
+function readerHtml(c,who,withActions){
+  let i=cardInfo(c);
+  let rows=i.rows.map(r=>`<div class="r-row">${r[0]?`<span class="lab">${esc(r[0])}</span>`:''}<span class="val">${esc(r[1])}</span></div>`).join('');
+  return `<div class="r-head"><span>${esc(i.ara)} · ${cardPoints(c)} अंक</span><span class="who">${esc(who||'')}</span></div>
+   <div class="r-body"><div class="r-title">${esc(i.title)}</div>${rows}</div>`;
+}
+function paintReader(){
+  let el=$('reader');if(!el)return;
+  let hand=myHand(),c=null,who='',mine=false,idx=-1;
+  let pick=hoverPage??selPage;
+  if(pick!=null){idx=hand.findIndex(x=>x.page===pick);if(idx>=0){c=hand[idx];mine=true;who=selPage===pick?'चुना हुआ कार्ड':'आपका कार्ड'}}
+  if(!c){c=topCardNow();who='टेबल पर अभी का कार्ड';if(selPage!=null&&!hand.some(x=>x.page===selPage))selPage=null}
+  if(!c){el.innerHTML='';return}
+  let col=cardColor(c);el.style.setProperty('--rc',col==='wild'?'#b08a3c':COLOR_HEX[col]);el.style.setProperty('--rcd',COLOR_DARK[col]);
+  let play='';
+  if(mine&&selPage===c.page&&canActNow()){
+    let drawn=lan?!!S.drawn:!!G.drawn;
+    let ok=legal(c)&&(!drawn||idx===hand.length-1);
+    play=ok?`<button class="btn" onclick="playSelected()">▶ यह कार्ड चलिए</button>`:`<button class="btn" disabled title="Match nahi karta">✖ नहीं चल सकता</button>`;
+  }
+  let t=topicOf(c);
+  let html=readerHtml(c,who)+`<div class="r-actions"><button class="btn light" onclick="speakReader()">🔊 सुनिए</button><button class="btn light" onclick="zoomCard(readerCard())">🔍 बड़ा</button>${t?`<button class="btn light" onclick="openCompare(${t},${c.page})">📚 सभी आरे</button>`:''}${play}</div>`+
+    (mine||!hand.length?'':`<div class="r-hint">${audioPrefs.twotap?'अपना कार्ड पढ़ने के लिए उस पर एक बार टैप करें':'कार्ड पर माउस रखें — यहाँ बड़ा दिखेगा'}</div>`);
+  html=html;
+  if(el._last!==html){el.innerHTML=html;el._last=html}
+  el.dataset.page=c.page;
+}
+function readerCard(){let p=Number($('reader').dataset.page);let h=myHand().find(x=>x.page===p);if(h)return h;let t=topCardNow();return t&&t.page===p?t:null}
+function speakReader(){let c=readerCard();if(c){unlockAudio();let was=audioPrefs.voice;audioPrefs.voice=true;speak(speechOf(c));audioPrefs.voice=was}}
+function autoRead(c){if(audioPrefs.autoread&&c&&topicOf(c))speak(speechOf(c),true)}
+function openCompare(t,page){
+  $('cmpTitle').textContent=CARD_TEXT[t][0].replace('मिट्टी','भूमि')+' — छहों आरे';
+  $('cmpList').innerHTML=[0,1,2,3,4,5].map(a=>{let p=a*10+t,[title,rows]=CARD_TEXT[p];let col=colors[a];
+    return `<div class="cmp-item ${p===page?'now':''}" style="--rc:${COLOR_HEX[col]};--rcd:${COLOR_DARK[col]}"><div class="ara">${ARA_NAME[a]} · ${esc(title)}</div>${rows.map(r=>`<div>${r[0]?`<span class="lab">${esc(r[0])}: </span>`:''}<span class="val">${esc(r[1])}</span></div>`).join('')}</div>`}).join('');
+  $('compareBox').dataset.topic=t;$('compareBox').classList.remove('hidden');
+}
+function closeCompare(){$('compareBox').classList.add('hidden');try{speechSynthesis.cancel()}catch(e){}}
+function speakCompare(){let t=Number($('compareBox').dataset.topic);unlockAudio();let was=audioPrefs.voice;audioPrefs.voice=true;speak([0,1,2,3,4,5].map(a=>speechOf({page:a*10+t,c:colors[a]})).join(' '));audioPrefs.voice=was}
+function cardTap(i){
+  let hand=myHand(),c=hand[i];if(!c)return;
+  if(audioPrefs.twotap&&selPage!==c.page){selPage=c.page;hoverPage=null;markSelected();paintReader();return}
+  if(!canActNow()){selPage=c.page;markSelected();paintReader();if(lan&&S&&S.current_id!==S.you.id)notice('Abhi '+S.current_name+' ki baari hai — aap card padh sakte hain.');return}
+  playCard(i);
+}
+function zoomTop(){let t=topCardNow();if(t)zoomCard(t)}
+function zoomCard(c){if(!c)return;$('zoomCard').innerHTML=cardHtml(c,false);let col=cardColor(c);
+  $('zoomText').innerHTML=`<div class="mini-reader" style="--rc:${col==='wild'?'#b08a3c':COLOR_HEX[col]};--rcd:${COLOR_DARK[col]}">${readerHtml(c,'')}</div>`;
+  let t=topicOf(c);$('zoomBtns').innerHTML=`<button class="btn light" onclick="speak(speechOf(zoomed),false)">🔊 सुनिए</button>${t?`<button class="btn light" onclick="closeZoom();openCompare(${t},${c.page})">📚 सभी आरे</button>`:''}<button class="btn" onclick="closeZoom()">बंद करें</button>`;
+  zoomed=c;$('zoomBox').classList.remove('hidden');requestAnimationFrame(()=>fitFaces($('zoomCard')))}
+let zoomed=null;function closeZoom(){$('zoomBox').classList.add('hidden')}
+function toggleHide(){hideBetween=!hideBetween;if(!hideBetween&&G&&G.needReveal){revealHand()}else if(G)renderGame()}
+function playSelected(){let i=myHand().findIndex(x=>x.page===selPage);if(i>=0)playCard(i)}
+function markSelected(){document.querySelectorAll('#hand .card').forEach(b=>b.classList.toggle('selected',Number(b.dataset.page)===selPage))}
+document.addEventListener('mouseover',e=>{let b=e.target.closest&&e.target.closest('#hand .card');if(!b)return;let p=Number(b.dataset.page);if(hoverPage!==p){hoverPage=p;paintReader()}});
+document.addEventListener('mouseout',e=>{let b=e.target.closest&&e.target.closest('#hand .card');if(!b)return;if(e.relatedTarget&&b.contains(e.relatedTarget))return;hoverPage=null;paintReader()});
+
+function playCard(i){
+  selPage=null;hoverPage=null;
+  if(lan){return playLan(i)}
+  playCardLocal(i)
+}
+function playCardLocal(i){
+  if(!G||G.over)return;
+  if(G.needReveal){$('handover').classList.remove('hidden');return}
+  if(G.pending){notice('Choose a colour first.');return}
+  let p=current(),c=p.hand[i];if(!c)return;
+  if(G.drawn&&i!==p.hand.length-1){sound('error');notice('Card uthane ke baad sirf wahi naya card chal sakte hain — ya Pass dabaiye.');return}
+  if(!legal(c)){sound('error');notice('Ye card match nahi karta — same colour, same topic ya same action chahiye.');return}
+  if(G.unoPending&&G.unoPending!==p.id)G.unoPending=null;
+  p.hand.splice(i,1);G.discard.push(c);if(cardColor(c)!=='wild')G.color=cardColor(c);G.log.push(p.name+' played '+cardName(c));sound('card');autoRead(c);
+  if(c.v==='REV'){sound('reverse');announce('reverse')}else if(c.v==='SKIP'){sound('skip');announce('skip')}else if(c.v==='+2'){sound('plus2');announce('plus2')}else if(c.v==='+4'){sound('plus4');announce('plus4')}
+  if(p.hand.length===0){finishLocal(p);return}
+  if(p.hand.length===1){G.unoPending=p.id;G.log.push(p.name+' के पास एक कार्ड बचा — जय जिनेन्द्र बोलिए!')}
+  if(cardColor(c)==='wild'){G.pending={value:c.v};stopTurnClock();renderGame();return}
+  applyEffect(c);
+}
+function applyEffect(c){
+  let n=G.players.length;
+  if(c.v==='REV'){G.dir*=-1;nextTurn()} // official: the player before you plays next
+  else if(c.v==='SKIP'){let s=G.players[(G.turn+G.dir+n)%n];G.log.push(s.name+' is skipped');nextTurn(1)}
+  else if(c.v==='+2'){penalty(2)}
+  else nextTurn();
+  renderGame();
+}
+function penalty(k){ // next player draws k and loses the turn
+  let n=G.players.length,t=G.players[(G.turn+G.dir+n)%n];
+  for(let j=0;j<k;j++){let d=drawOne();if(d)t.hand.push(d)}
+  G.log.push(t.name+' draws '+k+' cards and misses the turn');nextTurn(1);
+}
+function chooseColor(c){if(lan)return chooseLanColor(c);chooseLocalColor(c)}
+function chooseLocalColor(c){
+  if(!G||!G.pending)return;
+  let val=G.pending.value;G.pending=null;G.color=c;$('colorPick').classList.add('hidden');sound('card');
+  G.log.push(current().name+' chose '+c.toUpperCase());
+  if(val==='+4')penalty(4);else nextTurn();
+  renderGame();
+}
+function drawCard(){if(lan)return drawLan();drawLocal()}
+function drawLocal(){
+  if(!G||G.over||G.pending)return;
+  if(G.needReveal){$('handover').classList.remove('hidden');return}
+  let p=current();
+  if(G.drawn){G.log.push(p.name+' passes');nextTurn();renderGame();return}
+  if(G.unoPending&&G.unoPending!==p.id)G.unoPending=null;
+  let d=drawOne();if(d)p.hand.push(d);
+  sound('draw');announce('draw');
+  if(d&&legal(d)){G.drawn=true;G.log.push(p.name+' draws a card — it can be played now, or Pass');}
+  else{G.log.push(p.name+(d?' draws a card':' — deck empty, turn passes'));nextTurn()}
+  renderGame();
+}
+function callUno(){
+  if(lan)return unoLan();
+  if(!G||G.over)return;
+  let p=G.players.find(x=>x.id===G.unoPending);
+  if(p&&p.hand.length===1){G.log.push(p.name+' ने जय जिनेन्द्र बोला!');sound('uno');announce('uno');G.unoPending=null}
+  else {G.log.push('UNO can be called only right after a player is left with one card.');sound('error')}
+  renderGame();
+}
+function catchUno(){
+  if(lan)return catchLan();
+  if(!G||G.over)return;let t=G.players.find(x=>x.id===G.unoPending);
+  if(!t||t.hand.length!==1){notice('अभी पकड़ने के लिए कोई नहीं है।');return}
+  let d=drawOne();if(d)t.hand.push(d);G.unoPending=null;
+  G.log.push(t.name+' ने जय जिनेन्द्र नहीं बोला — पेनल्टी: १ कार्ड');sound('draw');speak(t.name+' ने जय जिनेन्द्र नहीं बोला। एक कार्ड पेनल्टी।');renderGame();
+}
+function notice(t){$('notice').textContent=t}
+function newGame(){if(lan){if(net==='online'){leaveRoom().then(()=>showMode('online'));return}location.reload();return}if(!G)return;let m=G.match,names=G.players.map(p=>p.name);initGame(names,G.first||0,{target:m.target,kp:m.kp,totals:Object.fromEntries(names.map(n=>[n,0])),round:1,over:false})}
+function nextRound(){if(lan){api('next',{code:room,player_id:pid}).then(r=>{$('scorePanel').classList.add('hidden');renderLanGame(r.state,true)}).catch(lanError);return}
+  if(!G)return;let m=G.match;initGame(G.players.map(p=>p.name),G.first||0,{...m,round:m.round+1,over:false})}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderScores(winner,rows,stats,m,isHost){
+  $('scorePanel').classList.remove('hidden');
+  m=m||{target:0,kp:10,round:1,over:true,totals:{}};
+  let leader=Object.entries(m.totals||{}).sort((a,b)=>b[1]-a[1])[0];
+  if(m.over){$('winTitle').textContent='🏆 Match विजेता: '+(leader?leader[0]:winner||'—');$('matchInfo').textContent=(m.target>0?'लक्ष्य '+m.target+' अंक पूरा · ':'')+'Round '+m.round+' में '+(winner||'—')+' जीते'}
+  else{$('winTitle').textContent='🎉 Round '+m.round+': '+(winner||'—')+' जीते!';$('matchInfo').textContent='Match लक्ष्य: '+m.target+' अंक · जो पहले '+m.target+' अंक तक पहुँचेगा वह Match जीतेगा'}
+  $('kpLegend').textContent=kpText(m.kp);
+  let list0=(rows||[]).slice().sort((a,b)=>(b.total??0)-(a.total??0));
+  $('scoreRows').innerHTML=list0.length?`<table class="score-table"><tr><th>खिलाड़ी</th><th>हाथ में बचे अंक</th><th>इस Round</th><th>कुल अंक</th></tr>`+
+    list0.map(r=>`<tr class="${r.won?'won':''}"><td>${r.won?'🏆 ':''}${esc(r.name)}</td><td>${r.won?'—':r.remaining}</td><td>${r.won?'+'+(r.earned||0):'0'}</td><td class="tot">${r.total??0}</td></tr>`).join('')+'</table>':'<div class="muted">No score for this match.</div>';
+  let btns=m.over?`<button class="btn" onclick="newGame()">🔄 नया Match</button><button class="btn light" onclick="exitGame()">Exit</button>`:
+    (isHost?`<button class="btn" onclick="nextRound()">▶ अगला Round (${m.round+1})</button>`:`<div class="muted">Host अगला Round शुरू करेगा…</div>`)+`<button class="btn light" onclick="exitGame()">Exit</button>`;
+  if($('scoreBtns')._h!==btns){$('scoreBtns').innerHTML=btns;$('scoreBtns')._h=btns}
+  let list=Object.entries(stats||{}).sort((a,b)=>b[1].wins-a[1].wins||b[1].totalPoints-a[1].totalPoints);
+  $('statRows').innerHTML=list.map(([n,s])=>`<div class="score-row"><b>${esc(n)}</b><span>${s.games} games · ${s.wins} wins · ${s.totalPoints} points · ${s.highest} best</span></div>`).join('')||'<div class="muted">No completed matches yet</div>';
+  $('leaderRows').innerHTML=list.map(([n,s],i)=>`<div class="score-row"><b>${i+1}. ${esc(n)}</b><span>${s.wins} wins · ${s.totalPoints} pts</span></div>`).join('')||'<div class="muted">Leaderboard will appear after the first match</div>';
+}
+
+/* ---------- Wi-Fi mode: local Python host is the referee ---------- */
+async function api(path,data={}){if(net==='online')return onlineApi(path,data);let r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});let j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}
+function lanError(e){let m=e&&e.message||String(e);if(!$('game').classList.contains('hidden')){notice(m);sound('error')}else if(!$('lobby').classList.contains('hidden'))$('lobbyMsg').textContent=m;else $('lanMessage').textContent=m}
+async function createRoom(){try{let name=$('playerName').value.trim(),mobile=$('playerMobile').value.trim();if(!name)throw Error('Enter your name');if(!/^\d{10}$/.test(mobile))throw Error('Enter a valid 10-digit mobile number');let r=await api('create',{name,mobile});room=r.code;pid=r.player_id;lan=true;G=null;showLobby(r.state,true);startPoll()}catch(e){$('lanMessage').textContent=e.message}}
+async function joinRoom(){try{let name=$('playerName').value.trim(),mobile=$('playerMobile').value.trim(),code=$('roomCode').value.trim().toUpperCase();if(!name||!code)throw Error('Enter your name and room code');if(!/^\d{10}$/.test(mobile))throw Error('Enter a valid 10-digit mobile number');let r=await api('join',{name,mobile,code});room=code;pid=r.player_id;lan=true;G=null;if(r.state.status==='lobby')showLobby(r.state,false);startPoll()}catch(e){$('lanMessage').textContent=e.message}}
+function showLobby(s,host){show('lobby');$('inviteBtn').classList.toggle('hidden',net!=='online');
+  try{localStorage.setItem('toName',$('playerName').value.trim());localStorage.setItem('toMobile',$('playerMobile').value.trim())}catch(e){}$('roomLabel').textContent=room;$('startBtn').classList.toggle('hidden',!host);renderLobby(s)}
+function renderLobby(s){$('lobbyCount').textContent=s.players.length+'/4 players';
+  let isHost=s.host_id===pid,sel=$('lanFirst');$('lanFirstRow').classList.toggle('hidden',!isHost);$('lanSettings').classList.toggle('hidden',!isHost);
+  if(isHost){let v=sel.value;let opts=s.players.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('');if(sel._o!==opts){sel.innerHTML=opts;sel._o=opts;if(v&&+v<s.players.length)sel.value=v}}
+  let me=s.players.find(p=>p.id===pid);$('readyBtn').textContent=me&&me.ready?'Not Ready':"I'm Ready";
+  $('lobbyPlayers').innerHTML=s.players.map(p=>`<div class="lobby-p"><b>${esc(p.name)}</b>${p.id===s.host_id?' <span class="muted">(host)</span>':''}<div class="pill">${p.ready?'READY':'NOT READY'}${p.connected===false?' · RECONNECTING':''}</div></div>`).join('')}
+async function toggleReady(){try{let r=await api('ready',{code:room,player_id:pid});renderLobby(r.state)}catch(e){lanError(e)}}
+async function startLan(){try{let f=$('lanFirst');await api('start',{code:room,player_id:pid,first:f&&f.value?+f.value:0,target:+$('lanTarget').value,kp:+$('lanKp').value});await refreshLan()}catch(e){lanError(e)}}
+async function leaveRoom(){try{if(room&&pid)await api('leave',{code:room,player_id:pid})}catch(e){}if(net==='online')oUnsubscribe();stopPoll();stopTurnClock();lan=false;room='';pid='';G=null;S=null;goHome()}
+function startPoll(){stopPoll();poller=setInterval(refreshLan,850);refreshLan()}
+function stopPoll(){if(poller)clearInterval(poller);poller=null}
+let busyLan=false;
+async function refreshLan(){
+  if(busyLan)return;busyLan=true;
+  try{let r=await api('state',{code:room,player_id:pid});
+    if(r.state.status==='lobby'){show('lobby');renderLobby(r.state);$('roomLabel').textContent=room;$('startBtn').classList.toggle('hidden',!r.is_host)}
+    else renderLanGame(r.state);
+  }catch(e){lanError(e)}finally{busyLan=false}
+}
+let lastLanTurn=null,lastLanDirection=null,lastLanTopPage=null,lastHandKey='';
+function renderLanGame(s,force){
+  S=s;
+  if(s.status==='playing'||s.status==='finished'){
+    if(lastLanDirection!==null&&s.direction!==lastLanDirection){sound('reverse');announce('reverse')}
+    if(lastLanTopPage!==null&&s.top&&s.top.page!==lastLanTopPage){sound('card');autoRead(s.top);if(s.top.v==='+2'){sound('plus2');announce('plus2')}else if(s.top.v==='+4'){sound('plus4');announce('plus4')}else if(s.top.v==='SKIP'){sound('skip');announce('skip')}}
+    if(lastLanTurn!==s.current_id&&s.status==='playing'){resetTurnClock();if(s.current_id===s.you.id)speak('अब आपकी बारी है।')}
+    lastLanTurn=s.current_id;lastLanDirection=s.direction;lastLanTopPage=s.top?s.top.page:null;
+  }
+  show('game');
+  let n=s.players.length,myIdx=Math.max(0,s.players.findIndex(x=>x.id===s.you.id));
+  let myTurn=s.status==='playing'&&s.current_id===s.you.id;
+  $('roomInfo').textContent=(net==='online'?'🌐 ':'')+'ROOM '+room;$('hideBtn').classList.add('hidden');
+  $('turnInfo').textContent=myTurn?'YOUR TURN':'TURN: '+s.current_name;
+  $('directionInfo').textContent=s.direction===1?'↻ Clockwise':'↺ Anti-clockwise';
+  placeSeats(s.players.map((p,i)=>({p,rel:(i-myIdx+n)%n})).filter(x=>x.rel!==0).map(x=>({rel:x.rel,html:seatHtml(x.p.name,x.p.count,x.p.id===s.current_id,x.p.connected===false?' · RECONNECTING':'',x.p.connected===false)})));
+  paintTable(s.top,s.color,s.deck_count,myTurn&&!s.needs_color);
+  let meP=s.players[myIdx]||{count:0};
+  $('roundInfo').textContent=s.match?'Round '+s.match.round+(s.match.target>0?' · लक्ष्य '+s.match.target:''):'';
+  $('handTitle').innerHTML='Your cards · '+esc(s.you.name)+' <small>· '+(s.you.hand||[]).length+' in hand · <span class="star">⭐ '+totalOf(s.you.name)+' अंक</span>'+(myTurn?' · <b style="color:#7a101b">YOUR TURN</b>':'')+'</small>';
+  let key=JSON.stringify((s.you.hand||[]).map(c=>c.page))+'|'+myTurn+'|'+s.color+'|'+(s.top&&s.top.page)+'|'+s.needs_color;
+  key+='|'+!!s.drawn;
+  if(force||key!==lastHandKey){paintHand(s.you.hand||[],myTurn,!!s.needs_color,!!s.drawn);lastHandKey=key}else paintReader();
+  setDrawLabel(myTurn&&!!s.drawn);
+  $('notice').textContent=s.message||'Play a matching card or draw.';
+  $('gameLog').innerHTML=(s.log||[]).slice(-10).reverse().map(x=>'• '+esc(x)).join('<br>');
+  $('colorPick').classList.toggle('hidden',!s.needs_color);
+  $('handover').classList.add('hidden');
+  let open=s.status==='playing'&&s.uno_open&&!s.uno_open_me;
+  $('catchBtn').classList.toggle('hidden',!open);if(open)$('catchBtn').textContent='🚨 '+s.uno_open+' ने जय जिनेन्द्र नहीं बोला!';
+  if(s.status==='finished'){stopTurnClock();if($('scorePanel').classList.contains('hidden')){if(s.winner){sound('win');announce('win',s.winner)}}renderScores(s.winner,s.score_rows||[],s.leaderboard||{},s.match,s.host_id===pid)}
+  else $('scorePanel').classList.add('hidden');
+}
+async function playLan(i){
+  if(!S||S.status!=='playing')return;
+  if(S.current_id!==S.you.id){notice('Abhi aapki baari nahi hai — '+S.current_name+' ki baari hai.');return}
+  if(S.drawn&&i!==S.you.hand.length-1){sound('error');notice('Card uthane ke baad sirf wahi naya card chal sakte hain — ya Pass dabaiye.');return}
+  let c=S.you.hand[i];if(c&&!legal(c)){sound('error');notice('Ye card match nahi karta — same colour, same topic ya same action chahiye.');return}
+  try{let r=await api('action',{code:room,player_id:pid,action:'play',index:i});renderLanGame(r.state,true)}catch(e){lanError(e)}
+}
+async function chooseLanColor(c){try{let r=await api('action',{code:room,player_id:pid,action:'color',color:c});$('colorPick').classList.add('hidden');renderLanGame(r.state,true)}catch(e){lanError(e)}}
+async function drawLan(){if(!S||S.status!=='playing'||S.current_id!==S.you.id){notice('Draw only on your turn.');return}try{let r=await api('action',{code:room,player_id:pid,action:'draw'});if(!S.drawn)sound('draw');renderLanGame(r.state,true)}catch(e){lanError(e)}}
+async function catchLan(){try{let r=await api('action',{code:room,player_id:pid,action:'catch'});sound('draw');renderLanGame(r.state,true)}catch(e){lanError(e)}}
+async function unoLan(){try{let r=await api('action',{code:room,player_id:pid,action:'uno'});sound('uno');announce('uno');renderLanGame(r.state,true)}catch(e){lanError(e)}}
+
+loadAudioPrefs();updateAudioButtons();
+</script>
+<script>
+/* ================= ONLINE MODE (Firebase Realtime Database) =================
+   Same rules as server.py, run inside each player's browser. Every move is a
+   Firebase transaction on rooms/<CODE>/g, so two players can never break the game
+   by pressing at the same moment. Presence (who is online) lives in rooms/<CODE>/p. */
+let net='lan';
+const ONLINE={ready:null,db:null,code:null,ref:null,cache:null,pres:{}};
+function fbAvailable(){let c=window.FIREBASE_CONFIG;return !!(window.firebase&&c&&c.apiKey&&c.databaseURL&&!/PASTE|YOUR_/i.test(c.apiKey+c.databaseURL))}
+async function fbInit(){
+  if(ONLINE.db)return;
+  if(!ONLINE.ready)ONLINE.ready=(async()=>{
+    if(!fbAvailable())throw Error('Online mode abhi set nahi hai: firebase-config.js mein apna Firebase config daaliye (ONLINE-SETUP.txt dekhiye).');
+    if(!firebase.apps.length)firebase.initializeApp(window.FIREBASE_CONFIG);
+    await firebase.auth().signInAnonymously();
+    ONLINE.db=firebase.database();
+  })();
+  try{await ONLINE.ready}catch(e){ONLINE.ready=null;throw Error(e&&e.message?e.message:'Firebase se connect nahi ho paya. Internet check kijiye.')}
+}
+function oRef(code){return ONLINE.db.ref('rooms/'+code)}
+function oSubscribe(code,id){
+  if(ONLINE.code!==code){
+    if(ONLINE.ref)ONLINE.ref.off();
+    ONLINE.code=code;ONLINE.cache=null;ONLINE.ref=oRef(code);
+    ONLINE.ref.on('value',snap=>{ONLINE.cache=snap.val();if(lan&&room===code)refreshLan()});
+  }
+  if(id&&!ONLINE.pres[code+'/'+id]){
+    ONLINE.pres[code+'/'+id]=true;
+    let pr=ONLINE.db.ref('rooms/'+code+'/p/'+id);
+    const mark=()=>{try{pr.onDisconnect().remove();pr.set(Date.now())}catch(e){}};
+    ONLINE.db.ref('.info/connected').on('value',s=>{if(s.val())mark()});mark();
+  }
+}
+function oUnsubscribe(){if(ONLINE.ref)ONLINE.ref.off();if(ONLINE.db&&ONLINE.code&&pid){try{ONLINE.db.ref('rooms/'+ONLINE.code+'/p/'+pid).remove()}catch(e){}}ONLINE.code=null;ONLINE.ref=null;ONLINE.cache=null;ONLINE.pres={}}
+async function sha(s){try{let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('to:'+s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,24)}catch(e){return 'm'+s.split('').reverse().join('')}}
+function rid(n,abc){let s='';for(let i=0;i<n;i++)s+=abc[Math.floor(Math.random()*abc.length)];return s}
+
+/* --- game rules (port of server.py) --- */
+function oNorm(g){
+  g.players=g.players||[];g.players.forEach(p=>{p.hand=p.hand||[];p.ready=!!p.ready});
+  g.deck=g.deck||[];g.discard=g.discard||[];g.log=g.log||[];g.lb=g.lb||{};
+  if(g.match){g.match.totals=g.match.totals||{}}
+  return g;
+}
+function oAdvance(g,steps=1){delete g.drawn;let n=g.players.length;g.turn=(g.turn+g.direction*steps+n*4)%n}
+function oReshuffle(g){if(!g.deck.length&&g.discard.length>1){let top=g.discard.pop();g.deck=shuffle(g.discard);g.discard=[top]}}
+function oDraw(g){oReshuffle(g);return g.deck.length?g.deck.pop():null}
+function oStart(g,first){
+  let deck=makeDeck(),players=g.players;
+  players.forEach(p=>p.hand=deck.splice(0,5));          // official rule: 5 cards each
+  let k=deck.findIndex(c=>topicOf(c)>0),top=deck.splice(k,1)[0]; // open with a knowledge card
+  delete g.pending;delete g.uno_pending;delete g.drawn;delete g.winner;delete g.score_rows;
+  Object.assign(g,{status:'playing',deck,discard:[top],turn:first%players.length,direction:1,color:cardColor(top),
+    message:'Game started!',log:['Journey begins! Opening card: '+cardName(top)]});
+}
+function oRecord(g){
+  let m=g.match,winner=g.players.find(p=>p.name===g.winner),rows=[],earned=0;
+  g.players.forEach(p=>{let rem=p.hand.reduce((a,c)=>a+pointsOf(c,m.kp),0);rows.push({name:p.name,id:p.id,remaining:rem,won:p===winner,earned:0});if(p!==winner)earned+=rem});
+  if(winner){m.totals[winner.id]=(m.totals[winner.id]||0)+earned;m.over=m.target<=0||m.totals[winner.id]>=m.target}else m.over=true;
+  rows.forEach(r=>{r.total=m.totals[r.id]||0;if(r.won)r.earned=earned;
+    let st=g.lb[r.id]||(g.lb[r.id]={name:r.name,games:0,wins:0,totalPoints:0,highest:0});st.games++;
+    if(r.won){st.wins++;st.totalPoints+=earned;st.highest=Math.max(st.highest,earned)}});
+  g.score_rows=rows;
+}
+function oEnd2(g){g.status='finished';g.winner=g.players[0]?g.players[0].name:null;g.message='Game ended: fewer than two players remain.';g.score_rows=[];if(g.match)g.match.over=true}
+function oEffect(g,c){
+  let n=g.players.length;
+  if(c.v==='REV'){g.direction*=-1;oAdvance(g,1)}   // official rule: the player before you plays next
+  else if(c.v==='SKIP'){g.log.push(g.players[(g.turn+g.direction+n)%n].name+' is skipped');oAdvance(g,2)}
+  else if(c.v==='+2'){oAdvance(g);let t=g.players[g.turn];for(let i=0;i<2;i++){let d=oDraw(g);if(d)t.hand.push(d)}g.log.push(t.name+' draws 2 and misses turn');oAdvance(g)}
+  else oAdvance(g);
+}
+function oPlay(g,p,idx){
+  if(g.players[g.turn].id!==p.id)throw Error('Abhi aapki baari nahi hai.');
+  if(idx<0||idx>=p.hand.length)throw Error('Invalid card.');
+  if(g.drawn===p.id&&idx!==p.hand.length-1)throw Error('Card uthane ke baad sirf wahi naya card chal sakte hain — ya Pass dabaiye.');
+  let c=p.hand[idx],top=g.discard[g.discard.length-1];
+  if(!isLegal(c,top,g.color))throw Error('Ye card match nahi karta — same आरा, same बात ya same action chahiye.');
+  p.hand.splice(idx,1);g.discard.push(c);if(cardColor(c)!=='wild')g.color=cardColor(c);
+  g.message=p.name+' played '+cardName(c);g.log.push(g.message);
+  if(!p.hand.length){g.status='finished';g.winner=p.name;g.message=p.name+' wins the round!';oRecord(g);return false}
+  if(p.hand.length===1){g.uno_pending=p.id;g.message+=' · एक कार्ड बचा — जय जिनेन्द्र बोलिए!'}
+  if(cardColor(c)==='wild'){g.pending={player:p.id,value:c.v};return true}
+  oEffect(g,c);return false;
+}
+function oState(g,me){
+  let pres=(ONLINE.cache&&ONLINE.code===g.code&&ONLINE.cache.p)||{};
+  let players=g.players,you=players.find(p=>p.id===me);
+  let byId=id=>{let p=players.find(x=>x.id===id);return p?p.name:id};
+  let s={status:g.status,host_id:g.host_id,players:players.map(p=>({id:p.id,name:p.name,ready:!!p.ready,count:p.hand.length,connected:!!pres[p.id]}))};
+  if(g.status==='lobby')return s;
+  let totals={},lb={};
+  if(g.match)Object.entries(g.match.totals||{}).forEach(([id,v])=>totals[byId(id)]=v);
+  Object.values(g.lb||{}).forEach(v=>lb[v.name]={games:v.games,wins:v.wins,totalPoints:v.totalPoints,highest:v.highest});
+  let cur=players[g.turn]||players[0]||{};
+  return Object.assign(s,{direction:g.direction,turn:g.turn,current_id:cur.id,current_name:cur.name,top:g.discard[g.discard.length-1],
+    color:g.color,deck_count:g.deck.length,log:g.log.slice(-12),message:g.message||'',
+    you:you?{id:you.id,name:you.name,hand:you.hand}:{name:'spectator',hand:[]},winner:g.winner||null,score_rows:g.score_rows||null,
+    leaderboard:lb,match:g.match?{target:g.match.target,kp:g.match.kp,round:g.match.round,over:!!g.match.over,totals}:null,
+    needs_color:!!(g.pending&&g.pending.player===me),drawn:g.drawn===me&&!!you,
+    uno_open:g.uno_pending?byId(g.uno_pending):null,uno_open_me:g.uno_pending===me});
+}
+/* run one change as a Firebase transaction; fn may throw a message for the player */
+async function oTx(code,fn){
+  let err=null,out;
+  const res=await oRef(code).child('g').transaction(cur=>{
+    if(cur===null)return null;           // Firebase re-runs this with the real data
+    err=null;
+    try{let g=oNorm(cur);out=fn(g);return g}catch(e){err=e;return}  // return undefined = cancel
+  });
+  if(err)throw err;
+  if(!res.snapshot.exists())throw Error('Room nahi mila. Code check kijiye ya naya room banaiye.');
+  return {g:oNorm(res.snapshot.val()),out};
+}
+async function onlineApi(path,data){
+  await fbInit();
+  if(path==='create'||path==='join'){
+    let name=(data.name||'').trim().slice(0,22),mobile=String(data.mobile||'').replace(/\D/g,'');
+    if(!name)throw Error('Apna naam likhiye.');if(mobile.length!==10)throw Error('10 ank ka mobile number likhiye.');
+    let mh=await sha(mobile);
+    if(path==='create'){
+      let code;for(let t=0;t<6;t++){code=rid(5,'ABCDEFGHJKLMNPQRSTUVWXYZ23456789');let ex=await oRef(code).child('g').once('value');if(!ex.exists())break}
+      let id=rid(12,'abcdefghijklmnopqrstuvwxyz0123456789');
+      let g={code,host_id:id,status:'lobby',created:Date.now(),players:[{id,name,mh,ready:false}]};
+      await oRef(code).child('g').set(g);oSubscribe(code,id);
+      return {code,player_id:id,state:oState(oNorm(g),id)};
+    }
+    let code=String(data.code||'').trim().toUpperCase();
+    let id=rid(12,'abcdefghijklmnopqrstuvwxyz0123456789'),back=false;
+    let r=await oTx(code,g=>{
+      let old=g.players.find(p=>p.mh===mh);
+      if(old){id=old.id;back=true;return}
+      if(g.status!=='lobby')throw Error('Game shuru ho chuka hai. Usi room code aur usi mobile number se dobara judiye.');
+      if(g.players.length>=4)throw Error('Room bhar gaya hai (maximum 4 players).');
+      if(g.players.some(p=>p.name.toLowerCase()===name.toLowerCase()))throw Error('Ye naam is room mein pehle se hai.');
+      back=false;g.players.push({id,name,mh,ready:false});
+    });
+    oSubscribe(code,id);
+    return {player_id:id,state:oState(r.g,id),reconnected:back};
+  }
+  let code=String(data.code||'').toUpperCase(),me=data.player_id;
+  if(path==='state'){
+    oSubscribe(code,me);
+    let g=ONLINE.code===code&&ONLINE.cache&&ONLINE.cache.g;
+    if(!g){let snap=await oRef(code).child('g').once('value');g=snap.val();if(!g)throw Error('Room nahi mila. Code check kijiye ya naya room banaiye.')}
+    g=oNorm(JSON.parse(JSON.stringify(g)));
+    if(!g.players.some(p=>p.id===me))throw Error('Aap is room mein nahi hain.');
+    return {state:oState(g,me),is_host:me===g.host_id};
+  }
+  let extra={};
+  let r=await oTx(code,g=>{
+    let p=g.players.find(x=>x.id===me);if(!p)throw Error('Aap is room mein nahi hain.');
+    extra={};
+    if(path==='leave'){
+      g.players=g.players.filter(x=>x.id!==me);
+      if(g.host_id===me&&g.players.length)g.host_id=g.players[0].id;
+      if(g.status==='playing'){if(g.players.length<2)oEnd2(g);else g.turn=g.turn%g.players.length}
+      return;
+    }
+    if(path==='ready'){if(g.status!=='lobby')throw Error('Game shuru ho chuka hai.');p.ready=!p.ready;return}
+    if(path==='start'){
+      if(me!==g.host_id)throw Error('Sirf host game shuru kar sakta hai.');
+      if(g.players.length<2)throw Error('Kam se kam 2 players chahiye.');
+      if(!g.players.every(x=>x.ready))throw Error('Sabhi players READY hone chahiye.');
+      let kp=[10,5,-1].includes(+data.kp)?+data.kp:10,target=Math.max(0,+data.target||0);
+      g.match={target:data.target==null?500:target,kp,totals:Object.fromEntries(g.players.map(x=>[x.id,0])),round:1,first:+data.first||0,over:false};
+      g.lb=g.lb||{};oStart(g,g.match.first);return;
+    }
+    if(path==='next'){
+      if(me!==g.host_id)throw Error('Agla round sirf host shuru kar sakta hai.');
+      if(g.status!=='finished'||!g.match||g.match.over)throw Error('Agla round nahi — match khatam ho gaya.');
+      if(g.players.length<2)throw Error('Kam se kam 2 players chahiye.');
+      g.match.round++;oStart(g,g.match.first||0);return;
+    }
+    if(path!=='action')throw Error('Unknown action.');
+    if(g.status!=='playing')throw Error('Game abhi chal nahi raha.');
+    let a=data.action;
+    if(a==='play'){
+      if(g.pending)throw Error('Pehle aara (rang) chuniye.');
+      if(g.uno_pending&&g.uno_pending!==me)delete g.uno_pending;
+      extra.choose_color=oPlay(g,p,parseInt(data.index,10));return;
+    }
+    if(a==='catch'){
+      let t=g.players.find(x=>x.id===g.uno_pending);
+      if(!t||t.id===me||t.hand.length!==1)throw Error('Abhi pakadne ke liye koi nahi hai.');
+      let d=oDraw(g);if(d)t.hand.push(d);delete g.uno_pending;
+      g.message=p.name+' ne pakda: '+t.name+' ne जय जिनेन्द्र नहीं बोला — पेनल्टी 1 कार्ड';g.log.push(g.message);return;
+    }
+    if(a==='uno'){
+      if(g.uno_pending!==me||p.hand.length!==1)throw Error('जय जिनेन्द्र तभी बोलें जब आपके पास एक कार्ड बचा हो।');
+      delete g.uno_pending;g.log.push(p.name+' ने जय जिनेन्द्र बोला!');return;
+    }
+    if(g.players[g.turn].id!==me)throw Error('Abhi aapki baari nahi hai.');
+    if(a==='color'){
+      let pend=g.pending;if(!pend||pend.player!==me)throw Error('Abhi aara chunne ki zarurat nahi.');
+      if(!colors.includes(data.color))throw Error('Galat rang.');
+      g.color=data.color;delete g.pending;
+      if(pend.value==='+4'){oAdvance(g);let t=g.players[g.turn];for(let i=0;i<4;i++){let d=oDraw(g);if(d)t.hand.push(d)}g.log.push(t.name+' draws 4 and misses turn');oAdvance(g)}
+      else oAdvance(g);
+      g.message=p.name+' chose '+data.color.toUpperCase();g.log.push(g.message);return;
+    }
+    if(a==='draw'){
+      if(g.pending)throw Error('Pehle aara (rang) chuniye.');
+      if(g.drawn===me){g.log.push(p.name+' passes');g.message=p.name+' passes';oAdvance(g);return}
+      if(g.uno_pending&&g.uno_pending!==me)delete g.uno_pending;
+      let d=oDraw(g);if(d)p.hand.push(d);
+      g.log.push(p.name+' draws a card');
+      if(d&&isLegal(d,g.discard[g.discard.length-1],g.color)){g.drawn=me;g.message=p.name+' drew a playable card — play it or Pass'}
+      else{g.message=p.name+' drew a card';oAdvance(g)}
+      return;
+    }
+    throw Error('Unknown action.');
+  });
+  if(path==='leave'){oUnsubscribe();return {ok:true}}
+  return Object.assign({state:oState(r.g,me),is_host:me===r.g.host_id},extra);
+}
+/* invite link: ...index.html?room=ABCDE opens the online join screen with the code filled in */
+function inviteLink(){return location.href.split('?')[0].split('#')[0]+'?room='+room}
+function copyInvite(){let l=inviteLink();try{navigator.clipboard.writeText(l);$('lobbyMsg').textContent='Link copy ho gaya — WhatsApp par bhej dijiye: '+l}catch(e){$('lobbyMsg').textContent='Ye link bhejiye: '+l}}
+
+/* open the online join screen directly from an invite link */
+(function(){let m=location.search.match(/[?&]room=([A-Za-z0-9]{4,8})/);if(m){showMode('online');$('roomCode').value=m[1].toUpperCase()}})();
+</script>
+</body>
+</html>
