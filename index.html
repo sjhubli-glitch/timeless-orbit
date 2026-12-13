@@ -404,6 +404,40 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   .topbar .info{grid-template-columns:auto 1fr auto auto}
 }
 
+
+/* ===== FIXED LAYOUT: nothing moves when card counts or messages change ===== */
+.log{height:64px;box-sizing:border-box}
+.seat{position:relative}
+.seat .fan{--step:min(calc((var(--fw) - var(--mw,30px)) / max(var(--n) - 1, 1)), calc(var(--mw,30px) * .45));
+  --fw:calc(var(--mw,30px) * 4.15);width:var(--fw);height:calc(var(--mw,30px) * 1.55 + 6px);box-sizing:content-box;justify-content:center;overflow:visible}
+.seat .fan i{margin-left:calc(var(--step) - var(--mw,30px))}
+#seatLeft .fan,#seatRight .fan{--fh:calc(var(--mw,30px) * 4.7);--vstep:min(calc((var(--fh) - var(--mw,30px) * 1.55) / max(var(--n) - 1, 1)), calc(var(--mw,30px) * .45));
+  width:calc(var(--mw,30px) + 4px);height:var(--fh);justify-content:flex-start}
+#seatLeft .fan i,#seatRight .fan i{margin-left:0;margin-top:calc(var(--vstep) - var(--mw,30px) * 1.55)}
+#seatLeft .fan i:first-child,#seatRight .fan i:first-child{margin-top:0}
+.seat .turn-tag,.seat .next-tag{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);white-space:nowrap;z-index:3}
+.seat{margin-bottom:9px}
+.seat .seat-name{height:24px;flex-wrap:nowrap}
+#notice{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.3;
+  height:calc(2.6em + 6px);box-sizing:border-box;align-content:center}
+#handTitle{height:30px;white-space:nowrap;overflow:hidden;display:flex;align-items:center;gap:6px}
+.handbar{position:relative;flex-wrap:nowrap}
+.hand-actions{flex-wrap:nowrap}
+#catchBtn{position:absolute;right:0;bottom:calc(100% + 8px);z-index:40;box-shadow:0 4px 14px #0005}
+@media (max-width:760px){
+  #seatLeft .seat-name,#seatRight .seat-name{height:auto;min-height:34px}
+  .seat .fan{--mw:22px}
+  #seatTop .seat .fan{--mw:24px}
+  #notice{font-size:11px}
+  #seatTop{min-height:calc(24px * 1.55 + 46px)}
+  .handbar{gap:4px}
+  #handTitle{flex:1 1 auto;min-width:0;gap:3px}
+  .turnbadge,.waitbadge{font-size:12px;padding:2px 8px;margin:0;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .handbar .star{font-size:12px;white-space:nowrap}
+  .hand-actions{gap:4px;flex:0 0 auto}
+  .hand-actions .btn{white-space:nowrap;font-size:12px;padding:3px 9px;min-height:32px}
+}
+
 </style>
 <!-- Online mode (internet): Firebase. Loaded with defer, so the offline modes work without internet. -->
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -530,7 +564,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-d</b></footer>
+<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-e</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -934,7 +968,7 @@ function seatClass(rel,n){if(n===2)return 'top';if(n===3)return rel===1?'left':'
 function totalOf(name){let m=lan?S&&S.match:G&&G.match;return m&&m.totals?m.totals[name]||0:0}
 function seatHtml(name,count,active,extra,off,next){
   let backs=Array.from({length:Math.min(count,8)},()=>'<i></i>').join('');
-  return `<div class="seat ${active?'active':''} ${off?'off':''} ${next?'next':''}"><div class="seat-name"><b>${esc(name)}</b><span class="cnt">${count}</span></div><div class="fan">${backs}</div><div class="pts">⭐ ${totalOf(name)}${extra||''}</div><span class="turn-tag">▶ बारी</span><span class="next-tag">अगला</span></div>`;
+  return `<div class="seat ${active?'active':''} ${off?'off':''} ${next?'next':''}"><div class="seat-name"><b>${esc(name)}</b><span class="cnt">${count}</span></div><div class="fan" style="--n:${Math.max(1,Math.min(count,8))}">${backs}</div><div class="pts">⭐ ${totalOf(name)}${extra||''}</div><span class="turn-tag">▶ बारी</span><span class="next-tag">अगला</span></div>`;
 }
 function placeSeats(list){ // list: [{rel,html}]
   let n=list.length+1,top=[],left='',right='';
