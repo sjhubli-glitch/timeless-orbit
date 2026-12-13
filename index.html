@@ -644,7 +644,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.15-d</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.15-e</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -686,7 +686,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
       <button class="set-item" id="s_voice" onclick="toggleAudio('voice')"><span class="ic">🗣</span><span class="nm">बोलना</span><span class="st"></span></button>
       <button class="set-item" id="s_effects" onclick="toggleAudio('effects')"><span class="ic">🎴</span><span class="nm">इफ़ेक्ट</span><span class="st"></span></button>
       <button class="set-item" id="s_music" onclick="toggleAudio('music')"><span class="ic">🎵</span><span class="nm">संगीत</span><span class="st"></span></button>
-      <button class="set-item" id="s_autoread" onclick="toggleAudio('autoread')"><span class="ic">📖</span><span class="nm">कार्ड पढ़ना</span><span class="st"></span></button>
+      <button class="set-item" id="s_autoread" onclick="toggleAudio('autoread')"><span class="ic">📖</span><span class="nm">कार्ड की बात सुनाएँ</span><span class="st"></span></button>
       <button class="set-item" id="s_twotap" onclick="toggleAudio('twotap')"><span class="ic">👆</span><span class="nm">2-टैप चाल</span><span class="st"></span></button>
     </div>
     <label class="set-vol">🔉 Volume <input id="s_volume" type="range" min="0" max="100" value="65" oninput="setVolume(this.value);$('volumeControl').value=this.value"></label>
@@ -924,10 +924,11 @@ function legal(card){
 }
 
 /* ---------- Hindi voice + sound engine ---------- */
-const audioPrefs={master:true,voice:true,effects:true,music:true,volume:0.65,autoread:true,twotap:!!(window.matchMedia&&matchMedia('(hover: none)').matches)};
+const audioPrefs={master:true,voice:true,effects:true,music:true,volume:0.65,autoread:false,twotap:!!(window.matchMedia&&matchMedia('(hover: none)').matches)};
 const TURN_SECONDS=45; // time for one turn
 let audioCtx=null,turnSeconds=TURN_SECONDS,turnTimer=null,lastTick=-1;
-function loadAudioPrefs(){try{Object.assign(audioPrefs,JSON.parse(localStorage.getItem('toAudioPrefs')||'{}'))}catch(e){}}
+function loadAudioPrefs(){try{Object.assign(audioPrefs,JSON.parse(localStorage.getItem('toAudioPrefs')||'{}'));
+  if(!audioPrefs.rv2){audioPrefs.autoread=false;audioPrefs.rv2=1;localStorage.setItem('toAudioPrefs',JSON.stringify(audioPrefs))}}catch(e){}}   // card reading is OFF by default (only game announcements)
 function saveAudioPrefs(){try{localStorage.setItem('toAudioPrefs',JSON.stringify(audioPrefs))}catch(e){}updateAudioButtons()}
 function updateAudioButtons(){
   const set=(id,on,ia,ib,a,b)=>{let el=$(id);if(el){el.innerHTML=(on?ia:ib)+'<span class="t"> '+(on?a:b)+'</span>';el.title=on?a:b;el.classList.toggle('off',!on)}};
@@ -1024,7 +1025,7 @@ setInterval(()=>{if(audioCtx)musicUpdate()},1500);
 ['visibilitychange','focus','blur'].forEach(ev=>window.addEventListener(ev,()=>{if(audioCtx)musicUpdate()}));
 function speak(text,queue){if(!audioPrefs.master||!audioPrefs.voice||!('speechSynthesis'in window)||!audioHere())return;try{if(!queue)speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang='hi-IN';u.rate=.94;u.pitch=1;u.volume=audioPrefs.volume;speechSynthesis.speak(u)}catch(e){}}
 function announce(kind,player){
-  const messages={start:'जय जिनेन्द्र। टाइमलेस ऑर्बिट शुरू करते हैं।',reverse:'रिवर्स! खेलने की दिशा बदल गई।',draw:'कार्ड उठाइए।',plus2:'दो कार्ड उठाइए।',plus4:'चार कार्ड उठाइए।',skip:'स्किप! अगली बारी।',uno:'जय जिनेन्द्र! एक कार्ड बचा है।',win:(player||'')+' विजेता हैं। बहुत बहुत बधाई!',turn:(player||'')+' की बारी।'};
+  const messages={start:'जय जिनेन्द्र। टाइमलेस ऑर्बिट शुरू करते हैं।',reverse:'रिवर्स! खेलने की दिशा बदल गई।',draw:'कार्ड उठाइए।',plus2:'दो कार्ड उठाइए।',plus4:'चार कार्ड उठाइए।',skip:'स्किप! अगली बारी।',pass:'पास।',uno:'जय जिनेन्द्र! एक कार्ड बचा है।',win:(player||'')+' विजेता हैं। बहुत बहुत बधाई!',turn:(player||'')+' की बारी।'};
   if(messages[kind])speak(messages[kind],kind==='turn'||kind==='draw');
 }
 function clockActive(){if(lan)return !!S&&S.status==='playing';return !!G&&!G.over&&!G.needReveal}
@@ -1352,7 +1353,7 @@ function drawLocal(){
   if(!G||G.over||G.pending)return;
   if(G.needReveal){$('handover').classList.remove('hidden');return}
   let p=current();
-  if(G.drawn){G.log.push(p.name+' ने Pass किया');nextTurn();renderGame();return}
+  if(G.drawn){G.log.push(p.name+' ने Pass किया');announce('pass');nextTurn();renderGame();return}
   if(G.unoPending&&G.unoPending!==p.id)G.unoPending=null;
   let d=drawOne();if(d)p.hand.push(d);
   sound('draw');announce('draw');
@@ -1458,6 +1459,7 @@ function renderLanGame(s,force){
   S=s;
   if(s.status==='playing'||s.status==='finished'){
     if(lastLanDirection!==null&&s.direction!==lastLanDirection){sound('reverse');announce('reverse')}
+    if(s.message!==renderLanGame._m){if(renderLanGame._m!==undefined&&/ने Pass किया$/.test(s.message||''))announce('pass');renderLanGame._m=s.message}
     if(lastLanTopPage!==null&&s.top&&s.top.page!==lastLanTopPage){sound('card');autoRead(s.top);if(s.top.v==='+2'){sound('plus2');announce('plus2')}else if(s.top.v==='+4'){sound('plus4');announce('plus4')}else if(s.top.v==='SKIP'){sound('skip');announce('skip')}else if(s.top.v==='REV'){sound('reverse')}else if(s.top.v==='WILD'){sound('wild')}}
     if(lastLanTurn!==s.current_id&&s.status==='playing'){resetTurnClock();if(s.current_id===s.you.id){sound('turn');speak('आपकी बारी।',true)}}
     lastLanTurn=s.current_id;lastLanDirection=s.direction;lastLanTopPage=s.top?s.top.page:null;
