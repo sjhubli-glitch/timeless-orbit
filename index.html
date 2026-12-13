@@ -84,7 +84,7 @@ body.in-game .brand{padding:6px 12px 2px}body.in-game .brand h1{font-size:clamp(
 .table:before{content:"✦  TIMELESS ORBIT  ✦";position:absolute;inset:12px;border:1px solid #ffffff2e;border-radius:50%;
   display:flex;align-items:center;justify-content:center;color:#f7e9c514;letter-spacing:.22em;font:900 clamp(18px,3vw,36px) Georgia,serif;pointer-events:none}
 .table>*{position:relative;z-index:1}
-.piles{display:flex;align-items:flex-end;justify-content:center;gap:clamp(22px,5vw,70px)}
+.piles{display:flex;align-items:center;justify-content:center;gap:clamp(22px,5vw,70px)}
 .pile{display:flex;flex-direction:column;align-items:center;gap:5px}
 .pile-label{font-size:11px;font-weight:700;letter-spacing:.12em;color:#e8f2e3}
 .pile-sub{font-size:12px;color:#d9e8d8;min-height:16px}
@@ -100,7 +100,7 @@ body.in-game .brand{padding:6px 12px 2px}body.in-game .brand h1{font-size:clamp(
 .seat.active{outline:3px solid #d8ad58;background:#fff4d2;box-shadow:0 0 0 6px #d8ad5833,0 8px 18px #24180f30}
 .seat.off{opacity:.6}
 .mini{display:flex;justify-content:center;height:24px}
-.mini i{display:block;width:15px;height:23px;margin-left:-7px;border:1.5px solid #fff;border-radius:3px;background:linear-gradient(135deg,#1b6446,#0e3b2c);box-shadow:0 1px 3px #0004}
+.mini i{display:block;width:15px;height:23px;margin-left:-7px;border:1.5px solid #fff;border-radius:3px;background:var(--back) center/cover;box-shadow:0 1px 3px #0004}
 .mini i:first-child{margin-left:0}
 
 /* ---------- cards ---------- */
@@ -109,7 +109,7 @@ body.in-game .brand{padding:6px 12px 2px}body.in-game .brand h1{font-size:clamp(
   transition:transform .14s ease,box-shadow .14s ease,filter .14s ease}
 .card img{display:block;width:100%;height:100%;object-fit:cover;border-radius:calc(var(--h) * .045);user-select:none;-webkit-user-drag:none;pointer-events:none}
 .pile .card{--h:var(--pile-h)}
-.card.back{cursor:pointer;padding:0;background:radial-gradient(circle at 50% 50%,#2b8a60 0,#16573e 55%,#0b3226 100%);border:3px solid #f6ecd3;overflow:hidden}
+.card.back{cursor:pointer;padding:3px;background:#fff;overflow:hidden}
 .card.back svg{width:100%;height:100%;display:block}
 .card.back:hover{transform:translateY(-3px)}
 .card.back:focus-visible,.card:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
@@ -172,7 +172,7 @@ body.in-game .brand{padding:6px 12px 2px}body.in-game .brand h1{font-size:clamp(
 }
 .table-info{display:flex;flex-direction:column;align-items:center;gap:8px}
 .tap-hint{font-size:11px;color:#d7e9d6}
-.pile #drawPile{--h:calc(var(--pile-h) * .74)}
+.pile #drawPile{--h:var(--pile-h)}
 .pile #topCard .card{--h:var(--pile-h)}
 @media (max-width:1500px){.audio .btn .t{display:none}.audio .btn{min-width:38px;padding:4px 9px}}
 /* knowledge card face drawn as sharp text (instead of the small blurry image) */
@@ -323,7 +323,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
 
 
 /* ===== seats with a fan of face-down cards, all players around the table ===== */
-:root{--back:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20160%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22g%22%20cx%3D%2250%25%22%20cy%3D%2250%25%22%20r%3D%2270%25%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%232b8a60%22/%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%2316573e%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230b3226%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20width%3D%22100%22%20height%3D%22160%22%20rx%3D%229%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%2288%22%20height%3D%22148%22%20rx%3D%227%22%20fill%3D%22none%22%20stroke%3D%22%23e6cf9e%22%20stroke-width%3D%223%22/%3E%3Cellipse%20cx%3D%2250%22%20cy%3D%2280%22%20rx%3D%2232%22%20ry%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22%23e6cf9e%22%20stroke-width%3D%223%22%20transform%3D%22rotate%28-28%2050%2080%29%22/%3E%3Cellipse%20cx%3D%2250%22%20cy%3D%2280%22%20rx%3D%2232%22%20ry%3D%2212%22%20fill%3D%22none%22%20stroke%3D%22%23e6cf9e%22%20stroke-width%3D%223%22%20transform%3D%22rotate%2828%2050%2080%29%22/%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2280%22%20r%3D%229%22%20fill%3D%22%23e6cf9e%22/%3E%3C/svg%3E")}
+:root{--back:url("cards/card-back-s.jpg")}
 .seat{gap:3px}
 .seat .seat-name{display:flex;align-items:center;gap:6px;justify-content:center;max-width:100%;background:#5a3a26;color:#fff;border-radius:999px;padding:3px 10px;font-weight:700;font-size:13px}
 .seat .seat-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -603,16 +603,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
       <div class="piles">
         <div class="pile">
           <div class="pile-label">DRAW PILE</div>
-          <button class="card back" id="drawPile" onclick="drawCard()" aria-label="Draw a card">
-            <svg viewBox="0 0 100 160" aria-hidden="true">
-              <rect x="7" y="7" width="86" height="146" rx="8" fill="none" stroke="#e6cf9e" stroke-width="1.6"/>
-              <ellipse cx="50" cy="80" rx="34" ry="13" fill="none" stroke="#e6cf9e" stroke-width="1.3" transform="rotate(-28 50 80)"/>
-              <ellipse cx="50" cy="80" rx="34" ry="13" fill="none" stroke="#e6cf9e" stroke-width="1.3" transform="rotate(28 50 80)"/>
-              <circle cx="50" cy="80" r="9" fill="#e6cf9e"/><circle cx="50" cy="80" r="4" fill="#16573e"/>
-              <text x="50" y="30" text-anchor="middle" font-family="Georgia,serif" font-size="9" letter-spacing="2" fill="#e6cf9e">TIMELESS</text>
-              <text x="50" y="138" text-anchor="middle" font-family="Georgia,serif" font-size="9" letter-spacing="2" fill="#e6cf9e">ORBIT</text>
-            </svg>
-          </button>
+          <button class="card back" id="drawPile" onclick="drawCard()" aria-label="Draw a card"><img src="cards/card-back.jpg" alt="" draggable="false"></button>
           <div id="drawCount" class="pile-sub"></div>
         </div>
         <div class="pile">
@@ -649,7 +640,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.15-b</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.15-c</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
