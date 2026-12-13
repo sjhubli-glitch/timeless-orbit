@@ -454,6 +454,63 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
 .set-vol input{flex:1;min-height:0;padding:0;accent-color:#23684b}
 .set-help{font-size:12px;color:#86735a;margin-top:4px}
 
+
+/* ===== PHONE LANDSCAPE: table + players on the left, your cards on the right — all on one screen ===== */
+@media (orientation:landscape) and (max-height:520px){
+  body.in-game .brand,body.in-game footer{display:none}
+  body.in-game .wrap{padding:4px 8px}
+  :root{--pile-h:min(37vh,150px);--hand-h:min(calc(100dvh - 128px),250px)}
+  #game{height:calc(100vh - 8px);height:calc(100dvh - 8px);min-height:0;display:grid;gap:4px 10px;
+    grid-template-columns:minmax(0,47fr) minmax(0,53fr);grid-template-rows:auto auto minmax(0,1fr) auto;
+    grid-template-areas:"top top" "arena bar" "arena hand" "arena foot"}
+  .topbar{grid-area:top;flex-direction:row;padding:3px 6px;border-radius:12px;position:relative}
+  .arena{grid-area:arena;grid-template-columns:62px minmax(0,1fr) 62px;grid-template-rows:auto minmax(0,1fr);gap:4px;align-self:stretch;min-height:0}
+  .handbar{grid-area:bar}
+  .handzone{grid-area:hand;display:block;min-height:0}
+  #reader{display:none!important}
+  .bottom{grid-area:foot}
+  .bottom .log{display:none}
+  .bottom .btn{min-height:28px;padding:2px 12px;font-size:12px}
+  /* slim top strip */
+  .topbar .info{flex:1;display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:6px;background:#fffdf6;
+    border:2px solid #3e8e5e;border-radius:999px;padding:2px 44px 2px 10px;font-size:12px;white-space:nowrap}
+  .topbar .info>span{text-align:center}
+  #roomInfo{display:block}#roomInfo.tag{background:none;padding:0;color:#5b4730}
+  #roundInfo,#directionInfo,#turnInfo{display:none}
+  #youInfo{display:block;font-weight:800;color:#203b30;overflow:hidden;text-overflow:ellipsis}
+  #turnClock{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;background:#2f9a4f;color:#fff;border:none;font-size:12px}
+  #turnClock.warn{background:#c8402a}
+  #araInfo{justify-content:center;font-weight:800;color:#2f7d3f}
+  .audio{display:none}
+  #setBtn{display:inline-flex;position:absolute;right:12px;top:50%;transform:translateY(-50%);min-height:28px;width:28px;padding:0;font-size:13px}
+  /* players around a small table */
+  #seatTop{grid-column:1 / 4;grid-row:1;justify-content:center;min-height:0}
+  #seatLeft,#seatRight{display:flex;grid-row:2;align-self:center}
+  #seatLeft{grid-column:1;justify-self:stretch}#seatRight{grid-column:3;justify-self:stretch}
+  .table{grid-column:2;grid-row:2;border-radius:18px;border-width:6px;padding:5px;gap:4px;min-height:0;flex-direction:column}
+  .table:before{display:none}
+  .table .chip,.pile-label,.tap-hint,#topName,.pile-sub{display:none}
+  .table-info{flex-direction:row;gap:4px}
+  #notice{font-size:10px;padding:1px 8px;height:auto;max-height:2.7em}
+  .piles{gap:10px}
+  .seat{padding:2px;border-radius:10px;margin-bottom:8px}
+  .seat .fan{--mw:18px}
+  #seatTop .seat{flex-direction:row;gap:6px;padding:2px 8px}
+  #seatTop .seat .fan{--mw:16px;height:calc(16px * 1.55 + 4px)}
+  .seat .pts{display:none}
+  .seat .seat-name{font-size:10px;padding:1px 6px;height:20px}
+  #seatLeft .seat-name,#seatRight .seat-name{flex-direction:column;height:auto;border-radius:8px;padding:1px 3px}
+  #seatLeft .seat-name b,#seatRight .seat-name b{max-width:54px;font-size:9px}
+  .seat .cnt{font-size:9px;padding:0 4px}
+  .seat .turn-tag,.seat .next-tag{font-size:9px;bottom:-8px}
+  /* your cards */
+  #handTitle{font-size:13px;height:28px}
+  .turnbadge,.waitbadge{font-size:12px;padding:1px 8px}
+  .hand-actions .btn{min-height:30px;padding:2px 10px;font-size:12px;white-space:nowrap}
+  #hand{height:100%;min-height:0;padding:12px 6px 4px;border-radius:14px}
+  #catchBtn{bottom:auto;top:calc(100% + 4px);right:0}
+}
+
 </style>
 <!-- Online mode (internet): Firebase. Loaded with defer, so the offline modes work without internet. -->
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -580,7 +637,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-g</b></footer>
+<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-h</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
