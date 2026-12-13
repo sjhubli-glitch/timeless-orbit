@@ -649,7 +649,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.15-a</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.15-b</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -759,7 +759,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
 <li>कार्ड उठाने के बाद वह MATCH करे तो खेलिए, नहीं तो <b>Pass</b> दबाइए।</li>
 <li><b>हर बारी के लिए 45 सेकंड।</b> समय खत्म होने पर 1 कार्ड अपने आप उठ जाएगा और बारी आगे चली जाएगी।</li>
 <li>📖 पढ़िए पैनल में कार्ड बड़े अक्षरों में दिखता है · 🔊 सुनिए · 📚 सभी आरे।</li>
-<li><b>अंक (UNO जैसे, APP का नियम):</b> Wild / +4 = 50 · Skip / Reverse / +2 = 20 · Knowledge card = 10 (setup में बदल सकते हैं)। Round जीतने वाले को बाकी सबके हाथ के कार्डों के अंक मिलते हैं। जो पहले लक्ष्य (जैसे 500) तक पहुँचे वह Match विजेता।</li>
+<li><b>अंक (Event):</b> हर room में <b>सिर्फ़ 1 Round</b>। जिसके कार्ड पहले खत्म हों वह room का विजेता — उसे बाकी सबके हाथ में बचे कार्डों के अंक मिलते हैं: <b>Knowledge card = 2</b> · <b>Skip / Reverse = 5</b> · <b>आरा बदलो (Wild) / +2 / +4 = 10</b>। सब rooms में जिसके अंक सबसे ज़्यादा, वह Event विजेता।</li>
 </ul>
 </div>
 <div class="row"><button class="btn" onclick="closeRules()">ठीक है</button></div></div>
@@ -808,9 +808,9 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
     <div class="win" id="winTitle"></div>
     <div id="matchInfo"></div>
     <div id="scoreRows"></div>
-    <div class="pts-legend">अंक: Wild / +4 = 50 · Skip / Reverse / +2 = 20 · Knowledge card = <span id="kpLegend">10</span>. Round जीतने वाले को बाकी सबके हाथ के कार्डों के अंक मिलते हैं।</div>
-    <h3>Player Statistics</h3><div id="statRows"></div>
-    <h3>Leaderboard</h3><div id="leaderRows"></div>
+    <div class="pts-legend">अंक: Knowledge card = <span id="kpLegend">2</span> · Skip / Reverse = 5 · आरा बदलो / +2 / +4 = 10. विजेता को बाकी सबके हाथ के कार्डों के अंक मिलते हैं।</div>
+    <div id="oldStats"><h3>Player Statistics</h3><div id="statRows"></div>
+    <h3>Leaderboard</h3><div id="leaderRows"></div></div>
     <div class="row" style="margin-top:16px" id="scoreBtns"></div>
   </div>
 </div>
@@ -1102,7 +1102,8 @@ function nextTurn(skip=0){
   if(hideBetween&&G.players.length>1){G.needReveal=true;stopTurnClock();turnSeconds=TURN_SECONDS;paintClock()} else resetTurnClock();
 }
 function revealHand(){if(!G)return;G.needReveal=false;selPage=null;hoverPage=null;$('handover').classList.add('hidden');resetTurnClock();sound('turn');announce('turn',current().name);renderGame()}
-function pointsOf(c,kp){if(cardColor(c)==='wild')return 50;if(['SKIP','REV','+2'].includes(c.v))return 20;if(!topicOf(c))return 0;return kp===-1?Math.floor((c.page-1)/10)+1:kp}
+function pointsOf(c,kp){if(cardColor(c)==='wild'||c.v==='+2')return 10;if(['SKIP','REV'].includes(c.v))return 5;   // event marking: colour change / +2 / +4 = 10, Skip / Reverse = 5, knowledge = 2
+  if(!topicOf(c))return 0;return kp===-1?Math.floor((c.page-1)/10)+1:kp}
 function curKp(){let m=lan?S&&S.match:G&&G.match;return m?m.kp:10}
 function cardPoints(c){return pointsOf(c,curKp())}
 function kpText(kp){return kp===-1?'आरे का नंबर (1–6)':kp}
@@ -1392,7 +1393,8 @@ function renderScores(winner,rows,stats,m,isHost){
   $('scorePanel').classList.remove('hidden');
   m=m||{target:0,kp:10,round:1,over:true,totals:{}};
   let leader=Object.entries(m.totals||{}).sort((a,b)=>b[1]-a[1])[0];
-  if(m.over){$('winTitle').textContent='🏆 Match विजेता: '+(leader?leader[0]:winner||'—');$('matchInfo').textContent=(m.target>0?'लक्ष्य '+m.target+' अंक पूरा · ':'')+'Round '+m.round+' में '+(winner||'—')+' जीते'}
+  $('oldStats').classList.toggle('hidden',net==='online');   // event: the real Top-10 is the 🏆 Leaderboard button
+  if(m.over){$('winTitle').textContent=(net==='online'?'🏆 Room विजेता: ':'🏆 Match विजेता: ')+(leader?leader[0]:winner||'—');$('matchInfo').textContent=(m.target>0?'लक्ष्य '+m.target+' अंक पूरा · ':'')+'Round '+m.round+' में '+(winner||'—')+' जीते'}
   else{$('winTitle').textContent='🎉 Round '+m.round+': '+(winner||'—')+' जीते!';$('matchInfo').textContent='Match लक्ष्य: '+m.target+' अंक · जो पहले '+m.target+' अंक तक पहुँचेगा वह Match जीतेगा'}
   $('kpLegend').textContent=kpText(m.kp);
   let list0=(rows||[]).slice().sort((a,b)=>(b.total??0)-(a.total??0));
@@ -1432,7 +1434,7 @@ function renderLobby(s){$('lobbyCount').textContent=s.players.length+'/4 players
       $('lobbyMsg').innerHTML=n<2?'⏳ <b>दूसरे खिलाड़ी का इंतज़ार…</b><br>कोई आते ही '+QUICK_WAIT+' सेकंड की गिनती शुरू होगी। 4 खिलाड़ी होते ही game तुरंत शुरू।'
         :n>=4?'✅ चारों खिलाड़ी आ गए — game शुरू हो रहा है…':`⏳ <b>${left} सेकंड</b> में game शुरू होगा (${n} खिलाड़ी)।<br>तब तक और खिलाड़ी आ सकते हैं — 4 होते ही तुरंत शुरू।`;
       if(ONLINE.elig===false)$('lobbyMsg').insertAdjacentHTML('beforeend','<br><b style="color:#a33">⏰ आप join समय के बाद आए — खेल सकते हैं, पर इनाम के लिए eligible नहीं।</b>');
-      $('lobbyMsg').insertAdjacentHTML('beforeend','<br><span style="font-size:13px">🏆 Competition: 500 अंक तक Match · पहली बारी किसकी — अपने आप (lottery)</span>');
+      $('lobbyMsg').insertAdjacentHTML('beforeend','<br><span style="font-size:13px">🏆 Event: सिर्फ़ 1 Round · विजेता को बाकी सबके कार्डों के अंक · पहली बारी — lottery से</span>');
       if(n>=2&&(n>=4||left<=0||!s.wait_from)&&Date.now()-(renderLobby._a||0)>2000){renderLobby._a=Date.now();api('autostart',{code:room,player_id:pid}).catch(()=>{})}
     }else
     $('lobbyMsg').textContent=s.quick&&s.players.length>=4?(s.host_id===pid?'चारों खिलाड़ी हैं — "Start Game" दबाइए।':'Host के game शुरू करने का इंतज़ार…'):s.host_id===pid?(s.quick?'4 खिलाड़ी होते ही game अपने आप शुरू होगा। 2-3 खिलाड़ी हों तो आप "Start Game" से अभी शुरू कर सकते हैं।':'Link भेजिए; 2-4 खिलाड़ी होने पर "Start Game" दबाइए।')
@@ -1581,7 +1583,7 @@ async function openLeaders(){let box=$('leadBox');box.classList.remove('hidden')
     $('leadList').innerHTML=rows.length?'<table class="score-table"><tr><th>#</th><th>नाम</th><th>मोबाइल</th><th>Score</th></tr>'+rows.map((r,i)=>`<tr class="${i<3?'won':''}"><td>${['🥇','🥈','🥉'][i]||i+1}</td><td style="text-align:left">${esc(r.name)}</td><td>${esc(r.mob||'')}</td><td><b>${r.score||0}</b></td></tr>`).join('')+'</table>':'<div class="muted">अभी कोई score नहीं — पहला match पूरा होते ही यहाँ दिखेगा।</div>'}
   catch(e){$('leadList').innerHTML='<div class="muted">Leaderboard अभी नहीं खुल सका।</div>'}}
 const QUICK_WAIT=60;   // competition room: 2-3 players start after 60 s; 4 players start at once
-const COMP={target:500,kp:10};   // competition rules are fixed — nobody can change them
+const COMP={target:0,kp:2};   // event: ONE round per room; the winner gets the points of everyone's remaining cards   // competition rules are fixed — nobody can change them
 function oRef(code){return ONLINE.db.ref('rooms/'+code)}
 function oSubscribe(code,id){
   if(ONLINE.code!==code){
