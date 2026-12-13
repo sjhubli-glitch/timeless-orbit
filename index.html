@@ -106,7 +106,7 @@ body.in-game .brand{padding:6px 12px 2px}body.in-game .brand h1{font-size:clamp(
 /* ---------- cards ---------- */
 .card{all:unset;box-sizing:border-box;position:relative;display:block;flex:0 0 auto;height:var(--h);width:calc(var(--h) * var(--card-ratio));
   border-radius:calc(var(--h) * .055);background:#fff;padding:3px;box-shadow:0 6px 14px #0b1f1640,0 0 0 1px #0002;
-  transition:transform .14s ease,box-shadow .14s ease,filter .14s ease,margin .14s ease}
+  transition:transform .14s ease,box-shadow .14s ease,filter .14s ease}
 .card img{display:block;width:100%;height:100%;object-fit:cover;border-radius:calc(var(--h) * .045);user-select:none;-webkit-user-drag:none;pointer-events:none}
 .pile .card{--h:var(--pile-h)}
 .card.back{cursor:pointer;padding:0;background:radial-gradient(circle at 50% 50%,#2b8a60 0,#16573e 55%,#0b3226 100%);border:3px solid #f6ecd3;overflow:hidden}
@@ -131,7 +131,8 @@ body.in-game .brand{padding:6px 12px 2px}body.in-game .brand h1{font-size:clamp(
 #hand .card{--h:var(--hand-h);cursor:pointer}
 #hand .card.playable{box-shadow:0 0 0 3px #e7b84a,0 8px 16px #0b1f1650}
 #hand .card.blocked{filter:saturate(.5) brightness(.9);cursor:not-allowed}
-#hand .card:hover,#hand .card:focus-visible{transform:translateY(-14px);z-index:20}
+@media (hover:hover){#hand .card:hover{transform:translateY(-14px);z-index:20}}
+#hand .card:focus-visible{transform:translateY(-14px);z-index:20}
 #hand .card.blocked:hover{transform:translateY(-4px)}
 #hand .empty{align-self:center;color:var(--muted);font-weight:600}
 .bottom{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
@@ -269,7 +270,6 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   #handTitle{font-size:15px}
   .hand-actions .btn{min-height:38px;padding:6px 12px;font-size:13px}
   #hand{padding:16px 8px 6px;border-radius:14px}
-  #hand .card:hover{transform:translateY(-8px)}
   .handzone{grid-template-columns:1fr}
   #reader{height:auto;max-height:none}
   .r-title{font-size:19px}.r-row .val{font-size:17px}
@@ -374,9 +374,9 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
 
 
 /* whose turn: glow around the cards of the player who must play now */
-#hand.myturn{border:3px solid #e7b84a;box-shadow:0 0 0 4px #f6dfa0,0 0 26px #e7b84a99,inset 0 2px 10px #47351a14;animation:turnglow 1.6s ease-in-out infinite}
+#hand.myturn{border:3px solid #e7b84a;box-shadow:0 0 0 4px #f6dfa0,0 0 26px #e7b84a99,inset 0 2px 10px #47351a14}
 @keyframes turnglow{50%{box-shadow:0 0 0 6px #f6dfa0,0 0 36px #e7b84acc,inset 0 2px 10px #47351a14}}
-.turnbadge{display:inline-block;background:#c8402a;color:#fff;border-radius:999px;padding:2px 12px;font:800 14px "Segoe UI","Nirmala UI",sans-serif;vertical-align:middle;margin-right:6px;animation:turnglow2 1.2s ease-in-out infinite}
+.turnbadge{display:inline-block;background:#c8402a;color:#fff;border-radius:999px;padding:2px 12px;font:800 14px "Segoe UI","Nirmala UI",sans-serif;vertical-align:middle;margin-right:6px}
 @keyframes turnglow2{50%{transform:scale(1.06)}}
 .waitbadge{display:inline-block;background:#e9e0cd;color:#5b4730;border-radius:999px;padding:2px 10px;font:700 13px "Segoe UI","Nirmala UI",sans-serif;vertical-align:middle;margin-right:6px}
 .seat .next-tag{display:none;font-size:10px;font-weight:800;color:#5b4730;background:#f6dfa0;border-radius:999px;padding:0 7px}
@@ -429,6 +429,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   #seatTop .seat .fan{--mw:24px}
   #notice{font-size:11px}
   #seatTop{min-height:calc(24px * 1.55 + 46px)}
+  #seatTop:empty{min-height:0}
   .handbar{gap:4px}
   #handTitle{flex:1 1 auto;min-width:0;gap:3px}
   .turnbadge,.waitbadge{font-size:12px;padding:2px 8px;margin:0;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -637,7 +638,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-h</b></footer>
+<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-i</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1087,10 +1088,16 @@ function paintTable(top,color,deckCount,canDraw){
   $('drawBtn').disabled=!canDraw;
 }
 function setDrawLabel(drawn){$('drawBtn').textContent=drawn?'Pass (keep card)':'Draw a card';$('drawPile').setAttribute('aria-label',drawn?'Pass':'Draw a card')}
+/* cards are shown sorted by ara (colour): 1st ara … 6th ara, actions after the knowledge cards, Wild/+4 at the end.
+   Only the display is sorted; each card keeps its real position, so playing works the same. */
+function handOrder(c){let col=cardColor(c),ci=col==='wild'?9:colors.indexOf(col),t=topicOf(c);
+  return ci*100+(t?t:({SKIP:20,REV:21,'+2':22,WILD:30,'+4':31}[c.v]||40))}
 function paintHand(hand,myTurn,blockedAll,onlyLast){
   let el=$('hand');
-  el.innerHTML=hand.length?hand.map((c,i)=>cardHtml(c,true,i,myTurn&&!blockedAll,onlyLast&&i!==hand.length-1)).join(''):'<div class="empty">No cards</div>';
-  layoutHand();fitFaces($('hand'));paintReader();
+  let list=hand.map((c,i)=>({c,i})).sort((a,b)=>handOrder(a.c)-handOrder(b.c)||a.i-b.i);
+  let html=hand.length?list.map(({c,i})=>cardHtml(c,true,i,myTurn&&!blockedAll,onlyLast&&i!==hand.length-1)).join(''):'<div class="empty">No cards</div>';
+  if(el._html!==html){el.innerHTML=html;el._html=html;layoutHand();fitFaces(el)}   // redraw only when something changed
+  paintReader();
 }
 function renderGame(){
   if(!G)return;
@@ -1106,7 +1113,7 @@ function renderGame(){
   $('hand').classList.toggle('myturn',!G.over&&!G.needReveal&&!G.pending);
   $('handTitle').innerHTML=(G.over?esc(me.name):'<span class="turnbadge">▶ '+esc(me.name)+' की बारी</span>')+' <span class="star">⭐ '+totalOf(me.name)+'</span>';
   $('roundInfo').textContent='Round '+G.match.round+(G.match.target>0?' · लक्ष्य '+G.match.target:'');
-  if(G.needReveal&&!G.over){$('hand').innerHTML='<div class="empty">Cards hidden — waiting for '+esc(me.name)+'</div>';paintReader()}
+  if(G.needReveal&&!G.over){$('hand').innerHTML='<div class="empty">Cards hidden — waiting for '+esc(me.name)+'</div>';$('hand')._html=null;paintReader()}
   else paintHand(me.hand,true,busy,G.drawn);
   setDrawLabel(G.drawn);
   if(!G.needReveal||G.over)setNotice(G.over?G.winner+' जीते!':G.log[G.log.length-1]);
@@ -1156,12 +1163,12 @@ function layoutHand(){
   let cs=getComputedStyle(el),W=el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
   let cw=cards[0].getBoundingClientRect().width,n=cards.length,gap=10;
   let step=n>1?Math.min(cw+gap,(W-cw)/(n-1)):cw;
-  let minStep=Math.max(34,cw*0.36);
+  let minStep=Math.max(22,cw*0.2);   // cards may overlap a lot so the whole hand stays on screen
   let scroll=step<minStep;if(scroll)step=minStep;
   el.classList.toggle('scroll',scroll);
   cards.forEach((c,i)=>{c.style.marginLeft=i?(step-cw)+'px':'0px'});
 }
-window.addEventListener('resize',()=>{if($('topCard'))$('topCard')._p=null;if(lan&&S&&S.status!=='lobby')renderLanGame(S,true);else if(G)renderGame()});
+window.addEventListener('resize',()=>{if($('hand'))$('hand')._html=null;if($('topCard'))$('topCard')._p=null;if(lan&&S&&S.status!=='lobby')renderLanGame(S,true);else if(G)renderGame()});
 
 /* ---------- READER: big clear card text, speak, compare ---------- */
 let selPage=null,hoverPage=null;
@@ -1221,7 +1228,7 @@ function zoomCard(c){if(!c)return;$('zoomCard').innerHTML=cardHtml(c,false);let 
 let zoomed=null;function closeZoom(){$('zoomBox').classList.add('hidden')}
 function toggleHide(){hideBetween=!hideBetween;if(!hideBetween&&G&&G.needReveal){revealHand()}else if(G)renderGame()}
 function playSelected(){let i=myHand().findIndex(x=>x.page===selPage);if(i>=0)playCard(i)}
-function markSelected(){document.querySelectorAll('#hand .card').forEach(b=>b.classList.toggle('selected',Number(b.dataset.page)===selPage))}
+function markSelected(){document.querySelectorAll('#hand .card').forEach(b=>{let on=Number(b.dataset.page)===selPage;b.classList.toggle('selected',on);if(on&&$('hand').classList.contains('scroll'))b.scrollIntoView({block:'nearest',inline:'nearest'})})}
 document.addEventListener('mouseover',e=>{let b=e.target.closest&&e.target.closest('#hand .card');if(!b)return;let p=Number(b.dataset.page);if(hoverPage!==p){hoverPage=p;paintReader()}});
 document.addEventListener('mouseout',e=>{let b=e.target.closest&&e.target.closest('#hand .card');if(!b)return;if(e.relatedTarget&&b.contains(e.relatedTarget))return;hoverPage=null;paintReader()});
 
