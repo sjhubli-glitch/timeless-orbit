@@ -647,7 +647,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-n</b></footer>
+<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-o</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1192,11 +1192,15 @@ function layoutHand(){
   cards.forEach(c=>c.style.marginLeft='');
   let cs=getComputedStyle(el),W=el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
   let cw=cards[0].getBoundingClientRect().width,n=cards.length,gap=10;
-  let step=n>1?Math.min(cw+gap,(W-cw)/(n-1)):cw;
+  let full=cw+gap,step=n>1?Math.min(full,(W-cw)/(n-1)):cw;
   let minStep=Math.max(22,cw*0.2);   // cards may overlap a lot so the whole hand stays on screen
-  let scroll=step<minStep;if(scroll)step=minStep;
+  let steps=cards.map(()=>Math.max(step,minStep));
+  // the chosen card opens up fully (the card after it moves aside), the others squeeze together
+  let sel=cards.findIndex(c=>Number(c.dataset.page)===selPage);
+  if(sel>=0&&sel<n-1&&step<full){let s2=n>2?Math.max(minStep,(W-cw-full)/(n-2)):0;steps=steps.map(()=>s2);steps[sel+1]=full}
+  let total=cw+steps.slice(1).reduce((a,b)=>a+b,0),scroll=total>W+1;
   el.classList.toggle('scroll',scroll);
-  cards.forEach((c,i)=>{c.style.marginLeft=i?(step-cw)+'px':'0px'});
+  cards.forEach((c,i)=>{c.style.marginLeft=i?(steps[i]-cw)+'px':'0px'});
 }
 window.addEventListener('resize',()=>{if($('hand'))$('hand')._html=null;if($('topCard'))$('topCard')._p=null;if(lan&&S&&S.status!=='lobby')renderLanGame(S,true);else if(G)renderGame()});
 
@@ -1246,6 +1250,10 @@ function closeCompare(){$('compareBox').classList.add('hidden');try{speechSynthe
 function speakCompare(){let t=Number($('compareBox').dataset.topic);unlockAudio();let was=audioPrefs.voice;audioPrefs.voice=true;speak([0,1,2,3,4,5].map(a=>speechOf({page:a*10+t,c:colors[a]})).join(' '));audioPrefs.voice=was}
 function cardTap(i){
   let hand=myHand(),c=hand[i];if(!c)return;
+  let el=document.querySelector('#hand .card[data-page="'+c.page+'"]'),blocked=!!(el&&el.classList.contains('blocked'));
+  // tapping the raised card again puts it back down (when it cannot be played now)
+  if(selPage===c.page&&(!canActNow()||blocked)){selPage=null;hoverPage=null;markSelected();paintReader();return}
+  if(blocked){sound('select');selPage=c.page;hoverPage=null;markSelected();paintReader();notice('Ye card abhi nahi chal sakta — dobara tap karke neeche kijiye.');return}
   if(audioPrefs.twotap&&selPage!==c.page){sound('select');selPage=c.page;hoverPage=null;markSelected();paintReader();return}
   if(!canActNow()){selPage=c.page;markSelected();paintReader();if(lan&&S&&S.current_id!==S.you.id)notice('Abhi '+S.current_name+' ki baari hai — aap card padh sakte hain.');return}
   playCard(i);
@@ -1258,7 +1266,7 @@ function zoomCard(c){if(!c)return;$('zoomCard').innerHTML=cardHtml(c,false);let 
 let zoomed=null;function closeZoom(){$('zoomBox').classList.add('hidden')}
 function toggleHide(){hideBetween=!hideBetween;if(!hideBetween&&G&&G.needReveal){revealHand()}else if(G)renderGame()}
 function playSelected(){let i=myHand().findIndex(x=>x.page===selPage);if(i>=0)playCard(i)}
-function markSelected(){document.querySelectorAll('#hand .card').forEach(b=>{let on=Number(b.dataset.page)===selPage;b.classList.toggle('selected',on);if(on&&$('hand').classList.contains('scroll'))b.scrollIntoView({block:'nearest',inline:'nearest'})})}
+function markSelected(){layoutHand();document.querySelectorAll('#hand .card').forEach(b=>{let on=Number(b.dataset.page)===selPage;b.classList.toggle('selected',on);if(on&&$('hand').classList.contains('scroll'))b.scrollIntoView({block:'nearest',inline:'nearest'})})}
 document.addEventListener('mouseover',e=>{let b=e.target.closest&&e.target.closest('#hand .card');if(!b)return;let p=Number(b.dataset.page);if(hoverPage!==p){hoverPage=p;paintReader()}});
 document.addEventListener('mouseout',e=>{let b=e.target.closest&&e.target.closest('#hand .card');if(!b)return;if(e.relatedTarget&&b.contains(e.relatedTarget))return;hoverPage=null;paintReader()});
 
