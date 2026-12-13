@@ -575,7 +575,8 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   <div id="lanMessage" class="status">Start the host on the Windows computer first. All devices must use the same Wi-Fi/hotspot.</div>
   <div class="muted" id="lanHelp">On the host computer open <b>http://localhost:8765</b>. On phones open <b>http://HOST-IP:8765</b> (shown in the black host window).</div>
   <div class="row" id="homeExtra"><button class="btn light" onclick="openLeaders()">🏆 Leaderboard</button><button class="btn light" onclick="openRules()">📜 खेल के नियम</button></div>
-  <div class="row hidden" id="installRow"><button class="btn light" onclick="installApp()">📲 App install करें (Home screen पर)</button></div>
+  <div class="row" id="installRow"><button class="btn light" onclick="installApp()">📲 App install करें (Home screen पर)</button></div>
+  <div id="installHelp" class="status hidden" style="font-size:16px;text-align:left"></div>
   <div class="row hidden" id="backRow"><button class="btn light" onclick="goHome()">Back</button></div>
 </section>
 
@@ -650,7 +651,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.16-a</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.16-b</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -2001,9 +2002,16 @@ if(/[?&]admin(=|&|$)/.test(location.search))window.addEventListener('load',admin
 
 /* ---- installable app (PWA) ---- */
 let installEvt=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('installRow').classList.remove('hidden')});
-window.addEventListener('appinstalled',()=>{installEvt=null;$('installRow').classList.add('hidden')});
-async function installApp(){if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;$('installRow').classList.add('hidden')}
+function inApp(){try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}}
+if(inApp())$('installRow').classList.add('hidden');            // already opened from the installed app
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
+window.addEventListener('appinstalled',()=>{installEvt=null;$('installRow').classList.add('hidden');$('installHelp').innerHTML='✅ App install हो गया — अब Home screen पर <b>Timeless Orbit</b> icon से खोलिए।';$('installHelp').classList.remove('hidden')});
+async function installApp(){
+  if(installEvt){installEvt.prompt();let ch=null;try{ch=await installEvt.userChoice}catch(e){}installEvt=null;if(ch&&ch.outcome==='accepted')return}
+  let ios=/iphone|ipad|ipod/i.test(navigator.userAgent),h=$('installHelp');
+  h.innerHTML=ios?'<b>iPhone पर:</b><br>1. नीचे <b>Share (⬆️)</b> बटन दबाइए<br>2. <b>"Add to Home Screen"</b> चुनिए<br>3. ऊपर <b>Add</b> दबाइए'
+    :'<b>Android पर:</b><br>1. ऊपर दाईं ओर Chrome का <b>⋮</b> (तीन बिंदु) दबाइए<br>2. <b>"Install app"</b> या <b>"Add to Home screen"</b> चुनिए<br>3. <b>Install</b> दबाइए<br><span class="muted">पहले से install है तो Home screen पर <b>Timeless Orbit</b> icon देखिए।</span>';
+  h.classList.toggle('hidden')}
 if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 /* open the online join screen directly from an invite link */
 (function(){if(/[?&]admin(=|&|$)/.test(location.search))return;showMode('online');setTimeout(showEventLine,900);setInterval(()=>{if(!$('lanSetup').classList.contains('hidden'))showEventLine()},20000);if(localStorage.getItem('toMobile'))setTimeout(rosterLookup,1200)})();
