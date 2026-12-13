@@ -349,9 +349,8 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   #turnInfo{font-weight:800;color:#c8402a}
   #araInfo{justify-content:center;font-weight:800;color:#2f7d3f}
   #setBtn{display:inline-flex;position:absolute;right:12px;top:50%;transform:translateY(-50%);min-height:30px;width:30px;padding:0;font-size:14px}
-  body.show-audio #setBtn{top:22px}
   .topbar{position:relative}
-  .audio{display:none} body.show-audio .audio{display:flex;flex-wrap:wrap}
+  .audio{display:none}
   /* table with players around it */
   .arena{grid-template-columns:74px minmax(0,1fr) 74px;grid-template-rows:auto minmax(0,1fr);gap:4px 4px}
   #seatTop{grid-column:1 / 4;grid-row:1;justify-content:center}
@@ -438,6 +437,23 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   .hand-actions .btn{white-space:nowrap;font-size:12px;padding:3px 9px;min-height:32px}
 }
 
+
+/* settings popup */
+.set-dialog{width:min(420px,100%);padding:16px}
+.set-dialog h2{margin-bottom:10px}
+.set-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.set-item{display:flex;align-items:center;gap:7px;min-height:52px;padding:6px 10px;border-radius:14px;border:2px solid #d8c6a2;
+  background:#fffdf7;color:#3d3325;font:700 15px "Segoe UI","Nirmala UI",sans-serif;text-align:left;cursor:pointer;touch-action:manipulation}
+.set-item .ic{font-size:22px;flex:0 0 auto}
+.set-item .nm{flex:1 1 auto;line-height:1.15}
+.set-item .st{font-size:10px;font-weight:800;border-radius:999px;padding:1px 6px;background:#e9e0cd;color:#6f5d45}
+.set-item.on{background:#214d3b;border-color:#214d3b;color:#fff}
+.set-item.on .st{background:#e7b84a;color:#3d2a10}
+.set-item.hidden{display:none}
+.set-vol{display:flex;align-items:center;gap:10px;margin:12px 2px 4px;font-weight:700;color:#5b4730}
+.set-vol input{flex:1;min-height:0;padding:0;accent-color:#23684b}
+.set-help{font-size:12px;color:#86735a;margin-top:4px}
+
 </style>
 <!-- Online mode (internet): Firebase. Loaded with defer, so the offline modes work without internet. -->
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -497,7 +513,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
 <section id="game" class="hidden">
   <div class="topbar">
     <div class="info"><span id="roomInfo" class="tag">LOCAL GAME</span><span id="youInfo"></span><span id="roundInfo" class="tag"></span><span id="turnInfo"></span><span id="directionInfo"></span><span id="turnClock">45s</span><span id="araInfo"></span></div>
-    <button class="btn light" id="setBtn" onclick="document.body.classList.toggle('show-audio')" title="Sound settings">⚙</button>
+    <button class="btn light" id="setBtn" onclick="openSettings()" title="सेटिंग्स">⚙</button>
     <div class="audio">
       <button class="btn light" onclick="openRules()">📜<span class="t"> नियम</span></button>
       <button class="btn light toggle" id="hideBtn" onclick="toggleHide()" title="हर बारी के बाद पत्ते छुपाने वाली स्क्रीन">🙈<span class="t"> पत्ते छुपाएँ</span></button>
@@ -564,7 +580,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-e</b></footer>
+<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-f</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -592,6 +608,26 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
     <div id="handoverReader"></div>
     <div class="row" id="handoverUnoRow"><button class="btn light" onclick="callUno()" id="handoverUno">जय जिनेन्द्र</button><button class="btn warn" onclick="catchUno()" id="handoverCatch">🚨 नहीं बोला!</button></div>
     <div class="row"><button class="btn" onclick="revealHand()">Show my cards</button><button class="btn light" onclick="toggleHide()">🙈 छुपाना बंद करें</button></div>
+  </div>
+</div>
+
+<!-- settings popup (phone) -->
+<div id="setBox" class="overlay hidden" role="dialog" aria-modal="true" aria-label="सेटिंग्स" onclick="if(event.target===this)closeSettings()">
+  <div class="dialog set-dialog">
+    <h2>⚙ सेटिंग्स</h2>
+    <div class="set-grid">
+      <button class="set-item" onclick="closeSettings();openRules()"><span class="ic">📜</span><span class="nm">नियम</span></button>
+      <button class="set-item" id="s_hide" onclick="toggleHide();updateAudioButtons()"><span class="ic">🙈</span><span class="nm">पत्ते छुपाएँ</span><span class="st"></span></button>
+      <button class="set-item" id="s_master" onclick="toggleAudio('master')"><span class="ic">🔊</span><span class="nm">आवाज़</span><span class="st"></span></button>
+      <button class="set-item" id="s_voice" onclick="toggleAudio('voice')"><span class="ic">🗣</span><span class="nm">बोलना</span><span class="st"></span></button>
+      <button class="set-item" id="s_effects" onclick="toggleAudio('effects')"><span class="ic">🎴</span><span class="nm">इफ़ेक्ट</span><span class="st"></span></button>
+      <button class="set-item" id="s_music" onclick="toggleAudio('music')"><span class="ic">🎵</span><span class="nm">संगीत</span><span class="st"></span></button>
+      <button class="set-item" id="s_autoread" onclick="toggleAudio('autoread')"><span class="ic">📖</span><span class="nm">कार्ड पढ़ना</span><span class="st"></span></button>
+      <button class="set-item" id="s_twotap" onclick="toggleAudio('twotap')"><span class="ic">👆</span><span class="nm">2-टैप चाल</span><span class="st"></span></button>
+    </div>
+    <label class="set-vol">🔉 Volume <input id="s_volume" type="range" min="0" max="100" value="65" oninput="setVolume(this.value);$('volumeControl').value=this.value"></label>
+    <div class="set-help">हरा = चालू (ON) · सफ़ेद = बंद (OFF)</div>
+    <div class="row"><button class="btn" onclick="closeSettings()">बंद करें</button></div>
   </div>
 </div>
 
@@ -796,7 +832,15 @@ function updateAudioButtons(){
   set('musicBtn',audioPrefs.music,'🎵','🎵','Music','Music off');
   [['autoReadBtn','autoread'],['twoTapBtn','twotap']].forEach(([id,k])=>{let el=$(id);if(el)el.classList.toggle('on',!!audioPrefs[k])});
   let vol=$('volumeControl');if(vol)vol.value=Math.round(audioPrefs.volume*100);
+  // settings popup state
+  let st=(id,on)=>{let el=$(id);if(el){el.classList.toggle('on',!!on);let t=el.querySelector('.st');if(t)t.textContent=on?'ON':'OFF'}};
+  st('s_master',audioPrefs.master);st('s_voice',audioPrefs.voice);st('s_effects',audioPrefs.effects);st('s_music',audioPrefs.music);
+  st('s_autoread',audioPrefs.autoread);st('s_twotap',audioPrefs.twotap);st('s_hide',hideBetween);
+  let sh=$('s_hide');if(sh)sh.classList.toggle('hidden',!!lan);
+  let sv=$('s_volume');if(sv)sv.value=Math.round(audioPrefs.volume*100);
 }
+function openSettings(){updateAudioButtons();$('setBox').classList.remove('hidden')}
+function closeSettings(){$('setBox').classList.add('hidden')}
 function toggleAudio(which){audioPrefs[which]=!audioPrefs[which];if(which==='twotap'){selPage=null;setTimeout(paintReader)}if(which==='master'&&audioPrefs.master)unlockAudio();if(!audioPrefs.master||!audioPrefs.voice){try{speechSynthesis.cancel()}catch(e){}}saveAudioPrefs();setTimeout(()=>{if(audioCtx)musicUpdate()})}
 function setVolume(v){audioPrefs.volume=Number(v)/100;if(SFX.out)SFX.out.gain.value=audioPrefs.volume;saveAudioPrefs()}
 function unlockAudio(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended'&&!(window.OfflineAudioContext&&audioCtx instanceof OfflineAudioContext)){let pr=audioCtx.resume();if(pr&&pr.catch)pr.catch(()=>{})}}catch(e){}}
