@@ -84,6 +84,10 @@ body.in-game .brand{padding:6px 12px 2px}body.in-game .brand h1{font-size:clamp(
 .table:before{content:"✦  TIMELESS ORBIT  ✦";position:absolute;inset:12px;border:1px solid #ffffff2e;border-radius:50%;
   display:flex;align-items:center;justify-content:center;color:#f7e9c514;letter-spacing:.22em;font:900 clamp(18px,3vw,36px) Georgia,serif;pointer-events:none}
 .table>*{position:relative;z-index:1}
+/* the message strip floats over the bottom of the table, so the cards sit in the middle with equal space above and below */
+.table>.table-info{position:absolute;left:4%;right:4%;bottom:clamp(3px,1vw,10px);z-index:6;pointer-events:none}
+.table>.table-info>*{pointer-events:auto}
+.table .pile-sub,.table .pile-label{display:none}
 .piles{display:flex;align-items:center;justify-content:center;gap:clamp(22px,5vw,70px)}
 .pile{display:flex;flex-direction:column;align-items:center;gap:5px}
 .pile-label{font-size:11px;font-weight:700;letter-spacing:.12em;color:#e8f2e3}
@@ -172,7 +176,7 @@ body.in-game .brand{padding:6px 12px 2px}body.in-game .brand h1{font-size:clamp(
 }
 .table-info{display:flex;flex-direction:column;align-items:center;gap:8px}
 .tap-hint{font-size:11px;color:#d7e9d6}
-.pile #drawPile{--h:var(--pile-h)}
+.pile #drawPile{--h:calc(var(--pile-h) * .74)}
 .pile #topCard .card{--h:var(--pile-h)}
 @media (max-width:1500px){.audio .btn .t{display:none}.audio .btn{min-width:38px;padding:4px 9px}}
 /* knowledge card face drawn as sharp text (instead of the small blurry image) */
@@ -640,7 +644,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.15-c</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.15-d</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
