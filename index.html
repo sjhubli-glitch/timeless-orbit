@@ -373,6 +373,17 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   .piles{gap:12px}
 }
 
+
+/* whose turn: glow around the cards of the player who must play now */
+#hand.myturn{border:3px solid #e7b84a;box-shadow:0 0 0 4px #f6dfa0,0 0 26px #e7b84a99,inset 0 2px 10px #47351a14;animation:turnglow 1.6s ease-in-out infinite}
+@keyframes turnglow{50%{box-shadow:0 0 0 6px #f6dfa0,0 0 36px #e7b84acc,inset 0 2px 10px #47351a14}}
+.turnbadge{display:inline-block;background:#c8402a;color:#fff;border-radius:999px;padding:2px 12px;font:800 14px "Segoe UI","Nirmala UI",sans-serif;vertical-align:middle;margin-right:6px;animation:turnglow2 1.2s ease-in-out infinite}
+@keyframes turnglow2{50%{transform:scale(1.06)}}
+.waitbadge{display:inline-block;background:#e9e0cd;color:#5b4730;border-radius:999px;padding:2px 10px;font:700 13px "Segoe UI","Nirmala UI",sans-serif;vertical-align:middle;margin-right:6px}
+.seat .next-tag{display:none;font-size:10px;font-weight:800;color:#5b4730;background:#f6dfa0;border-radius:999px;padding:0 7px}
+.seat.next .next-tag{display:inline-block}
+.seat.active .next-tag{display:none}
+
 </style>
 <!-- Online mode (internet): Firebase. Loaded with defer, so the offline modes work without internet. -->
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -499,7 +510,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-a</b></footer>
+<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-b</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -702,7 +713,7 @@ function cardColor(card){
   if(p>=61&&p<=78)return colors[(p-61)%6];
   return String(card&&card.c||'').toLowerCase();
 }
-function cardName(c){let t=topicOf(c);let col=cardColor(c);return t?TOPICS[t-1]+' ('+col+')':(ACTION_NAME[c.v]||c.v)+(col!=='wild'?' ('+col+')':'')}
+function cardName(c){let t=topicOf(c);let col=cardColor(c);let ara=typeof ARA_NAME!=='undefined'?ARA_NAME[colors.indexOf(col)]:col;return t?TOPICS[t-1]+' ('+ara+')':({SKIP:'Skip',REV:'Reverse','+2':'+2',WILD:'आरा CHANGE','+4':'+4'}[c.v]||c.v)+(col!=='wild'?' ('+ara+')':'')}
 function isLegal(card,top,active){
   if(!card||!top)return false;
   let cc=cardColor(card),t=topicOf(card);
@@ -863,7 +874,7 @@ function initGame(names,first=0,match=null){
   // opening card is always a knowledge card, so no action fires before the first turn
   let k=deck.findIndex(c=>topicOf(c)>0);let top=deck.splice(k,1)[0];
   $('topCard')._p=null;
-  G={match:match||{target:500,kp:10,totals:Object.fromEntries(names.map(n=>[n,0])),round:1,over:false},players,deck,discard:[top],turn:first%players.length,first,dir:1,color:cardColor(top),over:false,log:['Journey begins! Opening card: '+cardName(top)],unoPending:null,pending:null,needReveal:false};
+  G={match:match||{target:500,kp:10,totals:Object.fromEntries(names.map(n=>[n,0])),round:1,over:false},players,deck,discard:[top],turn:first%players.length,first,dir:1,color:cardColor(top),over:false,log:['खेल शुरू! पहला कार्ड: '+cardName(top)],unoPending:null,pending:null,needReveal:false};
   show('game');sound('start');announce('start');
   if(hideBetween&&players.length>1)G.needReveal=true; else resetTurnClock();
   renderGame();
@@ -889,7 +900,7 @@ function finishLocal(winner){
   rows.find(x=>x.won).earned=earned;
   let m=G.match;m.totals[winner.name]=(m.totals[winner.name]||0)+earned;m.over=m.target<=0||m.totals[winner.name]>=m.target;
   rows.forEach(r=>r.total=m.totals[r.name]||0);
-  G.scoreRows=rows;G.log.push(winner.name+' wins! +'+earned+' points');sound('win');announce('win',winner.name);saveLocalStats(rows);renderGame();
+  G.scoreRows=rows;G.log.push(winner.name+' जीते! +'+earned+' अंक');sound('win');announce('win',winner.name);saveLocalStats(rows);renderGame();
 }
 function saveLocalStats(rows){
   rows.forEach(r=>{let s=localStats[r.name]||(localStats[r.name]={games:0,wins:0,totalPoints:0,highest:0});s.games++;if(r.won)s.wins++;s.totalPoints+=r.won?r.earned:0;s.highest=Math.max(s.highest,r.won?r.earned:0)});
@@ -899,9 +910,9 @@ function loadLocalStats(){try{const v=JSON.parse(localStorage.getItem('timelessO
 
 function seatClass(rel,n){if(n===2)return 'top';if(n===3)return rel===1?'left':'right';return ['self','left','top','right'][rel]}
 function totalOf(name){let m=lan?S&&S.match:G&&G.match;return m&&m.totals?m.totals[name]||0:0}
-function seatHtml(name,count,active,extra,off){
+function seatHtml(name,count,active,extra,off,next){
   let backs=Array.from({length:Math.min(count,8)},()=>'<i></i>').join('');
-  return `<div class="seat ${active?'active':''} ${off?'off':''}"><div class="seat-name"><b>${esc(name)}</b><span class="cnt">${count}</span></div><div class="fan">${backs}</div><div class="pts">⭐ ${totalOf(name)}${extra||''}</div><span class="turn-tag">▶ बारी</span></div>`;
+  return `<div class="seat ${active?'active':''} ${off?'off':''} ${next?'next':''}"><div class="seat-name"><b>${esc(name)}</b><span class="cnt">${count}</span></div><div class="fan">${backs}</div><div class="pts">⭐ ${totalOf(name)}${extra||''}</div><span class="turn-tag">▶ बारी</span><span class="next-tag">अगला</span></div>`;
 }
 function placeSeats(list){ // list: [{rel,html}]
   let n=list.length+1,top=[],left='',right='';
@@ -932,10 +943,11 @@ function renderGame(){
   $('turnInfo').textContent=window.matchMedia('(max-width:760px)').matches?'बारी: '+me.name:'TURN: '+me.name;
   $('youInfo').textContent=me.name;
   $('directionInfo').textContent=G.dir===1?'↻ Clockwise':'↺ Anti-clockwise';
-  placeSeats(G.players.map((p,i)=>({p,i,rel:(i-G.turn+n)%n})).filter(x=>x.rel!==0).map(x=>({rel:x.rel,html:seatHtml(x.p.name,x.p.hand.length,false)})));
+  placeSeats(G.players.map((p,i)=>({p,i,rel:(i-G.turn+n)%n})).filter(x=>x.rel!==0).map(x=>({rel:x.rel,html:seatHtml(x.p.name,x.p.hand.length,false,'',false,x.i===(G.turn+G.dir+n)%n)})));
   let busy=G.over||!!G.pending||G.needReveal;
   paintTable(G.discard[G.discard.length-1],G.color,G.deck.length,!busy);
-  $('handTitle').innerHTML=esc(me.name)+"'s cards <small>· "+me.hand.length+' in hand · <span class="star">⭐ '+totalOf(me.name)+' अंक</span></small>';
+  $('hand').classList.toggle('myturn',!G.over&&!G.needReveal&&!G.pending);
+  $('handTitle').innerHTML=(G.over?'':'<span class="turnbadge">▶ '+esc(me.name)+' की बारी</span>')+esc(me.name)+"'s cards <small>· "+me.hand.length+' in hand · <span class="star">⭐ '+totalOf(me.name)+' अंक</span></small>';
   $('roundInfo').textContent='Round '+G.match.round+(G.match.target>0?' · लक्ष्य '+G.match.target:'');
   if(G.needReveal&&!G.over){$('hand').innerHTML='<div class="empty">Cards hidden — waiting for '+esc(me.name)+'</div>';paintReader()}
   else paintHand(me.hand,true,busy,G.drawn);
@@ -1068,7 +1080,7 @@ function playCardLocal(i){
   if(G.drawn&&i!==p.hand.length-1){sound('error');notice('Card uthane ke baad sirf wahi naya card chal sakte hain — ya Pass dabaiye.');return}
   if(!legal(c)){sound('error');notice('Ye card match nahi karta — same colour, same topic ya same action chahiye.');return}
   if(G.unoPending&&G.unoPending!==p.id)G.unoPending=null;
-  p.hand.splice(i,1);G.discard.push(c);if(cardColor(c)!=='wild')G.color=cardColor(c);G.log.push(p.name+' played '+cardName(c));sound('card');autoRead(c);
+  p.hand.splice(i,1);G.discard.push(c);if(cardColor(c)!=='wild')G.color=cardColor(c);G.log.push(p.name+' ने चला: '+cardName(c));sound('card');autoRead(c);
   if(c.v==='REV'){sound('reverse');announce('reverse')}else if(c.v==='SKIP'){sound('skip');announce('skip')}else if(c.v==='+2'){sound('plus2');announce('plus2')}else if(c.v==='+4'){sound('plus4');announce('plus4')}
   if(p.hand.length===0){finishLocal(p);return}
   if(p.hand.length===1){G.unoPending=p.id;G.log.push(p.name+' के पास एक कार्ड बचा — जय जिनेन्द्र बोलिए!')}
@@ -1078,7 +1090,7 @@ function playCardLocal(i){
 function applyEffect(c){
   let n=G.players.length;
   if(c.v==='REV'){G.dir*=-1;nextTurn()} // official: the player before you plays next
-  else if(c.v==='SKIP'){let s=G.players[(G.turn+G.dir+n)%n];G.log.push(s.name+' is skipped');nextTurn(1)}
+  else if(c.v==='SKIP'){let s=G.players[(G.turn+G.dir+n)%n];G.log.push(s.name+' की बारी छूटी (Skip)');nextTurn(1)}
   else if(c.v==='+2'){penalty(2)}
   else nextTurn();
   renderGame();
@@ -1086,13 +1098,13 @@ function applyEffect(c){
 function penalty(k){ // next player draws k and loses the turn
   let n=G.players.length,t=G.players[(G.turn+G.dir+n)%n];
   for(let j=0;j<k;j++){let d=drawOne();if(d)t.hand.push(d)}
-  G.log.push(t.name+' draws '+k+' cards and misses the turn');nextTurn(1);
+  G.log.push(t.name+' ने '+k+' कार्ड उठाए, बारी छूटी');nextTurn(1);
 }
 function chooseColor(c){if(lan)return chooseLanColor(c);chooseLocalColor(c)}
 function chooseLocalColor(c){
   if(!G||!G.pending)return;
   let val=G.pending.value;G.pending=null;G.color=c;$('colorPick').classList.add('hidden');sound('wild');
-  G.log.push(current().name+' chose '+c.toUpperCase());
+  G.log.push(current().name+' ने आरा बदला: '+ARA_NAME[colors.indexOf(c)]);
   if(val==='+4')penalty(4);else nextTurn();
   renderGame();
 }
@@ -1101,12 +1113,12 @@ function drawLocal(){
   if(!G||G.over||G.pending)return;
   if(G.needReveal){$('handover').classList.remove('hidden');return}
   let p=current();
-  if(G.drawn){G.log.push(p.name+' passes');nextTurn();renderGame();return}
+  if(G.drawn){G.log.push(p.name+' ने Pass किया');nextTurn();renderGame();return}
   if(G.unoPending&&G.unoPending!==p.id)G.unoPending=null;
   let d=drawOne();if(d)p.hand.push(d);
   sound('draw');announce('draw');
-  if(d&&legal(d)){G.drawn=true;G.log.push(p.name+' draws a card — it can be played now, or Pass');}
-  else{G.log.push(p.name+(d?' draws a card':' — deck empty, turn passes'));nextTurn()}
+  if(d&&legal(d)){G.drawn=true;G.log.push(p.name+' ने कार्ड उठाया — मैच करता है: चलिए या Pass');}
+  else{G.log.push(p.name+(d?' ने कार्ड उठाया':' — कार्ड खत्म, बारी आगे'));nextTurn()}
   renderGame();
 }
 function callUno(){
@@ -1114,7 +1126,7 @@ function callUno(){
   if(!G||G.over)return;
   let p=G.players.find(x=>x.id===G.unoPending);
   if(p&&p.hand.length===1){G.log.push(p.name+' ने जय जिनेन्द्र बोला!');sound('uno');announce('uno');G.unoPending=null}
-  else {G.log.push('UNO can be called only right after a player is left with one card.');sound('error')}
+  else {G.log.push('जय जिनेन्द्र तभी बोलें जब एक कार्ड बचा हो।');sound('error')}
   renderGame();
 }
 function catchUno(){
@@ -1200,11 +1212,12 @@ function renderLanGame(s,force){
   $('turnInfo').textContent=myTurn?(window.matchMedia('(max-width:760px)').matches?'आपकी बारी':'YOUR TURN'):(window.matchMedia('(max-width:760px)').matches?'बारी: ':'TURN: ')+s.current_name;
   $('youInfo').textContent=s.you.name;
   $('directionInfo').textContent=s.direction===1?'↻ Clockwise':'↺ Anti-clockwise';
-  placeSeats(s.players.map((p,i)=>({p,rel:(i-myIdx+n)%n})).filter(x=>x.rel!==0).map(x=>({rel:x.rel,html:seatHtml(x.p.name,x.p.count,x.p.id===s.current_id,x.p.connected===false?' · RECONNECTING':'',x.p.connected===false)})));
+  placeSeats(s.players.map((p,i)=>({p,rel:(i-myIdx+n)%n})).filter(x=>x.rel!==0).map(x=>({rel:x.rel,html:seatHtml(x.p.name,x.p.count,x.p.id===s.current_id,x.p.connected===false?' · RECONNECTING':'',x.p.connected===false,s.status==='playing'&&s.players[((s.turn??s.players.findIndex(q=>q.id===s.current_id))+(s.direction||1)+n*4)%n]&&s.players[((s.turn??s.players.findIndex(q=>q.id===s.current_id))+(s.direction||1)+n*4)%n].id===x.p.id)})));
   paintTable(s.top,s.color,s.deck_count,myTurn&&!s.needs_color);
   let meP=s.players[myIdx]||{count:0};
   $('roundInfo').textContent=s.match?'Round '+s.match.round+(s.match.target>0?' · लक्ष्य '+s.match.target:''):'';
-  $('handTitle').innerHTML='Your cards · '+esc(s.you.name)+' <small>· '+(s.you.hand||[]).length+' in hand · <span class="star">⭐ '+totalOf(s.you.name)+' अंक</span>'+(myTurn?' · <b style="color:#7a101b">YOUR TURN</b>':'')+'</small>';
+  $('hand').classList.toggle('myturn',myTurn&&!s.needs_color);
+  $('handTitle').innerHTML=(myTurn?'<span class="turnbadge">▶ आपकी बारी</span>':(s.status==='playing'?'<span class="waitbadge">⏳ '+esc(s.current_name)+' की बारी</span>':''))+'Your cards · '+esc(s.you.name)+' <small>· '+(s.you.hand||[]).length+' in hand · <span class="star">⭐ '+totalOf(s.you.name)+' अंक</span>'+(myTurn?' · <b style="color:#7a101b">YOUR TURN</b>':'')+'</small>';
   let key=JSON.stringify((s.you.hand||[]).map(c=>c.page))+'|'+myTurn+'|'+s.color+'|'+(s.top&&s.top.page)+'|'+s.needs_color;
   key+='|'+!!s.drawn;
   if(force||key!==lastHandKey){paintHand(s.you.hand||[],myTurn,!!s.needs_color,!!s.drawn);lastHandKey=key}else paintReader();
@@ -1285,7 +1298,7 @@ function oStart(g,first){
   let k=deck.findIndex(c=>topicOf(c)>0),top=deck.splice(k,1)[0]; // open with a knowledge card
   delete g.pending;delete g.uno_pending;delete g.drawn;delete g.winner;delete g.score_rows;
   Object.assign(g,{status:'playing',deck,discard:[top],turn:first%players.length,direction:1,color:cardColor(top),
-    message:'Game started!',log:['Journey begins! Opening card: '+cardName(top)]});
+    message:'खेल शुरू!',log:['खेल शुरू! पहला कार्ड: '+cardName(top)]});
 }
 function oRecord(g){
   let m=g.match,winner=g.players.find(p=>p.name===g.winner),rows=[],earned=0;
@@ -1296,12 +1309,12 @@ function oRecord(g){
     if(r.won){st.wins++;st.totalPoints+=earned;st.highest=Math.max(st.highest,earned)}});
   g.score_rows=rows;
 }
-function oEnd2(g){g.status='finished';g.winner=g.players[0]?g.players[0].name:null;g.message='Game ended: fewer than two players remain.';g.score_rows=[];if(g.match)g.match.over=true}
+function oEnd2(g){g.status='finished';g.winner=g.players[0]?g.players[0].name:null;g.message='खेल खत्म: दो से कम खिलाड़ी बचे।';g.score_rows=[];if(g.match)g.match.over=true}
 function oEffect(g,c){
   let n=g.players.length;
   if(c.v==='REV'){g.direction*=-1;oAdvance(g,1)}   // official rule: the player before you plays next
-  else if(c.v==='SKIP'){g.log.push(g.players[(g.turn+g.direction+n)%n].name+' is skipped');oAdvance(g,2)}
-  else if(c.v==='+2'){oAdvance(g);let t=g.players[g.turn];for(let i=0;i<2;i++){let d=oDraw(g);if(d)t.hand.push(d)}g.log.push(t.name+' draws 2 and misses turn');oAdvance(g)}
+  else if(c.v==='SKIP'){g.log.push(g.players[(g.turn+g.direction+n)%n].name+' की बारी छूटी (Skip)');oAdvance(g,2)}
+  else if(c.v==='+2'){oAdvance(g);let t=g.players[g.turn];for(let i=0;i<2;i++){let d=oDraw(g);if(d)t.hand.push(d)}g.log.push(t.name+' ने 2 कार्ड उठाए, बारी छूटी');oAdvance(g)}
   else oAdvance(g);
 }
 function oPlay(g,p,idx){
@@ -1311,8 +1324,8 @@ function oPlay(g,p,idx){
   let c=p.hand[idx],top=g.discard[g.discard.length-1];
   if(!isLegal(c,top,g.color))throw Error('Ye card match nahi karta — same आरा, same बात ya same action chahiye.');
   p.hand.splice(idx,1);g.discard.push(c);if(cardColor(c)!=='wild')g.color=cardColor(c);
-  g.message=p.name+' played '+cardName(c);g.log.push(g.message);
-  if(!p.hand.length){g.status='finished';g.winner=p.name;g.message=p.name+' wins the round!';oRecord(g);return false}
+  g.message=p.name+' ने चला: '+cardName(c);g.log.push(g.message);
+  if(!p.hand.length){g.status='finished';g.winner=p.name;g.message=p.name+' ने Round जीता!';oRecord(g);return false}
   if(p.hand.length===1){g.uno_pending=p.id;g.message+=' · एक कार्ड बचा — जय जिनेन्द्र बोलिए!'}
   if(cardColor(c)==='wild'){g.pending={player:p.id,value:c.v};return true}
   oEffect(g,c);return false;
@@ -1490,7 +1503,7 @@ async function onlineApi(path,data){
       let t=g.players.find(x=>x.id===g.uno_pending);
       if(!t||t.id===me||t.hand.length!==1)throw Error('Abhi pakadne ke liye koi nahi hai.');
       let d=oDraw(g);if(d)t.hand.push(d);delete g.uno_pending;
-      g.message=p.name+' ne pakda: '+t.name+' ne जय जिनेन्द्र नहीं बोला — पेनल्टी 1 कार्ड';g.log.push(g.message);return;
+      g.message=p.name+' ने पकड़ा: '+t.name+' ने जय जिनेन्द्र नहीं बोला — पेनल्टी 1 कार्ड';g.log.push(g.message);return;
     }
     if(a==='uno'){
       if(g.uno_pending!==me||p.hand.length!==1)throw Error('जय जिनेन्द्र तभी बोलें जब आपके पास एक कार्ड बचा हो।');
@@ -1501,18 +1514,18 @@ async function onlineApi(path,data){
       let pend=g.pending;if(!pend||pend.player!==me)throw Error('Abhi aara chunne ki zarurat nahi.');
       if(!colors.includes(data.color))throw Error('Galat rang.');
       g.color=data.color;delete g.pending;
-      if(pend.value==='+4'){oAdvance(g);let t=g.players[g.turn];for(let i=0;i<4;i++){let d=oDraw(g);if(d)t.hand.push(d)}g.log.push(t.name+' draws 4 and misses turn');oAdvance(g)}
+      if(pend.value==='+4'){oAdvance(g);let t=g.players[g.turn];for(let i=0;i<4;i++){let d=oDraw(g);if(d)t.hand.push(d)}g.log.push(t.name+' ने 4 कार्ड उठाए, बारी छूटी');oAdvance(g)}
       else oAdvance(g);
-      g.message=p.name+' chose '+data.color.toUpperCase();g.log.push(g.message);return;
+      g.message=p.name+' ने आरा बदला: '+ARA_NAME[colors.indexOf(data.color)];g.log.push(g.message);return;
     }
     if(a==='draw'){
       if(g.pending)throw Error('Pehle aara (rang) chuniye.');
-      if(g.drawn===me){g.log.push(p.name+' passes');g.message=p.name+' passes';oAdvance(g);return}
+      if(g.drawn===me){g.log.push(p.name+' ने Pass किया');g.message=p.name+' ने Pass किया';oAdvance(g);return}
       if(g.uno_pending&&g.uno_pending!==me)delete g.uno_pending;
       let d=oDraw(g);if(d)p.hand.push(d);
-      g.log.push(p.name+' draws a card');
-      if(d&&isLegal(d,g.discard[g.discard.length-1],g.color)){g.drawn=me;g.message=p.name+' drew a playable card — play it or Pass'}
-      else{g.message=p.name+' drew a card';oAdvance(g)}
+      g.log.push(p.name+' ने कार्ड उठाया');
+      if(d&&isLegal(d,g.discard[g.discard.length-1],g.color)){g.drawn=me;g.message=p.name+' ने कार्ड उठाया — मैच करता है: चलिए या Pass'}
+      else{g.message=p.name+' ने कार्ड उठाया';oAdvance(g)}
       return;
     }
     throw Error('Unknown action.');
