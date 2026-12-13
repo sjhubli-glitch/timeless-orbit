@@ -532,7 +532,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
 <header class="brand"><h1>TIMELESS ORBIT</h1><p>JAIN-INSPIRED CARD JOURNEY</p></header>
 <main class="wrap">
 
-<section id="home" class="panel">
+<section id="home" class="panel hidden">
   <h2>Choose your testing mode</h2>
   <div class="row">
     <button class="btn" onclick="showMode('pass')">One Computer · Pass &amp; Play</button>
@@ -558,13 +558,14 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
 
 <section id="lanSetup" class="panel hidden">
   <h2 id="lanTitle">Join a local Wi-Fi room</h2>
-  <div class="row"><input id="playerName" placeholder="Your player name" maxlength="22"><input id="playerMobile" type="tel" inputmode="numeric" placeholder="10-digit mobile number" maxlength="10"></div>
-  <div class="row"><input id="roomCode" placeholder="Room code (for joining)" maxlength="6" style="text-transform:uppercase"></div>
+  <div class="row"><input id="playerMobile" type="tel" inputmode="numeric" placeholder="📱 10 अंक का मोबाइल नंबर" maxlength="10" oninput="rosterLookup()"><input id="playerName" placeholder="आपका नाम" maxlength="22"></div>
+  <div class="row" id="codeRow"><input id="roomCode" placeholder="Room code (for joining)" maxlength="6" style="text-transform:uppercase"></div>
   <div class="row hidden" id="quickRow"><button class="btn" style="min-height:58px;font-size:18px" onclick="quickJoin()">▶ खेलें — अपने आप किसी room में जुड़ें</button></div>
-  <div class="row"><button class="btn" id="createBtn" onclick="createRoom()">Create room</button><button class="btn light" id="joinBtn" onclick="joinRoom()">Join room</button></div>
+  <div class="row" id="privRow"><button class="btn" id="createBtn" onclick="createRoom()">Create room</button><button class="btn light" id="joinBtn" onclick="joinRoom()">Join room</button></div>
   <div id="lanMessage" class="status">Start the host on the Windows computer first. All devices must use the same Wi-Fi/hotspot.</div>
   <div class="muted" id="lanHelp">On the host computer open <b>http://localhost:8765</b>. On phones open <b>http://HOST-IP:8765</b> (shown in the black host window).</div>
-  <div class="row"><button class="btn light" onclick="goHome()">Back</button></div>
+  <div class="row" id="homeExtra"><button class="btn light" onclick="openLeaders()">🏆 Leaderboard</button><button class="btn light" onclick="openRules()">📜 खेल के नियम</button></div>
+  <div class="row hidden" id="backRow"><button class="btn light" onclick="goHome()">Back</button></div>
 </section>
 
 <section id="lobby" class="panel hidden">
@@ -647,7 +648,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-p</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.14-a</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -717,6 +718,10 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </div>
 
+<div id="leadBox" class="overlay hidden" style="z-index:1100" role="dialog" aria-modal="true" aria-label="Leaderboard" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="dialog"><h2>🏆 Leaderboard — Top 10</h2><div id="leadList"></div>
+  <div class="row" style="margin-top:10px"><button class="btn" onclick="$('leadBox').classList.add('hidden')">बंद करें</button></div></div>
+</div>
 <div id="rulesBox" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Rules" onclick="if(event.target===this)closeRules()">
   <div class="dialog"><h2>कैसे खेलें — Jaina Timeless Orbit</h2>
 <div class="rules">
@@ -775,9 +780,18 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
       <button class="btn light" onclick="adminCsv()">⬇ Excel (CSV) डाउनलोड</button>
       <a class="btn light" href="./">🏠 Game</a>
     </div>
+    <h3>⭐ Leaderboard — Top 10 (नाम · मोबाइल · Score)</h3><div id="admBoard" class="tbl"></div>
     <h3>🏆 Match विजेता</h3><div id="admWinners" class="cards"></div>
-    <h3>⭐ सबसे ज़्यादा जीत (Leaderboard)</h3><div id="admBoard" class="tbl"></div>
     <h3>📋 हर Round का हिसाब</h3><div id="admRounds" class="tbl"></div>
+    <div id="admRoster">
+      <h3>👥 Students की List</h3>
+      <label style="font-size:17px"><input type="checkbox" id="rosOn" onchange="rosterToggle(this.checked)"> <b>सिर्फ़ list वाले students खेल सकें (हर student सिर्फ़ एक बार)</b></label>
+      <p class="muted">हर line में: <b>नाम, मोबाइल</b> — Excel से दोनों column copy करके यहाँ paste भी कर सकते हैं। पहले से list में हैं तो सिर्फ़ नाम बदलेगा, "खेल चुके" वाला निशान नहीं मिटेगा।</p>
+      <textarea id="rosText" rows="6" style="width:100%;font-size:16px;padding:10px;border:1px solid #d9c7a0;border-radius:10px" placeholder="Sandeep Jain, 9876543210&#10;Suvarna, 9123456789"></textarea>
+      <div class="tools"><button class="btn" onclick="rosterSave()">💾 List में जोड़ें</button><input type="text" id="rosFind" placeholder="नाम / मोबाइल खोजें" oninput="rosterRender()"><span id="rosCount" class="muted"></span></div>
+      <div id="rosMsg" class="muted"></div>
+      <div id="rosTable" class="tbl"></div>
+    </div>
   </div>
 </section>
 
@@ -1031,16 +1045,19 @@ function show(id){['home','passSetup','lanSetup','lobby','game'].forEach(x=>$(x)
 function fitHeader(){document.documentElement.style.setProperty('--hdr',document.querySelector('.brand').offsetHeight+'px')}
 function showMode(m){mode=m;show(m==='pass'?'passSetup':'lanSetup');if(m==='pass')renderNames();
   if(m==='lan'||m==='online'){net=m==='online'?'online':'lan';let on=net==='online';
-    $('lanTitle').textContent=on?'🌐 Online (Internet)':'Join a local Wi-Fi room';
+    $('lanTitle').textContent=on?'🌐 Jaina Timeless Orbit':'Join a local Wi-Fi room';
+    ['codeRow','privRow'].forEach(x=>$(x).classList.toggle('hidden',on));$('backRow').classList.toggle('hidden',on);$('homeExtra').classList.toggle('hidden',!on);
     $('quickRow').classList.toggle('hidden',!on);
     $('createBtn').textContent=on?'🔒 Private room banaiye':'Create room';$('joinBtn').textContent=on?'Code se judiye':'Join room';
     $('createBtn').classList.toggle('light',on);
     $('roomCode').placeholder=on?'Private room code (sirf code se judne ke liye)':'Room code (for joining)';
-    $('lanMessage').textContent=on?'Naam aur mobile number daal kar "▶ खेलें" dabaiye — aap apne aap kisi khaali room mein jud jayenge (har room mein 4 khiladi). Doston ke saath alag khelna ho toh "Private room" banaiye.':'Start the host on the Windows computer first. All devices must use the same Wi-Fi/hotspot.';
-    $('lanHelp').innerHTML=on?'Har khiladi apne phone/computer se, kahin se bhi khel sakta hai — sirf internet chahiye. Mobile number sirf dobara judne (reconnect) ke liye hai; ise chhupa kar rakha jata hai.':'On the host computer open <b>http://localhost:8765</b>. On phones open <b>http://HOST-IP:8765</b> (shown in the black host window).';
+    $('lanMessage').textContent=on?'अपना मोबाइल नंबर लिखिए और "▶ खेलें" दबाइए — आप अपने आप किसी room में जुड़ जाएँगे (हर room में 4 खिलाड़ी)।':'Start the host on the Windows computer first. All devices must use the same Wi-Fi/hotspot.';
+    $('lanHelp').innerHTML=on?'Game बीच में बंद हो जाए तो वही मोबाइल नंबर डालकर फिर "▶ खेलें" दबाइए — आप अपने ही room में वापस आ जाएँगे।':'On the host computer open <b>http://localhost:8765</b>. On phones open <b>http://HOST-IP:8765</b> (shown in the black host window).';
     if(on&&!fbAvailable())setTimeout(()=>{if(!fbAvailable())$('lanMessage').textContent='Online mode abhi set nahi hai: firebase-config.js mein apna Firebase config daaliye (ONLINE-SETUP.txt dekhiye).'},1500);
     try{let n=localStorage.getItem('toName'),mb=localStorage.getItem('toMobile');if(n&&!$('playerName').value)$('playerName').value=n;if(mb&&!$('playerMobile').value)$('playerMobile').value=mb}catch(e){}}}
-function goHome(){show('home');stopPoll();closeOverlays()}
+function goHome(){stopPoll();closeOverlays();showMode('online')}   // only the online game is offered now
+function filterColors(hand){let have=new Set((hand||[]).map(cardColor).filter(c=>colors.includes(c)));
+  document.querySelectorAll('#colorPick .colours button').forEach(b=>{let c=(b.className.match(/c-(\w+)/)||[])[1];b.classList.toggle('hidden',have.size>0&&!have.has(c))})}
 function closeOverlays(){['colorPick','handover','scorePanel'].forEach(x=>$(x).classList.add('hidden'))}
 function exitGame(){if(lan){leaveRoom();return}stopTurnClock();G=null;goHome()}
 function renderNames(){let n=+$('passCount').value;let old=[...document.querySelectorAll('#passNames input')].map(x=>x.value);
@@ -1148,7 +1165,7 @@ function renderGame(){
   setDrawLabel(G.drawn);
   if(!G.needReveal||G.over)setNotice(G.over?G.winner+' जीते!':G.log[G.log.length-1]);
   $('gameLog').innerHTML=G.log.slice(-10).reverse().map(x=>'• '+esc(x)).join('<br>');
-  $('colorPick').classList.toggle('hidden',!G.pending||G.over);
+  $('colorPick').classList.toggle('hidden',!G.pending||G.over);if(G.pending)filterColors(current().hand);
   // hand-over overlay
   let ho=G.needReveal&&!G.over&&!G.pending;
   $('handover').classList.toggle('hidden',!ho);
@@ -1373,7 +1390,8 @@ function renderScores(winner,rows,stats,m,isHost){
   $('scoreRows').innerHTML=list0.length?`<table class="score-table"><tr><th>खिलाड़ी</th><th>हाथ में बचे अंक</th><th>इस Round</th><th>कुल अंक</th></tr>`+
     list0.map(r=>`<tr class="${r.won?'won':''}"><td>${r.won?'🏆 ':''}${esc(r.name)}</td><td>${r.won?'—':r.remaining}</td><td>${r.won?'+'+(r.earned||0):'0'}</td><td class="tot">${r.total??0}</td></tr>`).join('')+'</table>':'<div class="muted">No score for this match.</div>';
   let home=`<button class="btn light" onclick="exitGame()">🏠 Home</button>`;
-  let btns=m.over?(lan?`<button class="btn" onclick="rematch()">🔁 इसी Room में फिर खेलें</button>`+(net==='online'?`<button class="btn" onclick="newRoomQuick()">🆕 नए Room में खेलें</button>`:'')+home
+  let btns=m.over&&net==='online'&&ONLINE.ron?`<button class="btn" onclick="openLeaders()">🏆 Leaderboard</button>`+home+`<div class="muted" style="width:100%;margin-top:6px">🙏 धन्यवाद! हर student सिर्फ़ एक बार खेल सकता है।</div>`
+    :m.over?(lan?`<button class="btn" onclick="rematch()">🔁 इसी Room में फिर खेलें</button>`+(net==='online'?`<button class="btn" onclick="newRoomQuick()">🆕 नए Room में खेलें</button>`:'')+home
       :`<button class="btn" onclick="newGame()">🔁 फिर खेलें (यही खिलाड़ी)</button>`+home)+`<div class="muted" style="width:100%;margin-top:6px">${lan?'“इसी Room” = यही साथी, नया Match · '+(net==='online'?'“नए Room” = नए खिलाड़ियों के साथ · ':'')+'Home = खेल से बाहर':'Home = खेल से बाहर'}</div>`:
     (isHost?`<button class="btn" onclick="nextRound()">▶ अगला Round (${m.round+1})</button>`:`<div class="muted">Host अगला Round शुरू करेगा…</div>`)+home;
   if($('scoreBtns')._h!==btns){$('scoreBtns').innerHTML=btns;$('scoreBtns')._h=btns}
@@ -1386,7 +1404,7 @@ function renderScores(winner,rows,stats,m,isHost){
 async function api(path,data={}){if(net==='online')return onlineApi(path,data);let r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});let j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}
 function lanError(e){let m=e&&e.message||String(e);if(!m)return;if(!$('game').classList.contains('hidden')){notice(m);sound('error')}else if(!$('lobby').classList.contains('hidden'))$('lobbyMsg').textContent=m;else $('lanMessage').textContent=m}
 async function createRoom(){try{let name=$('playerName').value.trim(),mobile=$('playerMobile').value.trim();if(!name)throw Error('Enter your name');if(!/^\d{10}$/.test(mobile))throw Error('Enter a valid 10-digit mobile number');let r=await api('create',{name,mobile});room=r.code;pid=r.player_id;lan=true;G=null;showLobby(r.state,true);startPoll()}catch(e){$('lanMessage').textContent=e.message}}
-async function quickJoin(){try{let name=$('playerName').value.trim(),mobile=$('playerMobile').value.trim();if(!name)throw Error('Apna naam likhiye');if(!/^\d{10}$/.test(mobile))throw Error('10 ank ka mobile number likhiye');
+async function quickJoin(){try{let name=$('playerName').value.trim(),mobile=$('playerMobile').value.trim();if(!/^\d{10}$/.test(mobile))throw Error('10 अंक का मोबाइल नंबर लिखिए।');
   $('lanMessage').textContent='Khaali room dhoondh rahe hain…';
   let r=await api('quick',{name,mobile});room=r.code;pid=r.player_id;lan=true;G=null;lastLobbyQuick=!!r.quick;
   if(r.state.status==='lobby')showLobby(r.state,r.state.host_id===pid);startPoll()}catch(e){$('lanMessage').textContent=e.message}}
@@ -1460,10 +1478,11 @@ function renderLanGame(s,force){
   setDrawLabel(myTurn&&!!s.drawn);
   setNotice(s.message||'');
   $('gameLog').innerHTML=(s.log||[]).slice(-10).reverse().map(x=>'• '+esc(x)).join('<br>');
-  $('colorPick').classList.toggle('hidden',!s.needs_color);
+  $('colorPick').classList.toggle('hidden',!s.needs_color);if(s.needs_color)filterColors(s.you&&s.you.hand);
   $('handover').classList.add('hidden');
   let open=s.status==='playing'&&s.uno_open&&!s.uno_open_me;
   $('catchBtn').classList.toggle('hidden',!open);if(open)$('catchBtn').textContent='🚨 '+s.uno_open+' ने जय जिनेन्द्र नहीं बोला!';
+  if(net==='online'&&s.status!=='lobby'&&ONLINE.ron&&!ONLINE.usedMarked&&ONLINE.mobile){ONLINE.usedMarked=1;ONLINE.db.ref('roster/'+ONLINE.mobile+'/used').set({room,at:sNow()}).catch(()=>{})}
   if(s.status==='finished'&&net==='online')oSaveResult(s);
   if(s.status==='finished'&&net==='online'&&s.match&&s.match.over&&!renderLanGame._u){renderLanGame._u=room;oUnlock()}
   if(s.status==='finished'){stopTurnClock();if($('scorePanel').classList.contains('hidden')){if(s.winner){sound('win');announce('win',s.winner)}}renderScores(s.winner,s.score_rows||[],s.leaderboard||{},s.match,s.host_id===pid||(net==='online'&&s.quick))}
@@ -1511,6 +1530,7 @@ function oSaveResult(s){
   let me=s.score_rows.find(r=>r.id===pid);if(!me)return;
   let base=ONLINE.db.ref('results/'+key);
   base.child('info').set({quick:!!s.quick,title:s.title||'',room,round:s.match.round,over:!!s.match.over,target:s.match.target||0,winner:s.winner||'',at:sNow()}).catch(()=>{});
+  if(ONLINE.mh)ONLINE.db.ref('leaders/'+ONLINE.mh).transaction(v=>(!v||(me.total||0)>=(v.score||0))?{name:me.name,mob:maskMob(ONLINE.mobile),score:me.total||0,at:sNow()}:undefined).catch(()=>{});
   base.child('pl/'+pid).set({name:me.name,mobile:ONLINE.mobile||'',won:!!me.won,earned:me.earned||0,left:me.remaining||0,total:me.total||0}).catch(()=>{});
 }
 /* Rooms are named after the 24 Tirthankars, in order (आदिनाथ … महावीर). After 24 rooms the names repeat as आदिनाथ 2, अजितनाथ 2 … Counting restarts every day. */
@@ -1523,6 +1543,21 @@ async function oNextTitle(){
   return tirthName(n==null?Math.floor(Math.random()*24):n);
 }
 function roomText(st,short){let t=st&&st.title;return t?(short||st.quick?t:t+' · '+room):room}   // competition rooms: only the Tirthankar name; private rooms also show the code (friends join with it)
+/* ---- Student list (set by the admin) ---- */
+let ROSTER={on:null,t:0};
+async function rosterOn(){if(ROSTER.on===null||Date.now()-ROSTER.t>20000){try{ROSTER.on=!!(await ONLINE.db.ref('settings/roster_on').once('value')).val()}catch(e){ROSTER.on=false}ROSTER.t=Date.now()}return ROSTER.on}
+async function rosterGet(m){try{return (await ONLINE.db.ref('roster/'+m).once('value')).val()}catch(e){return null}}
+async function rosterLookup(){let m=$('playerMobile').value.replace(/\D/g,'');if(m.length!==10){$('playerName').disabled=false;return}
+  try{await fbInit();if(!(await rosterOn())){$('playerName').disabled=false;return}
+    let r=await rosterGet(m);
+    if(r&&r.name){$('playerName').value=r.name;$('playerName').disabled=true;$('lanMessage').textContent=r.used?'🙏 '+r.name+' जी, आप एक बार खेल चुके हैं। 🏆 Leaderboard देखिए।':'🙏 जय जिनेन्द्र '+r.name+' जी! अब "▶ खेलें" दबाइए।'}
+    else{$('playerName').value='';$('playerName').disabled=true;$('lanMessage').textContent='यह मोबाइल नंबर students की list में नहीं है। सही नंबर लिखिए या Admin से संपर्क कीजिए।'}}catch(e){}}
+function maskMob(m){m=String(m||'');return m.length===10?m.slice(0,2)+'•••••'+m.slice(-3):m}
+async function openLeaders(){let box=$('leadBox');box.classList.remove('hidden');$('leadList').innerHTML='<div class="muted">लोड हो रहा है…</div>';
+  try{await fbInit();let v=(await ONLINE.db.ref('leaders').orderByChild('score').limitToLast(10).once('value')).val()||{};
+    let rows=Object.values(v).sort((a,b)=>(b.score||0)-(a.score||0)||(a.at||0)-(b.at||0)).slice(0,10);
+    $('leadList').innerHTML=rows.length?'<table class="score-table"><tr><th>#</th><th>नाम</th><th>मोबाइल</th><th>Score</th></tr>'+rows.map((r,i)=>`<tr class="${i<3?'won':''}"><td>${['🥇','🥈','🥉'][i]||i+1}</td><td style="text-align:left">${esc(r.name)}</td><td>${esc(r.mob||'')}</td><td><b>${r.score||0}</b></td></tr>`).join('')+'</table>':'<div class="muted">अभी कोई score नहीं — पहला match पूरा होते ही यहाँ दिखेगा।</div>'}
+  catch(e){$('leadList').innerHTML='<div class="muted">Leaderboard अभी नहीं खुल सका।</div>'}}
 const QUICK_WAIT=60;   // competition room: 2-3 players start after 60 s; 4 players start at once
 const COMP={target:500,kp:10};   // competition rules are fixed — nobody can change them
 function oRef(code){return ONLINE.db.ref('rooms/'+code)}
@@ -1708,7 +1743,11 @@ async function onlineApi(path,data){
   await fbInit();
   if(path==='create'||path==='join'||path==='quick'){
     let name=(data.name||'').trim().slice(0,22),mobile=String(data.mobile||'').replace(/\D/g,'');
-    if(!name)throw Error('Apna naam likhiye.');if(mobile.length!==10)throw Error('10 ank ka mobile number likhiye.');
+    if(mobile.length!==10)throw Error('10 अंक का मोबाइल नंबर लिखिए।');
+    // student list: only listed students may play, and only once
+    let ron=await rosterOn(),rentry=null;ONLINE.ron=ron;ONLINE.usedMarked=0;
+    if(ron){rentry=await rosterGet(mobile);if(!rentry||!rentry.name)throw Error('यह मोबाइल नंबर students की list में नहीं है। Admin से संपर्क कीजिए।');name=String(rentry.name).trim().slice(0,22)}
+    if(!name)throw Error('अपना नाम लिखिए।');
     let mh=await sha(mobile);ONLINE.mh=mh;ONLINE.name=name;ONLINE.mobile=mobile;
     // one mobile number = one room at a time; if you are still in a room, you go back to it
     let lock=(await ONLINE.db.ref('mobiles/'+mh).once('value')).val();
@@ -1716,6 +1755,7 @@ async function onlineApi(path,data){
     if(lock&&lock.room){let og=(await oRef(lock.room).child('g').once('value')).val();if(oActiveFor(og,lock.pid))lockedRoom=lock.room}
     if(lockedRoom&&(path!=='join'||String(data.code||'').toUpperCase()===lockedRoom))return oJoin(lockedRoom,name,mh,false);
     if(lockedRoom)throw Error('Ye mobile number abhi room '+lockedRoom+' mein khel raha hai. Ek number se ek hi room mein khel sakte hain.');
+    if(ron&&rentry&&rentry.used)throw Error('🙏 आप एक बार खेल चुके हैं — हर student सिर्फ़ एक बार खेल सकता है। 🏆 Leaderboard देखिए।');
     if(path==='join')return oJoin(String(data.code||'').trim().toUpperCase(),name,mh,false);
     if(path==='quick'){
       let opens=await oOpenRooms();
@@ -1855,7 +1895,7 @@ async function adminOpen(){
   ['home','passSetup','lanSetup','lobby','game'].forEach(x=>$(x).classList.add('hidden'));$('admin').classList.remove('hidden');
   $('admMsg').textContent='जुड़ रहे हैं…';
   try{let r=await fetch('/api/results',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});   // Same Wi-Fi host (this computer)
-    if(r.ok){let j=await r.json();ADM.src='lan';ADM.rows=j.rows||[];$('admMsg').textContent='Same Wi-Fi host के नतीजे (हर 5 सेकंड ताज़ा होते हैं)।';$('admBody').classList.remove('hidden');adminRender();
+    if(r.ok){let j=await r.json();ADM.src='lan';$('admRoster').classList.add('hidden');ADM.rows=j.rows||[];$('admMsg').textContent='Same Wi-Fi host के नतीजे (हर 5 सेकंड ताज़ा होते हैं)।';$('admBody').classList.remove('hidden');adminRender();
       setInterval(async()=>{try{let j=await (await fetch('/api/results',{method:'POST',body:'{}'})).json();ADM.rows=j.rows||[];adminRender()}catch(e){}},5000);return}}catch(e){}
   try{await fbInit()}catch(e){$('admMsg').textContent=e.message;return}
   let uid=firebase.auth().currentUser.uid;
@@ -1865,21 +1905,37 @@ async function adminOpen(){
 async function adminLogin(){let pin=$('admPin').value.trim();if(!pin){$('admMsg').textContent='PIN लिखिए';return}
   try{await ONLINE.db.ref('admins/'+firebase.auth().currentUser.uid).set(pin);$('admLogin').classList.add('hidden');adminListen()}
   catch(e){$('admMsg').textContent='PIN गलत है (या Firebase Rules अभी नहीं बदले — ADMIN-RESULTS.txt देखिए)।'}}
-function adminListen(){ADM.src='online';$('admMsg').textContent='Online नतीजे — अपने आप ताज़ा होते रहते हैं।';$('admBody').classList.remove('hidden');
+function adminListen(){ADM.src='online';rosterListen();$('admMsg').textContent='Online नतीजे — अपने आप ताज़ा होते रहते हैं।';$('admBody').classList.remove('hidden');
   ONLINE.db.ref('results').on('value',snap=>{let all=snap.val()||{},rows=[];
     Object.entries(all).forEach(([k,v])=>{let i=v.info||{};Object.values(v.pl||{}).forEach(p=>rows.push({key:k,quick:i.quick!==false,at:i.at||0,room:i.room||k.split('_')[0],title:i.title||'',round:i.round||1,over:!!i.over,target:i.target||0,
       name:p.name,mobile:p.mobile,won:!!p.won,earned:p.earned||0,left:p.left||0,total:p.total||0}))});
     ADM.rows=rows;adminRender()},e=>{$('admMsg').textContent='नतीजे पढ़ने की अनुमति नहीं — Firebase Rules देखिए (ADMIN-RESULTS.txt)।'})}
+/* ---- Student list (admin) ---- */
+let ROS={};
+function rosterListen(){ONLINE.db.ref('settings/roster_on').on('value',v=>{$('rosOn').checked=!!v.val()});
+  ONLINE.db.ref('roster').on('value',v=>{ROS=v.val()||{};rosterRender()},e=>{$('rosMsg').textContent='List पढ़ने की अनुमति नहीं — नए Firebase Rules Publish कीजिए (ADMIN-RESULTS.txt)।'})}
+async function rosterToggle(on){try{await ONLINE.db.ref('settings/roster_on').set(!!on);$('rosMsg').textContent=on?'✅ अब सिर्फ़ list वाले students खेल सकते हैं, एक बार।':'अब कोई भी (कोई भी नाम/मोबाइल) खेल सकता है।'}catch(e){$('rosMsg').textContent='Save नहीं हुआ: '+e.message}}
+async function rosterSave(){let lines=$('rosText').value.split(/\n/),ok=0,bad=[];
+  for(const ln of lines){if(!ln.trim())continue;let m=(ln.match(/\d[\d\s-]{8,}\d/)||[''])[0].replace(/\D/g,'').slice(-10),nm=ln.replace(/\d[\d\s-]{8,}\d/,'').replace(/[,\t;|]+/g,' ').trim();
+    if(m.length!==10||!nm){bad.push(ln.trim());continue}
+    try{await ONLINE.db.ref('roster/'+m+'/name').set(nm.slice(0,22));ok++}catch(e){bad.push(ln.trim()+' ('+e.message+')')}}
+  $('rosMsg').innerHTML='✅ '+ok+' students जोड़े गए।'+(bad.length?'<br>❌ ये lines नहीं जुड़ीं (नाम + 10 अंक का मोबाइल चाहिए):<br>'+bad.map(esc).join('<br>'):'');if(ok&&!bad.length)$('rosText').value=''}
+async function rosterReset(m){if(!confirm('इस student को फिर से खेलने दें?'))return;try{await ONLINE.db.ref('roster/'+m+'/used').remove()}catch(e){alert(e.message)}}
+async function rosterDel(m){if(!confirm('इस student को list से हटाएँ?'))return;try{await ONLINE.db.ref('roster/'+m).remove()}catch(e){alert(e.message)}}
+function rosterRender(){let q=($('rosFind').value||'').trim().toLowerCase(),all=Object.entries(ROS),used=all.filter(([m,r])=>r&&r.used).length;
+  $('rosCount').textContent=`कुल ${all.length} · खेल चुके ${used} · बाकी ${all.length-used}`;
+  let list=all.filter(([m,r])=>!q||(m+' '+(r&&r.name||'')).toLowerCase().includes(q)).sort((a,b)=>String(a[1]&&a[1].name).localeCompare(String(b[1]&&b[1].name)));
+  $('rosTable').innerHTML=list.length?'<table class="score-table"><tr><th>नाम</th><th>मोबाइल</th><th>स्थिति</th><th></th></tr>'+list.map(([m,r])=>`<tr><td style="text-align:left">${esc(r&&r.name||'')}</td><td>${m}</td><td>${r&&r.used?'✅ खेल चुके':'⏳ बाकी'}</td><td>${r&&r.used?`<button class="btn light" onclick="rosterReset('${m}')">फिर खेलने दें</button>`:''}<button class="btn light" onclick="rosterDel('${m}')">हटाएँ</button></td></tr>`).join('')+'</table>':'<div class="muted">List खाली है।</div>'}
 function adminFiltered(){let q=$('admFind').value.trim().toLowerCase(),today=$('admToday').checked,d0=new Date();d0.setHours(0,0,0,0);
   let comp=$('admComp').checked;
   return ADM.rows.filter(r=>(!comp||ADM.src==='lan'||r.quick)&&(!today||r.at>=d0.getTime())&&(!q||(r.name+' '+r.mobile+' '+r.room+' '+(r.title||'')).toLowerCase().includes(q))).sort((a,b)=>b.at-a.at||a.key.localeCompare(b.key)||b.total-a.total)}
 function adminRender(){let rows=adminFiltered();
   let wins=rows.filter(r=>r.over&&r.won);
   $('admWinners').innerHTML=wins.map(r=>`<div class="wcard"><b>🏆 ${esc(r.name)}</b><div class="mob">📱 ${esc(r.mobile||'—')}</div><div>कुल अंक: <b>${r.total}</b> · Round ${r.round}</div><div class="meta">🛕 ${esc(r.title||r.room)} · ${admTime(r.at)}</div></div>`).join('')||'<div class="muted">अभी कोई Match पूरा नहीं हुआ।</div>';
-  let by={};rows.forEach(r=>{let k=r.mobile||r.name;let b=by[k]||(by[k]={name:r.name,mobile:r.mobile,rounds:0,rwins:0,mwins:0,pts:0});b.rounds++;if(r.won){b.rwins++;b.pts+=r.earned}if(r.won&&r.over)b.mwins++});
-  let bl=Object.values(by).sort((a,b)=>b.mwins-a.mwins||b.rwins-a.rwins||b.pts-a.pts);
-  $('admBoard').innerHTML=bl.length?`<table class="score-table"><tr><th>#</th><th>नाम</th><th>मोबाइल</th><th>Match जीते</th><th>Round जीते</th><th>Round खेले</th><th>जीते अंक</th></tr>`+
-    bl.map((b,i)=>`<tr class="${i===0?'won':''}"><td>${i+1}</td><td style="text-align:left">${esc(b.name)}</td><td>${esc(b.mobile||'—')}</td><td>${b.mwins}</td><td>${b.rwins}</td><td>${b.rounds}</td><td>${b.pts}</td></tr>`).join('')+'</table>':'<div class="muted">अभी कोई नतीजा नहीं।</div>';
+  let by={};rows.forEach(r=>{let k=r.mobile||r.name;let b=by[k]||(by[k]={name:r.name,mobile:r.mobile,score:0,mwins:0,at:r.at});if(r.total>b.score){b.score=r.total;b.at=r.at}if(r.won&&r.over)b.mwins++});
+  let bl=Object.values(by).sort((a,b)=>b.score-a.score||b.mwins-a.mwins||a.at-b.at).slice(0,10);
+  $('admBoard').innerHTML=bl.length?`<table class="score-table"><tr><th>#</th><th>नाम</th><th>मोबाइल</th><th>Score</th><th>Match जीते</th></tr>`+
+    bl.map((b,i)=>`<tr class="${i<3?'won':''}"><td>${['🥇','🥈','🥉'][i]||i+1}</td><td style="text-align:left">${esc(b.name)}</td><td>${esc(b.mobile||'—')}</td><td><b>${b.score}</b></td><td>${b.mwins}</td></tr>`).join('')+'</table>':'<div class="muted">अभी कोई नतीजा नहीं।</div>';
   $('admRounds').innerHTML=rows.length?`<table class="score-table"><tr><th>समय</th><th>Room</th><th>Round</th><th>नाम</th><th>मोबाइल</th><th>इस Round</th><th>कुल अंक</th><th>Match</th></tr>`+
     rows.map(r=>`<tr class="${r.won?'won':''}"><td>${admTime(r.at)}</td><td>${r.quick||ADM.src==='lan'?'':'🔒 '}${esc(r.title||r.room)}</td><td>${r.round}</td><td style="text-align:left">${r.won?'🏆 ':''}${esc(r.name)}</td><td>${esc(r.mobile||'—')}</td><td>${r.won?'+'+r.earned:'0'}</td><td>${r.total}</td><td>${r.over?(r.won?'विजेता':'पूरा'):'चल रहा'}</td></tr>`).join('')+'</table>':'';
 }
@@ -1890,7 +1946,7 @@ function adminCsv(){let rows=adminFiltered(),q=v=>'"'+String(v??'').replace(/"/g
 if(/[?&]admin(=|&|$)/.test(location.search))window.addEventListener('load',adminOpen);
 
 /* open the online join screen directly from an invite link */
-(function(){let m=location.search.match(/[?&]room=([A-Za-z0-9]{4,8})/);if(m){showMode('online');$('roomCode').value=m[1].toUpperCase()}else if(/[?&]online=1/.test(location.search))showMode('online')})();
+(function(){if(/[?&]admin(=|&|$)/.test(location.search))return;showMode('online');if(localStorage.getItem('toMobile'))setTimeout(rosterLookup,1200)})();
 </script>
 </body>
 </html>
