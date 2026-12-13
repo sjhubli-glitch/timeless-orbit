@@ -649,7 +649,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.14-b</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.15-a</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1193,7 +1193,8 @@ function renderGame(){
 }
 function faceHtml(c){
   let p=Number(c.page),info=CARD_TEXT[p];
-  if(!info)return `<img src="${c.face}" alt="${esc(cardName(c))}" draggable="false">`;
+  // all 84 cards now come from the original print PDF (sharp, darker text) — the written text is still used for the reader and voice
+  if(!info||c.face)return `<img src="${c.face}" alt="${esc(cardName(c))}" draggable="false" loading="lazy">`;
   let col=cardColor(c),ara='अवसर्पिणी काल - '+ARA_NAME[Math.floor((p-1)/10)];
   let rows=info[1].map(r=>(r[0]?`<div class="kf-lab">${esc(r[0])}</div>`:'')+`<div class="kf-val">${esc(r[1])}</div>`).join('');
   return `<div class="kf" style="--kc:${COLOR_HEX[col]};--kl:color-mix(in srgb,${COLOR_HEX[col]} 62%,#fff);--kd:${COLOR_DARK[col]}"><div class="kf-top">${ara}</div><div class="kf-leaf"><div class="kf-title">${esc(info[0])}</div>${rows}</div><div class="kf-bot">${ara}</div></div>`;
