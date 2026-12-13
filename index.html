@@ -644,7 +644,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.15-e</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.15-f</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1459,7 +1459,12 @@ function renderLanGame(s,force){
   S=s;
   if(s.status==='playing'||s.status==='finished'){
     if(lastLanDirection!==null&&s.direction!==lastLanDirection){sound('reverse');announce('reverse')}
-    if(s.message!==renderLanGame._m){if(renderLanGame._m!==undefined&&/ने Pass किया$/.test(s.message||''))announce('pass');renderLanGame._m=s.message}
+    if(s.message!==renderLanGame._m){let m=s.message||'',me=s.you&&s.you.name;
+      if(renderLanGame._m!==undefined){
+        if(/ने Pass किया$/.test(m))announce('pass');
+        else if(/ने जय जिनेन्द्र बोला!$/.test(m)&&!m.startsWith(me+' '))speak(m.replace('!','। एक कार्ड बचा है।'));   // others hear it too
+        else if(/ने पकड़ा:/.test(m)){sound('draw');speak('पकड़ा गया! जय जिनेन्द्र नहीं बोला — पेनल्टी, एक कार्ड।')}}
+      renderLanGame._m=m}
     if(lastLanTopPage!==null&&s.top&&s.top.page!==lastLanTopPage){sound('card');autoRead(s.top);if(s.top.v==='+2'){sound('plus2');announce('plus2')}else if(s.top.v==='+4'){sound('plus4');announce('plus4')}else if(s.top.v==='SKIP'){sound('skip');announce('skip')}else if(s.top.v==='REV'){sound('reverse')}else if(s.top.v==='WILD'){sound('wild')}}
     if(lastLanTurn!==s.current_id&&s.status==='playing'){resetTurnClock();if(s.current_id===s.you.id){sound('turn');speak('आपकी बारी।',true)}}
     lastLanTurn=s.current_id;lastLanDirection=s.direction;lastLanTopPage=s.top?s.top.page:null;
@@ -1878,7 +1883,7 @@ async function onlineApi(path,data){
     }
     if(a==='uno'){
       if(g.uno_pending!==me||p.hand.length!==1)throw Error('जय जिनेन्द्र तभी बोलें जब आपके पास एक कार्ड बचा हो।');
-      delete g.uno_pending;g.log.push(p.name+' ने जय जिनेन्द्र बोला!');return;
+      delete g.uno_pending;g.message=p.name+' ने जय जिनेन्द्र बोला!';g.log.push(g.message);return;
     }
     if(g.players[g.turn].id!==me)throw Error('Abhi aapki baari nahi hai.');
     if(a==='color'){
