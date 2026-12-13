@@ -84,6 +84,9 @@ body.in-game .brand{padding:6px 12px 2px}body.in-game .brand h1{font-size:clamp(
 .table:before{content:"✦  TIMELESS ORBIT  ✦";position:absolute;inset:12px;border:1px solid #ffffff2e;border-radius:50%;
   display:flex;align-items:center;justify-content:center;color:#f7e9c514;letter-spacing:.22em;font:900 clamp(18px,3vw,36px) Georgia,serif;pointer-events:none}
 .table>*{position:relative;z-index:1}
+/* home screen: the message box keeps one fixed size (3 lines), so the buttons below never jump */
+#lanMessage{box-sizing:border-box;height:calc(3 * 1.45em + 22px);line-height:1.45;display:flex;align-items:center;overflow:hidden}
+#lanMessage>*{margin:0}
 /* the message strip floats over the bottom of the table, so the cards sit in the middle with equal space above and below */
 .table>.table-info{position:absolute;left:4%;right:4%;bottom:clamp(3px,1vw,10px);z-index:6;pointer-events:none}
 .table>.table-info>*{pointer-events:auto}
@@ -651,7 +654,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.16-b</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.16-c</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
