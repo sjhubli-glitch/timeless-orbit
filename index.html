@@ -462,7 +462,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
 
 <section id="game" class="hidden">
   <div class="topbar">
-    <div class="info"><span id="roomInfo" class="tag">LOCAL GAME</span><span id="youInfo"></span><span id="roundInfo" class="tag"></span><span id="turnInfo"></span><span id="directionInfo"></span><span id="turnClock">30s</span><span id="araInfo"></span></div>
+    <div class="info"><span id="roomInfo" class="tag">LOCAL GAME</span><span id="youInfo"></span><span id="roundInfo" class="tag"></span><span id="turnInfo"></span><span id="directionInfo"></span><span id="turnClock">45s</span><span id="araInfo"></span></div>
     <button class="btn light" id="setBtn" onclick="document.body.classList.toggle('show-audio')" title="Sound settings">⚙</button>
     <div class="audio">
       <button class="btn light" onclick="openRules()">📜<span class="t"> नियम</span></button>
@@ -530,7 +530,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-c</b></footer>
+<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-d</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -614,6 +614,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
 <li><b>बात</b> = कार्ड का विषय (नाम, आहार की मात्रा, निवास स्थान …)। एक ही बात दूसरे आरे में भी खेल सकते हैं।</li>
 <li>एक कार्ड बचने पर तुरंत <b>“जय जिनेन्द्र”</b> बटन दबाइए। दूसरा खिलाड़ी <b>“🚨 नहीं बोला!”</b> दबाए तो १ कार्ड पेनल्टी।</li>
 <li>कार्ड उठाने के बाद वह MATCH करे तो खेलिए, नहीं तो <b>Pass</b> दबाइए।</li>
+<li><b>हर बारी के लिए 45 सेकंड।</b> समय खत्म होने पर 1 कार्ड अपने आप उठ जाएगा और बारी आगे चली जाएगी।</li>
 <li>📖 पढ़िए पैनल में कार्ड बड़े अक्षरों में दिखता है · 🔊 सुनिए · 📚 सभी आरे।</li>
 <li><b>अंक (UNO जैसे, APP का नियम):</b> Wild / +4 = 50 · Skip / Reverse / +2 = 20 · Knowledge card = 10 (setup में बदल सकते हैं)। Round जीतने वाले को बाकी सबके हाथ के कार्डों के अंक मिलते हैं। जो पहले लक्ष्य (जैसे 500) तक पहुँचे वह Match विजेता।</li>
 </ul>
@@ -749,7 +750,8 @@ function legal(card){
 
 /* ---------- Hindi voice + sound engine ---------- */
 const audioPrefs={master:true,voice:true,effects:true,music:true,volume:0.65,autoread:true,twotap:!!(window.matchMedia&&matchMedia('(hover: none)').matches)};
-let audioCtx=null,turnSeconds=30,turnTimer=null,lastTick=-1;
+const TURN_SECONDS=45; // time for one turn
+let audioCtx=null,turnSeconds=TURN_SECONDS,turnTimer=null,lastTick=-1;
 function loadAudioPrefs(){try{Object.assign(audioPrefs,JSON.parse(localStorage.getItem('toAudioPrefs')||'{}'))}catch(e){}}
 function saveAudioPrefs(){try{localStorage.setItem('toAudioPrefs',JSON.stringify(audioPrefs))}catch(e){}updateAudioButtons()}
 function updateAudioButtons(){
@@ -842,16 +844,16 @@ function announce(kind,player){
   const messages={start:'जय जिनेन्द्र। टाइमलेस ऑर्बिट शुरू करते हैं।',reverse:'रिवर्स! खेलने की दिशा बदल गई।',draw:'कार्ड उठाइए।',plus2:'दो कार्ड उठाइए।',plus4:'चार कार्ड उठाइए।',skip:'स्किप! अगली बारी।',uno:'जय जिनेन्द्र! एक कार्ड बचा है।',win:(player||'')+' विजेता हैं। बहुत बहुत बधाई!',turn:(player||'')+' की बारी।'};
   if(messages[kind])speak(messages[kind],kind==='turn'||kind==='draw');
 }
-function clockActive(){if(lan)return !!S&&S.status==='playing';return !!G&&!G.over&&!G.needReveal&&!G.pending}
+function clockActive(){if(lan)return !!S&&S.status==='playing';return !!G&&!G.over&&!G.needReveal}
 function stopTurnClock(){clearInterval(turnTimer);turnTimer=null}
 function resetTurnClock(){
-  turnSeconds=30;lastTick=-1;stopTurnClock();paintClock();
+  turnSeconds=TURN_SECONDS;lastTick=-1;stopTurnClock();paintClock();
   turnTimer=setInterval(()=>{
     if(!clockActive())return;
     turnSeconds=Math.max(0,turnSeconds-1);paintClock();
     let mine=!lan||(S&&S.you&&S.current_id===S.you.id);
     if(mine&&turnSeconds>0&&turnSeconds<=5&&turnSeconds!==lastTick){sound('tick');lastTick=turnSeconds}
-    if(turnSeconds===0){speak('समय पूरा हुआ। कृपया अपनी चाल चलें।');stopTurnClock()}
+    if(turnSeconds===0){stopTurnClock();onTurnTimeout()}
   },1000);
 }
 function paintClock(){let el=$('turnClock');if(el){el.textContent=turnSeconds+'s';el.classList.toggle('warn',turnSeconds<=10)}}
@@ -906,7 +908,7 @@ function startPass(){let n=+$('passCount').value,names=Array.from({length:n},(_,
 function current(){return G.players[G.turn]}
 function nextTurn(skip=0){
   G.turn=(G.turn+G.dir*(1+skip)+G.players.length*4)%G.players.length;G.drawn=false;
-  if(hideBetween&&G.players.length>1){G.needReveal=true;stopTurnClock();turnSeconds=30;paintClock()} else resetTurnClock();
+  if(hideBetween&&G.players.length>1){G.needReveal=true;stopTurnClock();turnSeconds=TURN_SECONDS;paintClock()} else resetTurnClock();
 }
 function revealHand(){if(!G)return;G.needReveal=false;selPage=null;hoverPage=null;$('handover').classList.add('hidden');resetTurnClock();sound('turn');announce('turn',current().name);renderGame()}
 function pointsOf(c,kp){if(cardColor(c)==='wild')return 50;if(['SKIP','REV','+2'].includes(c.v))return 20;if(!topicOf(c))return 0;return kp===-1?Math.floor((c.page-1)/10)+1:kp}
@@ -1105,7 +1107,7 @@ function playCardLocal(i){
   if(c.v==='REV'){sound('reverse');announce('reverse')}else if(c.v==='SKIP'){sound('skip');announce('skip')}else if(c.v==='+2'){sound('plus2');announce('plus2')}else if(c.v==='+4'){sound('plus4');announce('plus4')}
   if(p.hand.length===0){finishLocal(p);return}
   if(p.hand.length===1){G.unoPending=p.id;G.log.push(p.name+' के पास एक कार्ड बचा — जय जिनेन्द्र बोलिए!')}
-  if(cardColor(c)==='wild'){G.pending={value:c.v};stopTurnClock();renderGame();return}
+  if(cardColor(c)==='wild'){G.pending={value:c.v};renderGame();return}
   applyEffect(c);
 }
 function applyEffect(c){
@@ -1128,6 +1130,17 @@ function chooseLocalColor(c){
   G.log.push(current().name+' ने आरा बदला: '+ARA_NAME[colors.indexOf(c)]);
   if(val==='+4')penalty(4);else nextTurn();
   renderGame();
+}
+/* 45 s without a move: the ara is chosen / Pass / 1 card is drawn — and the turn moves on */
+function bestColorOf(hand){let cnt={};hand.forEach(c=>{let k=cardColor(c);if(k!=='wild')cnt[k]=(cnt[k]||0)+1});return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||colors[Math.floor(Math.random()*6)]}
+function onTurnTimeout(){
+  if(lan){if(net==='online'&&S&&S.status==='playing'&&S.turn_at)api('timeout',{code:room,player_id:pid,expect:S.turn_at}).then(r=>r&&r.state&&renderLanGame(r.state,true)).catch(()=>{});return}
+  if(!G||G.over||G.needReveal)return;
+  let p=current();sound('draw');speak('समय खत्म।');
+  if(G.pending){let c=bestColorOf(p.hand);G.log.push('समय खत्म — '+p.name+' के लिए आरा चुना: '+ARA_NAME[colors.indexOf(c)]);chooseLocalColor(c);return}
+  if(G.drawn){G.log.push('समय खत्म — '+p.name+' की बारी आगे');nextTurn();renderGame();return}
+  let d=drawOne();if(d)p.hand.push(d);if(G.unoPending===p.id&&p.hand.length!==1)G.unoPending=null;
+  G.log.push('समय खत्म — '+p.name+' ने 1 कार्ड उठाया, बारी आगे');nextTurn();renderGame();
 }
 let lastDrawAt=0;
 function drawCard(){ // ignore a second tap within 1.2 s (double tap on phones)
@@ -1230,6 +1243,11 @@ function renderLanGame(s,force){
     if(lastLanTurn!==s.current_id&&s.status==='playing'){resetTurnClock();if(s.current_id===s.you.id){sound('turn');speak('आपकी बारी।',true)}}
     lastLanTurn=s.current_id;lastLanDirection=s.direction;lastLanTopPage=s.top?s.top.page:null;
   }
+  if(s.status==='playing'&&typeof s.turn_left==='number'){
+    if(Math.abs(turnSeconds-s.turn_left)>1){turnSeconds=s.turn_left;paintClock()}
+    if(!turnTimer&&s.turn_left>0)resetTurnClock(),turnSeconds=s.turn_left,paintClock();
+    if(s.turn_left===0&&net==='online'&&Date.now()-(renderLanGame._toT||0)>2000){renderLanGame._toT=Date.now();onTurnTimeout()}
+  }
   show('game');
   let n=s.players.length,myIdx=Math.max(0,s.players.findIndex(x=>x.id===s.you.id));
   let myTurn=s.status==='playing'&&s.current_id===s.you.id;
@@ -1286,6 +1304,7 @@ async function fbInit(){
     if(!firebase.apps.length)firebase.initializeApp(window.FIREBASE_CONFIG);
     await firebase.auth().signInAnonymously();
     ONLINE.db=firebase.database();
+    try{ONLINE.db.ref('.info/serverTimeOffset').on('value',s=>{ONLINE.offset=s.val()||0})}catch(e){}
   })();
   try{await ONLINE.ready}catch(e){ONLINE.ready=null;throw Error(e&&e.message?e.message:'Firebase se connect nahi ho paya. Internet check kijiye.')}
 }
@@ -1314,7 +1333,8 @@ function oNorm(g){
   if(g.match){g.match.totals=g.match.totals||{}}
   return g;
 }
-function oAdvance(g,steps=1){delete g.drawn;let n=g.players.length;g.turn=(g.turn+g.direction*steps+n*4)%n}
+function sNow(){return Date.now()+(ONLINE.offset||0)}
+function oAdvance(g,steps=1){delete g.drawn;g.turn_at=sNow();let n=g.players.length;g.turn=(g.turn+g.direction*steps+n*4)%n}
 function oReshuffle(g){if(!g.deck.length&&g.discard.length>1){let top=g.discard.pop();g.deck=shuffle(g.discard);g.discard=[top]}}
 function oDraw(g){oReshuffle(g);return g.deck.length?g.deck.pop():null}
 function oStart(g,first){
@@ -1323,7 +1343,7 @@ function oStart(g,first){
   let k=deck.findIndex(c=>topicOf(c)>0),top=deck.splice(k,1)[0]; // open with a knowledge card
   delete g.pending;delete g.uno_pending;delete g.drawn;delete g.winner;delete g.score_rows;
   Object.assign(g,{status:'playing',deck,discard:[top],turn:first%players.length,direction:1,color:cardColor(top),
-    message:'खेल शुरू!',log:['खेल शुरू! पहला कार्ड: '+cardName(top)]});
+    message:'खेल शुरू!',log:['खेल शुरू! पहला कार्ड: '+cardName(top)],turn_at:sNow()});
 }
 function oRecord(g){
   let m=g.match,winner=g.players.find(p=>p.name===g.winner),rows=[],earned=0;
@@ -1370,7 +1390,8 @@ function oState(g,me){
     you:you?{id:you.id,name:you.name,hand:you.hand}:{name:'spectator',hand:[]},winner:g.winner||null,score_rows:g.score_rows||null,
     leaderboard:lb,match:g.match?{target:g.match.target,kp:g.match.kp,round:g.match.round,over:!!g.match.over,totals}:null,
     needs_color:!!(g.pending&&g.pending.player===me),drawn:g.drawn===me&&!!you,
-    uno_open:g.uno_pending?byId(g.uno_pending):null,uno_open_me:g.uno_pending===me});
+    uno_open:g.uno_pending?byId(g.uno_pending):null,uno_open_me:g.uno_pending===me,
+    turn_at:g.turn_at||0,turn_left:Math.max(0,Math.round(TURN_SECONDS-(sNow()-(g.turn_at||sNow()))/1000))});
 }
 /* run one change as a Firebase transaction; fn may throw a message for the player */
 async function oTx(code,fn){
@@ -1515,6 +1536,16 @@ async function onlineApi(path,data){
       if(g.status!=='finished'||!g.match||g.match.over)throw Error('Agla round nahi — match khatam ho gaya.');
       if(g.players.length<2)throw Error('Kam se kam 2 players chahiye.');
       g.match.round++;oStart(g,g.match.first||0);return;
+    }
+    if(path==='timeout'){   // any player's device may report it; only the first report counts
+      if(g.status!=='playing'||g.turn_at!==data.expect||sNow()-g.turn_at<TURN_SECONDS*1000)return;
+      let c=g.players[g.turn],pend=g.pending;
+      if(pend&&pend.player===c.id){let col=bestColorOf(c.hand);g.color=col;delete g.pending;
+        if(pend.value==='+4'){oAdvance(g);let t=g.players[g.turn];for(let i=0;i<4;i++){let d=oDraw(g);if(d)t.hand.push(d)}g.log.push(t.name+' ने 4 कार्ड उठाए, बारी छूटी');oAdvance(g)}else oAdvance(g);
+        g.message='समय खत्म — '+c.name+' के लिए आरा चुना: '+ARA_NAME[colors.indexOf(col)]}
+      else if(g.drawn===c.id){g.message='समय खत्म — '+c.name+' की बारी आगे';oAdvance(g)}
+      else{let d=oDraw(g);if(d)c.hand.push(d);if(g.uno_pending===c.id&&c.hand.length!==1)delete g.uno_pending;g.message='समय खत्म — '+c.name+' ने 1 कार्ड उठाया, बारी आगे';oAdvance(g)}
+      g.log.push(g.message);return;
     }
     if(path!=='action')throw Error('Unknown action.');
     if(g.status!=='playing')throw Error('Game abhi chal nahi raha.');
