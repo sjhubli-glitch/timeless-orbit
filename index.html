@@ -21,7 +21,7 @@ html,body{margin:0;min-height:100%}
 body{font-family:"Segoe UI","Nirmala UI","Noto Sans Devanagari",Arial,sans-serif;color:var(--ink);
   background:radial-gradient(ellipse at 50% 0%,#fffdf8 0,#efe8da 65%,#e1d6c3 100%) fixed;}
 .hidden{display:none!important}
-button{font:inherit;cursor:pointer}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 20px;
   border-radius:999px;border:1px solid #b99359;background:linear-gradient(160deg,#25704f,#164a35);color:#fff;
   font-weight:700;letter-spacing:.02em;box-shadow:0 3px 0 #0c3527,0 6px 12px #193c2b22;transition:transform .1s,filter .1s}
@@ -384,6 +384,26 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
 .seat.next .next-tag{display:inline-block}
 .seat.active .next-tag{display:none}
 
+
+/* seat glows gold when it is that player's turn (like playable cards) */
+.seat.active{outline:none;border-color:#e7b84a;background:#fff4d2;box-shadow:0 0 0 3px #e7b84a,0 0 22px #e7b84acc;animation:seatglow 1.4s ease-in-out infinite}
+@keyframes seatglow{50%{box-shadow:0 0 0 5px #f6dfa0,0 0 34px #e7b84a}}
+.seat.active .fan i{box-shadow:0 0 0 1px #e7b84a,0 2px 6px #b8872d88}
+/* less text */
+#notice{transition:opacity .8s}
+#notice.old{opacity:.0}
+.handbar .star{font:700 14px "Segoe UI","Nirmala UI",sans-serif}
+@media (max-width:760px){
+  .bottom .log{display:none}
+  #reader{display:none}
+  #reader.show{display:flex}
+  .seat .pts{display:none}
+  :root{--hand-h:min(29vh,210px)}
+  .pile-sub{display:none}
+  #turnInfo{display:none}
+  .topbar .info{grid-template-columns:auto 1fr auto auto}
+}
+
 </style>
 <!-- Online mode (internet): Firebase. Loaded with defer, so the offline modes work without internet. -->
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -510,7 +530,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-b</b></footer>
+<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-c</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -947,12 +967,12 @@ function renderGame(){
   let busy=G.over||!!G.pending||G.needReveal;
   paintTable(G.discard[G.discard.length-1],G.color,G.deck.length,!busy);
   $('hand').classList.toggle('myturn',!G.over&&!G.needReveal&&!G.pending);
-  $('handTitle').innerHTML=(G.over?'':'<span class="turnbadge">▶ '+esc(me.name)+' की बारी</span>')+esc(me.name)+"'s cards <small>· "+me.hand.length+' in hand · <span class="star">⭐ '+totalOf(me.name)+' अंक</span></small>';
+  $('handTitle').innerHTML=(G.over?esc(me.name):'<span class="turnbadge">▶ '+esc(me.name)+' की बारी</span>')+' <span class="star">⭐ '+totalOf(me.name)+'</span>';
   $('roundInfo').textContent='Round '+G.match.round+(G.match.target>0?' · लक्ष्य '+G.match.target:'');
   if(G.needReveal&&!G.over){$('hand').innerHTML='<div class="empty">Cards hidden — waiting for '+esc(me.name)+'</div>';paintReader()}
   else paintHand(me.hand,true,busy,G.drawn);
   setDrawLabel(G.drawn);
-  $('notice').textContent=G.over?G.winner+' wins the journey!':G.log[G.log.length-1];
+  if(!G.needReveal||G.over)setNotice(G.over?G.winner+' जीते!':G.log[G.log.length-1]);
   $('gameLog').innerHTML=G.log.slice(-10).reverse().map(x=>'• '+esc(x)).join('<br>');
   $('colorPick').classList.toggle('hidden',!G.pending||G.over);
   // hand-over overlay
@@ -1036,6 +1056,7 @@ function paintReader(){
     (mine||!hand.length?'':`<div class="r-hint">${audioPrefs.twotap?'अपना कार्ड पढ़ने के लिए उस पर एक बार टैप करें':'कार्ड पर माउस रखें — यहाँ बड़ा दिखेगा'}</div>`);
   html=html;
   if(el._last!==html){el.innerHTML=html;el._last=html}
+  el.classList.toggle('show',!!mine);
   el.dataset.page=c.page;
 }
 function readerCard(){let p=Number($('reader').dataset.page);let h=myHand().find(x=>x.page===p);if(h)return h;let t=topCardNow();return t&&t.page===p?t:null}
@@ -1108,7 +1129,10 @@ function chooseLocalColor(c){
   if(val==='+4')penalty(4);else nextTurn();
   renderGame();
 }
-function drawCard(){if(lan)return drawLan();drawLocal()}
+let lastDrawAt=0;
+function drawCard(){ // ignore a second tap within 1.2 s (double tap on phones)
+  let now=Date.now();if(now-lastDrawAt<1200)return;lastDrawAt=now;
+  if(lan)return drawLan();drawLocal()}
 function drawLocal(){
   if(!G||G.over||G.pending)return;
   if(G.needReveal){$('handover').classList.remove('hidden');return}
@@ -1136,7 +1160,8 @@ function catchUno(){
   let d=drawOne();if(d)t.hand.push(d);G.unoPending=null;
   G.log.push(t.name+' ने जय जिनेन्द्र नहीं बोला — पेनल्टी: १ कार्ड');sound('draw');speak(t.name+' ने जय जिनेन्द्र नहीं बोला। एक कार्ड पेनल्टी।');renderGame();
 }
-function notice(t){$('notice').textContent=t}
+function setNotice(t){let el=$('notice');if(el._msg===t)return;el._msg=t;notice(t)}
+function notice(t){let el=$('notice');if(el.textContent!==t||el.classList.contains('old')){el.textContent=t;el.classList.remove('old');clearTimeout(notice._t);notice._t=setTimeout(()=>el.classList.add('old'),3500)}}
 function newGame(){if(lan){if(net==='online'){leaveRoom().then(()=>showMode('online'));return}location.reload();return}if(!G)return;let m=G.match,names=G.players.map(p=>p.name);initGame(names,G.first||0,{target:m.target,kp:m.kp,totals:Object.fromEntries(names.map(n=>[n,0])),round:1,over:false})}
 function nextRound(){if(lan){api('next',{code:room,player_id:pid}).then(r=>{$('scorePanel').classList.add('hidden');renderLanGame(r.state,true)}).catch(lanError);return}
   if(!G)return;let m=G.match;initGame(G.players.map(p=>p.name),G.first||0,{...m,round:m.round+1,over:false})}
@@ -1161,7 +1186,7 @@ function renderScores(winner,rows,stats,m,isHost){
 
 /* ---------- Wi-Fi mode: local Python host is the referee ---------- */
 async function api(path,data={}){if(net==='online')return onlineApi(path,data);let r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});let j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}
-function lanError(e){let m=e&&e.message||String(e);if(!$('game').classList.contains('hidden')){notice(m);sound('error')}else if(!$('lobby').classList.contains('hidden'))$('lobbyMsg').textContent=m;else $('lanMessage').textContent=m}
+function lanError(e){let m=e&&e.message||String(e);if(!m)return;if(!$('game').classList.contains('hidden')){notice(m);sound('error')}else if(!$('lobby').classList.contains('hidden'))$('lobbyMsg').textContent=m;else $('lanMessage').textContent=m}
 async function createRoom(){try{let name=$('playerName').value.trim(),mobile=$('playerMobile').value.trim();if(!name)throw Error('Enter your name');if(!/^\d{10}$/.test(mobile))throw Error('Enter a valid 10-digit mobile number');let r=await api('create',{name,mobile});room=r.code;pid=r.player_id;lan=true;G=null;showLobby(r.state,true);startPoll()}catch(e){$('lanMessage').textContent=e.message}}
 async function quickJoin(){try{let name=$('playerName').value.trim(),mobile=$('playerMobile').value.trim();if(!name)throw Error('Apna naam likhiye');if(!/^\d{10}$/.test(mobile))throw Error('10 ank ka mobile number likhiye');
   $('lanMessage').textContent='Khaali room dhoondh rahe hain…';
@@ -1217,12 +1242,12 @@ function renderLanGame(s,force){
   let meP=s.players[myIdx]||{count:0};
   $('roundInfo').textContent=s.match?'Round '+s.match.round+(s.match.target>0?' · लक्ष्य '+s.match.target:''):'';
   $('hand').classList.toggle('myturn',myTurn&&!s.needs_color);
-  $('handTitle').innerHTML=(myTurn?'<span class="turnbadge">▶ आपकी बारी</span>':(s.status==='playing'?'<span class="waitbadge">⏳ '+esc(s.current_name)+' की बारी</span>':''))+'Your cards · '+esc(s.you.name)+' <small>· '+(s.you.hand||[]).length+' in hand · <span class="star">⭐ '+totalOf(s.you.name)+' अंक</span>'+(myTurn?' · <b style="color:#7a101b">YOUR TURN</b>':'')+'</small>';
+  $('handTitle').innerHTML=(myTurn?'<span class="turnbadge">▶ आपकी बारी</span>':(s.status==='playing'?'<span class="waitbadge">⏳ '+esc(s.current_name)+' की बारी</span>':esc(s.you.name)))+' <span class="star">⭐ '+totalOf(s.you.name)+'</span>';
   let key=JSON.stringify((s.you.hand||[]).map(c=>c.page))+'|'+myTurn+'|'+s.color+'|'+(s.top&&s.top.page)+'|'+s.needs_color;
   key+='|'+!!s.drawn;
   if(force||key!==lastHandKey){paintHand(s.you.hand||[],myTurn,!!s.needs_color,!!s.drawn);lastHandKey=key}else paintReader();
   setDrawLabel(myTurn&&!!s.drawn);
-  $('notice').textContent=s.message||'Play a matching card or draw.';
+  setNotice(s.message||'');
   $('gameLog').innerHTML=(s.log||[]).slice(-10).reverse().map(x=>'• '+esc(x)).join('<br>');
   $('colorPick').classList.toggle('hidden',!s.needs_color);
   $('handover').classList.add('hidden');
@@ -1520,11 +1545,12 @@ async function onlineApi(path,data){
     }
     if(a==='draw'){
       if(g.pending)throw Error('Pehle aara (rang) chuniye.');
+      if(g.drawn===me&&Date.now()-(g.drawn_at||0)<1200)throw Error('');
       if(g.drawn===me){g.log.push(p.name+' ने Pass किया');g.message=p.name+' ने Pass किया';oAdvance(g);return}
       if(g.uno_pending&&g.uno_pending!==me)delete g.uno_pending;
       let d=oDraw(g);if(d)p.hand.push(d);
       g.log.push(p.name+' ने कार्ड उठाया');
-      if(d&&isLegal(d,g.discard[g.discard.length-1],g.color)){g.drawn=me;g.message=p.name+' ने कार्ड उठाया — मैच करता है: चलिए या Pass'}
+      if(d&&isLegal(d,g.discard[g.discard.length-1],g.color)){g.drawn=me;g.drawn_at=Date.now();g.message=p.name+' ने कार्ड उठाया — मैच करता है: चलिए या Pass'}
       else{g.message=p.name+' ने कार्ड उठाया';oAdvance(g)}
       return;
     }
