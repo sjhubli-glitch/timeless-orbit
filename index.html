@@ -644,7 +644,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.15-f</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.15-g</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -750,7 +750,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
 <ul class="app-help">
 <li><b>आरा = रंग:</b> <span class="sw c-brown"></span>१ला आरा · <span class="sw c-green"></span>२रा · <span class="sw c-blue"></span>३रा · <span class="sw c-pink"></span>४था · <span class="sw c-purple"></span>५वां · <span class="sw c-olive"></span>छट्ठा आरा</li>
 <li><b>बात</b> = कार्ड का विषय (नाम, आहार की मात्रा, निवास स्थान …)। एक ही बात दूसरे आरे में भी खेल सकते हैं।</li>
-<li>एक कार्ड बचने पर तुरंत <b>“जय जिनेन्द्र”</b> बटन दबाइए। दूसरा खिलाड़ी <b>“🚨 नहीं बोला!”</b> दबाए तो १ कार्ड पेनल्टी।</li>
+<li><b>“जय जिनेन्द्र” बटन:</b> सबसे सुरक्षित — अपनी बारी में <b>2 कार्ड</b> हों और एक मैच करता हो, तो <b>पहले जय जिनेन्द्र दबाइए, फिर कार्ड चलिए</b>। (कोई कार्ड मैच न करे तो पहले कार्ड उठाइए।) भूल गए तो एक कार्ड बचते ही तुरंत दबाइए — उससे पहले कोई भी खिलाड़ी <b>“🚨 नहीं बोला!”</b> दबा दे तो आपको १ कार्ड पेनल्टी। अगला खिलाड़ी चाल चल दे तो फिर पकड़ नहीं सकते।</li>
 <li>कार्ड उठाने के बाद वह MATCH करे तो खेलिए, नहीं तो <b>Pass</b> दबाइए।</li>
 <li><b>हर बारी के लिए 45 सेकंड।</b> समय खत्म होने पर 1 कार्ड अपने आप उठ जाएगा और बारी आगे चली जाएगी।</li>
 <li>📖 पढ़िए पैनल में कार्ड बड़े अक्षरों में दिखता है · 🔊 सुनिए · 📚 सभी आरे।</li>
@@ -1025,7 +1025,7 @@ setInterval(()=>{if(audioCtx)musicUpdate()},1500);
 ['visibilitychange','focus','blur'].forEach(ev=>window.addEventListener(ev,()=>{if(audioCtx)musicUpdate()}));
 function speak(text,queue){if(!audioPrefs.master||!audioPrefs.voice||!('speechSynthesis'in window)||!audioHere())return;try{if(!queue)speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang='hi-IN';u.rate=.94;u.pitch=1;u.volume=audioPrefs.volume;speechSynthesis.speak(u)}catch(e){}}
 function announce(kind,player){
-  const messages={start:'जय जिनेन्द्र। टाइमलेस ऑर्बिट शुरू करते हैं।',reverse:'रिवर्स! खेलने की दिशा बदल गई।',draw:'कार्ड उठाइए।',plus2:'दो कार्ड उठाइए।',plus4:'चार कार्ड उठाइए।',skip:'स्किप! अगली बारी।',pass:'पास।',uno:'जय जिनेन्द्र! एक कार्ड बचा है।',win:(player||'')+' विजेता हैं। बहुत बहुत बधाई!',turn:(player||'')+' की बारी।'};
+  const messages={start:'जय जिनेन्द्र। टाइमलेस ऑर्बिट शुरू करते हैं।',reverse:'रिवर्स! खेलने की दिशा बदल गई।',draw:'कार्ड उठाइए।',plus2:'दो कार्ड उठाइए।',plus4:'चार कार्ड उठाइए।',skip:'स्किप! अगली बारी।',pass:'पास।',uno:'जय जिनेन्द्र!',win:(player||'')+' विजेता हैं। बहुत बहुत बधाई!',turn:(player||'')+' की बारी।'};
   if(messages[kind])speak(messages[kind],kind==='turn'||kind==='draw');
 }
 function clockActive(){if(lan)return !!S&&S.status==='playing';return !!G&&!G.over&&!G.needReveal}
@@ -1093,7 +1093,7 @@ function startPass(){let n=+$('passCount').value,names=Array.from({length:n},(_,
   hideBetween=$('hideBetween').checked;lan=false;S=null;
   initGame(names,+$('passFirst').value||0,{target:+$('passTarget').value,kp:+$('passKp').value,totals:Object.fromEntries(names.map(n=>[n,0])),round:1,over:false})}
 function current(){return G.players[G.turn]}
-function nextTurn(skip=0){
+function nextTurn(skip=0){G.unoSaid=null;
   G.turn=(G.turn+G.dir*(1+skip)+G.players.length*4)%G.players.length;G.drawn=false;
   if(hideBetween&&G.players.length>1){G.needReveal=true;stopTurnClock();turnSeconds=TURN_SECONDS;paintClock()} else resetTurnClock();
 }
@@ -1309,7 +1309,8 @@ function playCardLocal(i){
   p.hand.splice(i,1);G.discard.push(c);if(cardColor(c)!=='wild')G.color=cardColor(c);G.log.push(p.name+' ने चला: '+cardName(c));sound('card');autoRead(c);
   if(c.v==='REV'){sound('reverse');announce('reverse')}else if(c.v==='SKIP'){sound('skip');announce('skip')}else if(c.v==='+2'){sound('plus2');announce('plus2')}else if(c.v==='+4'){sound('plus4');announce('plus4')}
   if(p.hand.length===0){finishLocal(p);return}
-  if(p.hand.length===1){G.unoPending=p.id;G.log.push(p.name+' के पास एक कार्ड बचा — जय जिनेन्द्र बोलिए!')}
+  if(p.hand.length===1){if(G.unoSaid===p.id)G.log.push(p.name+' ने जय जिनेन्द्र पहले ही बोल दिया ✅');else{G.unoPending=p.id;G.log.push(p.name+' के पास एक कार्ड बचा — जय जिनेन्द्र बोलिए!')}}
+  G.unoSaid=null;
   if(cardColor(c)==='wild'){G.pending={value:c.v};renderGame();return}
   applyEffect(c);
 }
@@ -1355,7 +1356,7 @@ function drawLocal(){
   let p=current();
   if(G.drawn){G.log.push(p.name+' ने Pass किया');announce('pass');nextTurn();renderGame();return}
   if(G.unoPending&&G.unoPending!==p.id)G.unoPending=null;
-  let d=drawOne();if(d)p.hand.push(d);
+  G.unoSaid=null;let d=drawOne();if(d)p.hand.push(d);
   sound('draw');announce('draw');
   if(d&&legal(d)){G.drawn=true;G.log.push(p.name+' ने कार्ड उठाया — मैच करता है: चलिए या Pass');}
   else{G.log.push(p.name+(d?' ने कार्ड उठाया':' — कार्ड खत्म, बारी आगे'));nextTurn()}
@@ -1364,9 +1365,11 @@ function drawLocal(){
 function callUno(){
   if(lan)return unoLan();
   if(!G||G.over)return;
-  let p=G.players.find(x=>x.id===G.unoPending);
+  let p=G.players.find(x=>x.id===G.unoPending),me=current();
   if(p&&p.hand.length===1){G.log.push(p.name+' ने जय जिनेन्द्र बोला!');sound('uno');announce('uno');G.unoPending=null}
-  else {G.log.push('जय जिनेन्द्र तभी बोलें जब एक कार्ड बचा हो।');sound('error')}
+  else if(!G.pending&&me.hand.length===2&&me.hand.some((c,i)=>(!G.drawn||i===me.hand.length-1)&&legal(c))){G.unoSaid=me.id;G.log.push(me.name+' ने जय जिनेन्द्र बोला!');sound('uno');announce('uno')}
+  else if(me.hand.length===2){G.log.push('अभी कोई card match नहीं करता — पहले card उठाइए।');sound('error');notice('अभी आपका कोई card match नहीं करता — पहले card उठाइए।')}
+  else {G.log.push('जय जिनेन्द्र तभी बोलें जब 2 card हों (और एक match करे) या 1 card बचा हो।');sound('error')}
   renderGame();
 }
 function catchUno(){
@@ -1462,7 +1465,7 @@ function renderLanGame(s,force){
     if(s.message!==renderLanGame._m){let m=s.message||'',me=s.you&&s.you.name;
       if(renderLanGame._m!==undefined){
         if(/ने Pass किया$/.test(m))announce('pass');
-        else if(/ने जय जिनेन्द्र बोला!$/.test(m)&&!m.startsWith(me+' '))speak(m.replace('!','। एक कार्ड बचा है।'));   // others hear it too
+        else if(/ने जय जिनेन्द्र बोला!$/.test(m)&&!m.startsWith(me+' '))speak(m.replace('!','।'));   // others hear it too
         else if(/ने पकड़ा:/.test(m)){sound('draw');speak('पकड़ा गया! जय जिनेन्द्र नहीं बोला — पेनल्टी, एक कार्ड।')}}
       renderLanGame._m=m}
     if(lastLanTopPage!==null&&s.top&&s.top.page!==lastLanTopPage){sound('card');autoRead(s.top);if(s.top.v==='+2'){sound('plus2');announce('plus2')}else if(s.top.v==='+4'){sound('plus4');announce('plus4')}else if(s.top.v==='SKIP'){sound('skip');announce('skip')}else if(s.top.v==='REV'){sound('reverse')}else if(s.top.v==='WILD'){sound('wild')}}
@@ -1612,14 +1615,14 @@ function oNorm(g){
   return g;
 }
 function sNow(){return Date.now()+(ONLINE.offset||0)}
-function oAdvance(g,steps=1){delete g.drawn;g.turn_at=sNow();let n=g.players.length;g.turn=(g.turn+g.direction*steps+n*4)%n}
+function oAdvance(g,steps=1){delete g.uno_said;delete g.drawn;g.turn_at=sNow();let n=g.players.length;g.turn=(g.turn+g.direction*steps+n*4)%n}
 function oReshuffle(g){if(!g.deck.length&&g.discard.length>1){let top=g.discard.pop();g.deck=shuffle(g.discard);g.discard=[top]}}
 function oDraw(g){oReshuffle(g);return g.deck.length?g.deck.pop():null}
 function oStart(g,first){
   let deck=makeDeck(),players=g.players;
   players.forEach(p=>p.hand=deck.splice(0,5));          // official rule: 5 cards each
   let k=deck.findIndex(c=>topicOf(c)>0),top=deck.splice(k,1)[0]; // open with a knowledge card
-  delete g.pending;delete g.uno_pending;delete g.drawn;delete g.winner;delete g.score_rows;
+  delete g.pending;delete g.uno_pending;delete g.uno_said;delete g.drawn;delete g.winner;delete g.score_rows;
   Object.assign(g,{status:'playing',deck,discard:[top],turn:first%players.length,direction:1,color:cardColor(top),
     message:'खेल शुरू!',log:['खेल शुरू! पहला कार्ड: '+cardName(top)],turn_at:sNow()});
 }
@@ -1649,7 +1652,8 @@ function oPlay(g,p,idx){
   p.hand.splice(idx,1);g.discard.push(c);if(cardColor(c)!=='wild')g.color=cardColor(c);
   g.message=p.name+' ने चला: '+cardName(c);g.log.push(g.message);
   if(!p.hand.length){g.status='finished';g.winner=p.name;g.message=p.name+' ने Round जीता!';oRecord(g);return false}
-  if(p.hand.length===1){g.uno_pending=p.id;g.message+=' · एक कार्ड बचा — जय जिनेन्द्र बोलिए!'}
+  if(p.hand.length===1){if(g.uno_said===p.id)g.message+=' · जय जिनेन्द्र पहले ही बोल दिया ✅';else{g.uno_pending=p.id;g.message+=' · एक कार्ड बचा — जय जिनेन्द्र बोलिए!'}}
+  delete g.uno_said;
   if(cardColor(c)==='wild'){g.pending={player:p.id,value:c.v};return true}
   oEffect(g,c);return false;
 }
@@ -1882,7 +1886,13 @@ async function onlineApi(path,data){
       g.message=p.name+' ने पकड़ा: '+t.name+' ने जय जिनेन्द्र नहीं बोला — पेनल्टी 1 कार्ड';g.log.push(g.message);return;
     }
     if(a==='uno'){
-      if(g.uno_pending!==me||p.hand.length!==1)throw Error('जय जिनेन्द्र तभी बोलें जब आपके पास एक कार्ड बचा हो।');
+      // say it early: your turn, 2 cards, and one of them can be played now
+      if(g.uno_pending!==me&&p.hand.length===2&&g.players[g.turn].id===me&&!g.pending){
+        let top=g.discard[g.discard.length-1],can=p.hand.some((c,i)=>(g.drawn!==me||i===p.hand.length-1)&&isLegal(c,top,g.color));
+        if(!can)throw Error('अभी आपका कोई card match नहीं करता — पहले card उठाइए।');
+        g.uno_said=me;g.message=p.name+' ने जय जिनेन्द्र बोला!';g.log.push(g.message);return;
+      }
+      if(g.uno_pending!==me||p.hand.length!==1)throw Error('जय जिनेन्द्र तभी बोलें जब आपके पास 2 card हों (और एक match करे) या 1 card बचा हो।');
       delete g.uno_pending;g.message=p.name+' ने जय जिनेन्द्र बोला!';g.log.push(g.message);return;
     }
     if(g.players[g.turn].id!==me)throw Error('Abhi aapki baari nahi hai.');
@@ -1895,6 +1905,7 @@ async function onlineApi(path,data){
       g.message=p.name+' ने आरा बदला: '+ARA_NAME[colors.indexOf(data.color)];g.log.push(g.message);return;
     }
     if(a==='draw'){
+      delete g.uno_said;
       if(g.pending)throw Error('Pehle aara (rang) chuniye.');
       if(g.drawn===me&&Date.now()-(g.drawn_at||0)<1200)throw Error('');
       if(g.drawn===me){g.log.push(p.name+' ने Pass किया');g.message=p.name+' ने Pass किया';oAdvance(g);return}
