@@ -580,7 +580,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-f</b></footer>
+<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-g</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1510,14 +1510,17 @@ async function oMergeCheck(){
     for(const [code] of better){
       let pres=(await oRef(code).child('p').once('value')).val()||{};
       if(!Object.keys(pres).length&&Date.now()-(opens[code].created||0)>20000){ONLINE.db.ref('open/'+code).remove();continue}
-      let old=room,oldPid=pid;
-      try{
-        let r=await oJoin(code,ONLINE.name||S.you.name,ONLINE.mh,true,pres);
-        try{await oTx(old,g=>{g.players=g.players.filter(x=>x.id!==oldPid)});ONLINE.db.ref('rooms/'+old+'/p/'+oldPid).remove();ONLINE.db.ref('open/'+old).remove()}catch(e){}
-        room=r.code;pid=r.player_id;lastLobbyQuick=true;S=null;
-        $('lobbyMsg').textContent='Aapko doosre khiladiyon wale room mein jod diya gaya.';
-        showLobby(r.state,r.state.host_id===pid);refreshLan();return;
-      }catch(e){if(!e.skip)throw e}
+      let old=room,oldPid=pid,myName=ONLINE.name||S.you.name,left=false;
+      // 1) leave my room ONLY if it is still waiting and I am still alone in it (someone may have just joined)
+      await oTx(old,g=>{left=false;if(g.status==='lobby'&&g.players.length===1&&g.players[0].id===oldPid){g.players=[];left=true}});
+      if(!left)return;
+      let r;
+      try{r=await oJoin(code,myName,ONLINE.mh,true,pres)}
+      catch(e){r=await oJoin(old,myName,ONLINE.mh,true,null);if(r.code===old){room=r.code;pid=r.player_id;return}}  // could not move: go back
+      try{ONLINE.db.ref('rooms/'+old+'/p/'+oldPid).remove();ONLINE.db.ref('open/'+old).remove()}catch(e){}
+      room=r.code;pid=r.player_id;lastLobbyQuick=true;S=null;
+      $('lobbyMsg').textContent='Aapko doosre khiladiyon wale room mein jod diya gaya.';
+      showLobby(r.state,r.state.host_id===pid);refreshLan();return;
     }
   }catch(e){}finally{oMergeCheck.busy=false}
 }
