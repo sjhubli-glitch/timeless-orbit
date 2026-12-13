@@ -647,7 +647,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-l</b></footer>
+<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-m</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1634,7 +1634,12 @@ async function oMergeCheck(){
   if(net!=='online'||!S||S.status!=='lobby'||!S.quick||S.players.length!==1||oMergeCheck.busy)return;
   if(Date.now()-(oMergeCheck.last||0)<2500)return;oMergeCheck.last=Date.now();oMergeCheck.busy=true;
   try{
-    let opens=await oOpenRooms(),mine=opens[room]||{created:(ONLINE.cache&&ONLINE.cache.g&&ONLINE.cache.g.created)||Date.now(),count:1};
+    let opens=await oOpenRooms();
+    // my room may have been taken off the waiting list while my phone was offline for a moment — put it back,
+    // so a player waiting alone in another room can still find me
+    let myg=ONLINE.cache&&ONLINE.cache.g;
+    if(myg&&myg.status==='lobby'&&myg.code===room&&(!opens[room]||opens[room].count!==1)){await oOpenSync(oNorm(JSON.parse(JSON.stringify(myg))));opens=await oOpenRooms()}
+    let mine=opens[room]||{created:(ONLINE.cache&&ONLINE.cache.g&&ONLINE.cache.g.created)||Date.now(),count:1};
     let better=Object.entries(opens).filter(([c,v])=>c!==room&&(v.count||0)>=1&&(v.count||0)<4&&
       ((v.count||0)>1||(v.created||0)<mine.created||((v.created||0)===mine.created&&c<room)))
       .sort((a,b)=>(b[1].count-a[1].count)||(a[1].created-b[1].created));
