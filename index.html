@@ -568,7 +568,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
 </section>
 
 <section id="lobby" class="panel hidden">
-  <div class="topline"><span>ROOM <b id="roomLabel"></b></span><span id="lobbyCount"></span></div>
+  <div class="topline"><span>🛕 <b id="roomLabel"></b></span><span id="lobbyCount"></span></div>
   <h2>Lobby</h2><div id="lobbyPlayers" class="players"></div>
   <div class="row" style="margin-top:12px"><button class="btn" id="readyBtn" onclick="toggleReady()">I'm Ready</button><button class="btn" id="startBtn" onclick="startLan()">Start Game (Host)</button><button class="btn light hidden" id="inviteBtn" onclick="copyInvite()">🔗 Link copy करें</button><button class="btn light" onclick="leaveRoom()">Leave</button></div>
   <div class="row" id="lanFirstRow"><label for="lanFirst" style="flex:0 0 auto">कौन शुरू करेगा? <span class="muted">(सबसे छोटा खिलाड़ी)</span></label><select id="lanFirst" onchange="saveLobbySettings()"></select></div>
@@ -647,7 +647,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-k</b></footer>
+<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-l</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1349,7 +1349,7 @@ function setNotice(t){let el=$('notice');if(el._msg===t)return;el._msg=t;notice(
 function notice(t){let el=$('notice');if(el.textContent!==t||el.classList.contains('old')){el.textContent=t;el.classList.remove('old');clearTimeout(notice._t);notice._t=setTimeout(()=>el.classList.add('old'),3500)}}
 function newGame(){if(lan){if(net==='online'){leaveRoom().then(()=>showMode('online'));return}location.reload();return}if(!G)return;let m=G.match,names=G.players.map(p=>p.name);initGame(names,G.first||0,{target:m.target,kp:m.kp,totals:Object.fromEntries(names.map(n=>[n,0])),round:1,over:false})}
 async function rematch(){try{let r=await api('rematch',{code:room,player_id:pid});$('scorePanel').classList.add('hidden');renderLanGame._u=null;lastLanTurn=null;lastLanTopPage=null;lastLanDirection=null;
-  if(net==='online')await oLock(room,pid);show('lobby');$('roomLabel').textContent=room;renderLobby(r.state);$('startBtn').classList.toggle('hidden',!r.is_host||!!(net==='online'&&r.state.quick))}catch(e){lanError(e)}}
+  if(net==='online')await oLock(room,pid);show('lobby');$('roomLabel').textContent=roomText(r.state);renderLobby(r.state);$('startBtn').classList.toggle('hidden',!r.is_host||!!(net==='online'&&r.state.quick))}catch(e){lanError(e)}}
 async function newRoomQuick(){let nm=$('playerName').value,mb=$('playerMobile').value;await leaveRoom();showMode('online');$('playerName').value=nm;$('playerMobile').value=mb;quickJoin()}
 function nextRound(){if(lan){api('next',{code:room,player_id:pid}).then(r=>{$('scorePanel').classList.add('hidden');renderLanGame(r.state,true)}).catch(lanError);return}
   if(!G)return;let m=G.match;initGame(G.players.map(p=>p.name),G.first||0,{...m,round:m.round+1,over:false})}
@@ -1384,7 +1384,7 @@ async function quickJoin(){try{let name=$('playerName').value.trim(),mobile=$('p
   if(r.state.status==='lobby')showLobby(r.state,r.state.host_id===pid);startPoll()}catch(e){$('lanMessage').textContent=e.message}}
 async function joinRoom(){try{let name=$('playerName').value.trim(),mobile=$('playerMobile').value.trim(),code=$('roomCode').value.trim().toUpperCase();if(!name||!code)throw Error('Enter your name and room code');if(!/^\d{10}$/.test(mobile))throw Error('Enter a valid 10-digit mobile number');let r=await api('join',{name,mobile,code});room=r.code||code;pid=r.player_id;lastLobbyQuick=!!r.quick;lan=true;G=null;if(r.state.status==='lobby')showLobby(r.state,false);startPoll()}catch(e){$('lanMessage').textContent=e.message}}
 function showLobby(s,host){show('lobby');$('inviteBtn').classList.toggle('hidden',net!=='online');
-  try{localStorage.setItem('toName',$('playerName').value.trim());localStorage.setItem('toMobile',$('playerMobile').value.trim())}catch(e){}$('roomLabel').textContent=room;$('startBtn').classList.toggle('hidden',!host);renderLobby(s)}
+  try{localStorage.setItem('toName',$('playerName').value.trim());localStorage.setItem('toMobile',$('playerMobile').value.trim())}catch(e){}$('roomLabel').textContent=roomText(s);$('startBtn').classList.toggle('hidden',!host);renderLobby(s)}
 function renderLobby(s){$('lobbyCount').textContent=s.players.length+'/4 players';
   if(net==='online'){S=Object.assign({},s,{you:s.players.find(p=>p.id===pid)||{}});if(s.quick&&s.players.length===1)oMergeCheck()}
   let onl=net==='online';$('readyBtn').classList.toggle('hidden',onl);lastLobbyQuick=!!s.quick;
@@ -1415,7 +1415,7 @@ let busyLan=false;
 async function refreshLan(){
   if(busyLan)return;busyLan=true;
   try{let r=await api('state',{code:room,player_id:pid});
-    if(r.state.status==='lobby'){$('scorePanel').classList.add('hidden');renderLanGame._u=null;lastLanTurn=null;lastLanTopPage=null;lastLanDirection=null;show('lobby');renderLobby(r.state);$('roomLabel').textContent=room;$('startBtn').classList.toggle('hidden',!r.is_host||!!(net==='online'&&r.state.quick))}
+    if(r.state.status==='lobby'){$('scorePanel').classList.add('hidden');renderLanGame._u=null;lastLanTurn=null;lastLanTopPage=null;lastLanDirection=null;show('lobby');renderLobby(r.state);$('roomLabel').textContent=roomText(r.state);$('startBtn').classList.toggle('hidden',!r.is_host||!!(net==='online'&&r.state.quick))}
     else renderLanGame(r.state);
   }catch(e){lanError(e)}finally{busyLan=false}
 }
@@ -1436,7 +1436,7 @@ function renderLanGame(s,force){
   show('game');
   let n=s.players.length,myIdx=Math.max(0,s.players.findIndex(x=>x.id===s.you.id));
   let myTurn=s.status==='playing'&&s.current_id===s.you.id;
-  $('roomInfo').textContent=(net==='online'?'🌐 ':'')+'ROOM '+room;$('hideBtn').classList.add('hidden');
+  $('roomInfo').textContent=(net==='online'?'🌐 ':'')+(s.title?'🛕 '+s.title:'ROOM '+room);$('hideBtn').classList.add('hidden');
   $('turnInfo').textContent=myTurn?(window.matchMedia('(max-width:760px)').matches?'आपकी बारी':'YOUR TURN'):(window.matchMedia('(max-width:760px)').matches?'बारी: ':'TURN: ')+s.current_name;
   $('youInfo').textContent=s.you.name;
   $('directionInfo').textContent=s.direction===1?'↻ Clockwise':'↺ Anti-clockwise';
@@ -1502,9 +1502,19 @@ function oSaveResult(s){
   let key=room+'_'+(s.match.id||'m')+'_r'+s.match.round;if(savedResults[key])return;savedResults[key]=1;
   let me=s.score_rows.find(r=>r.id===pid);if(!me)return;
   let base=ONLINE.db.ref('results/'+key);
-  base.child('info').set({quick:!!s.quick,room,round:s.match.round,over:!!s.match.over,target:s.match.target||0,winner:s.winner||'',at:sNow()}).catch(()=>{});
+  base.child('info').set({quick:!!s.quick,title:s.title||'',room,round:s.match.round,over:!!s.match.over,target:s.match.target||0,winner:s.winner||'',at:sNow()}).catch(()=>{});
   base.child('pl/'+pid).set({name:me.name,mobile:ONLINE.mobile||'',won:!!me.won,earned:me.earned||0,left:me.remaining||0,total:me.total||0}).catch(()=>{});
 }
+/* Rooms are named after the 24 Tirthankars, in order (आदिनाथ … महावीर). After 24 rooms the names repeat as आदिनाथ 2, अजितनाथ 2 … Counting restarts every day. */
+const TIRTH=['आदिनाथ','अजितनाथ','संभवनाथ','अभिनंदननाथ','सुमतिनाथ','पद्मप्रभ','सुपार्श्वनाथ','चंद्रप्रभ','सुविधिनाथ','शीतलनाथ','श्रेयांसनाथ','वासुपूज्य',
+  'विमलनाथ','अनंतनाथ','धर्मनाथ','शांतिनाथ','कुंथुनाथ','अरनाथ','मल्लिनाथ','मुनिसुव्रत','नमिनाथ','नेमिनाथ','पार्श्वनाथ','महावीर'];
+function tirthName(n){n=Math.max(0,n);return TIRTH[n%24]+(n>=24?' '+(Math.floor(n/24)+1):'')}
+async function oNextTitle(){
+  let day=new Date().toISOString().slice(0,10),n=null;
+  try{let r=await ONLINE.db.ref('rooms/_seq/n').transaction(v=>v&&v.day===day?{day,n:v.n+1}:{day,n:1});if(r&&r.committed)n=r.snapshot.val().n-1}catch(e){}
+  return tirthName(n==null?Math.floor(Math.random()*24):n);
+}
+function roomText(st,short){let t=st&&st.title;return t?(short?t:t+' · '+room):room}
 const QUICK_WAIT=60;   // competition room: 2-3 players start after 60 s; 4 players start at once
 const COMP={target:500,kp:10};   // competition rules are fixed — nobody can change them
 function oRef(code){return ONLINE.db.ref('rooms/'+code)}
@@ -1578,7 +1588,7 @@ function oState(g,me){
   let pres=(ONLINE.cache&&ONLINE.code===g.code&&ONLINE.cache.p)||{};
   let players=g.players,you=players.find(p=>p.id===me);
   let byId=id=>{let p=players.find(x=>x.id===id);return p?p.name:id};
-  let s={status:g.status,host_id:g.host_id,quick:!!g.quick,wait_from:g.wait_from||0,players:players.map(p=>({id:p.id,name:p.name,ready:!!p.ready,count:p.hand.length,connected:!!pres[p.id]}))};
+  let s={status:g.status,title:g.title||'',host_id:g.host_id,quick:!!g.quick,wait_from:g.wait_from||0,players:players.map(p=>({id:p.id,name:p.name,ready:!!p.ready,count:p.hand.length,connected:!!pres[p.id]}))};
   if(g.status==='lobby')return s;
   let totals={},lb={};
   if(g.match)Object.entries(g.match.totals||{}).forEach(([id,v])=>totals[byId(id)]=v);
@@ -1648,7 +1658,8 @@ async function oMergeCheck(){
 async function oCreate(name,mh,quick){
   let code;for(let t=0;t<6;t++){code=rid(5,'ABCDEFGHJKLMNPQRSTUVWXYZ23456789');let ex=await oRef(code).child('g').once('value');if(!ex.exists())break}
   let id=rid(12,'abcdefghijklmnopqrstuvwxyz0123456789');
-  let g={code,host_id:id,status:'lobby',created:Date.now(),quick:!!quick,settings:{first:0,kp:10,target:500},players:[{id,name,mh,ready:true,joined:Date.now()}]};
+  let title=await oNextTitle();
+  let g={code,title,host_id:id,status:'lobby',created:Date.now(),quick:!!quick,settings:{first:0,kp:10,target:500},players:[{id,name,mh,ready:true,joined:Date.now()}]};
   await oRef(code).child('g').set(g);oSubscribe(code,id);await oLock(code,id);await oOpenSync(oNorm(g));
   return {code,player_id:id,state:oState(oNorm(g),id),quick:!!quick};
 }
@@ -1843,25 +1854,25 @@ async function adminLogin(){let pin=$('admPin').value.trim();if(!pin){$('admMsg'
   catch(e){$('admMsg').textContent='PIN गलत है (या Firebase Rules अभी नहीं बदले — ADMIN-RESULTS.txt देखिए)।'}}
 function adminListen(){ADM.src='online';$('admMsg').textContent='Online नतीजे — अपने आप ताज़ा होते रहते हैं।';$('admBody').classList.remove('hidden');
   ONLINE.db.ref('results').on('value',snap=>{let all=snap.val()||{},rows=[];
-    Object.entries(all).forEach(([k,v])=>{let i=v.info||{};Object.values(v.pl||{}).forEach(p=>rows.push({key:k,quick:i.quick!==false,at:i.at||0,room:i.room||k.split('_')[0],round:i.round||1,over:!!i.over,target:i.target||0,
+    Object.entries(all).forEach(([k,v])=>{let i=v.info||{};Object.values(v.pl||{}).forEach(p=>rows.push({key:k,quick:i.quick!==false,at:i.at||0,room:i.room||k.split('_')[0],title:i.title||'',round:i.round||1,over:!!i.over,target:i.target||0,
       name:p.name,mobile:p.mobile,won:!!p.won,earned:p.earned||0,left:p.left||0,total:p.total||0}))});
     ADM.rows=rows;adminRender()},e=>{$('admMsg').textContent='नतीजे पढ़ने की अनुमति नहीं — Firebase Rules देखिए (ADMIN-RESULTS.txt)।'})}
 function adminFiltered(){let q=$('admFind').value.trim().toLowerCase(),today=$('admToday').checked,d0=new Date();d0.setHours(0,0,0,0);
   let comp=$('admComp').checked;
-  return ADM.rows.filter(r=>(!comp||ADM.src==='lan'||r.quick)&&(!today||r.at>=d0.getTime())&&(!q||(r.name+' '+r.mobile+' '+r.room).toLowerCase().includes(q))).sort((a,b)=>b.at-a.at||a.key.localeCompare(b.key)||b.total-a.total)}
+  return ADM.rows.filter(r=>(!comp||ADM.src==='lan'||r.quick)&&(!today||r.at>=d0.getTime())&&(!q||(r.name+' '+r.mobile+' '+r.room+' '+(r.title||'')).toLowerCase().includes(q))).sort((a,b)=>b.at-a.at||a.key.localeCompare(b.key)||b.total-a.total)}
 function adminRender(){let rows=adminFiltered();
   let wins=rows.filter(r=>r.over&&r.won);
-  $('admWinners').innerHTML=wins.map(r=>`<div class="wcard"><b>🏆 ${esc(r.name)}</b><div class="mob">📱 ${esc(r.mobile||'—')}</div><div>कुल अंक: <b>${r.total}</b> · Round ${r.round}</div><div class="meta">Room ${esc(r.room)} · ${admTime(r.at)}</div></div>`).join('')||'<div class="muted">अभी कोई Match पूरा नहीं हुआ।</div>';
+  $('admWinners').innerHTML=wins.map(r=>`<div class="wcard"><b>🏆 ${esc(r.name)}</b><div class="mob">📱 ${esc(r.mobile||'—')}</div><div>कुल अंक: <b>${r.total}</b> · Round ${r.round}</div><div class="meta">🛕 ${esc(r.title||r.room)} · ${admTime(r.at)}</div></div>`).join('')||'<div class="muted">अभी कोई Match पूरा नहीं हुआ।</div>';
   let by={};rows.forEach(r=>{let k=r.mobile||r.name;let b=by[k]||(by[k]={name:r.name,mobile:r.mobile,rounds:0,rwins:0,mwins:0,pts:0});b.rounds++;if(r.won){b.rwins++;b.pts+=r.earned}if(r.won&&r.over)b.mwins++});
   let bl=Object.values(by).sort((a,b)=>b.mwins-a.mwins||b.rwins-a.rwins||b.pts-a.pts);
   $('admBoard').innerHTML=bl.length?`<table class="score-table"><tr><th>#</th><th>नाम</th><th>मोबाइल</th><th>Match जीते</th><th>Round जीते</th><th>Round खेले</th><th>जीते अंक</th></tr>`+
     bl.map((b,i)=>`<tr class="${i===0?'won':''}"><td>${i+1}</td><td style="text-align:left">${esc(b.name)}</td><td>${esc(b.mobile||'—')}</td><td>${b.mwins}</td><td>${b.rwins}</td><td>${b.rounds}</td><td>${b.pts}</td></tr>`).join('')+'</table>':'<div class="muted">अभी कोई नतीजा नहीं।</div>';
   $('admRounds').innerHTML=rows.length?`<table class="score-table"><tr><th>समय</th><th>Room</th><th>Round</th><th>नाम</th><th>मोबाइल</th><th>इस Round</th><th>कुल अंक</th><th>Match</th></tr>`+
-    rows.map(r=>`<tr class="${r.won?'won':''}"><td>${admTime(r.at)}</td><td>${r.quick||ADM.src==='lan'?'':'🔒 '}${esc(r.room)}</td><td>${r.round}</td><td style="text-align:left">${r.won?'🏆 ':''}${esc(r.name)}</td><td>${esc(r.mobile||'—')}</td><td>${r.won?'+'+r.earned:'0'}</td><td>${r.total}</td><td>${r.over?(r.won?'विजेता':'पूरा'):'चल रहा'}</td></tr>`).join('')+'</table>':'';
+    rows.map(r=>`<tr class="${r.won?'won':''}"><td>${admTime(r.at)}</td><td>${r.quick||ADM.src==='lan'?'':'🔒 '}${esc(r.title||r.room)}</td><td>${r.round}</td><td style="text-align:left">${r.won?'🏆 ':''}${esc(r.name)}</td><td>${esc(r.mobile||'—')}</td><td>${r.won?'+'+r.earned:'0'}</td><td>${r.total}</td><td>${r.over?(r.won?'विजेता':'पूरा'):'चल रहा'}</td></tr>`).join('')+'</table>':'';
 }
 function adminCsv(){let rows=adminFiltered(),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   let csv='﻿'+['समय','Room','Round','नाम','मोबाइल','इस Round अंक','कुल अंक','Round जीता','Match पूरा'].map(q).join(',')+'\n'+
-    rows.map(r=>[admTime(r.at),r.room,r.round,r.name,"'"+(r.mobile||''),r.won?r.earned:0,r.total,r.won?'हाँ':'',r.over?'हाँ':''].map(q).join(',')).join('\n');
+    rows.map(r=>[admTime(r.at),r.title?r.title+' ('+r.room+')':r.room,r.round,r.name,"'"+(r.mobile||''),r.won?r.earned:0,r.total,r.won?'हाँ':'',r.over?'हाँ':''].map(q).join(',')).join('\n');
   let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='timeless-orbit-results.csv';a.click()}
 if(/[?&]admin(=|&|$)/.test(location.search))window.addEventListener('load',adminOpen);
 
