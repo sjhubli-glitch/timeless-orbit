@@ -647,7 +647,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-j</b></footer>
+<footer>Timeless Orbit · Pass &amp; Play · Wi-Fi · Online · <b>v12.13-k</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -770,6 +770,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   <div id="admBody" class="hidden">
     <div class="tools">
       <label><input type="checkbox" id="admToday" checked onchange="adminRender()"> सिर्फ़ आज</label>
+      <label><input type="checkbox" id="admComp" checked onchange="adminRender()"> सिर्फ़ Competition rooms</label>
       <input type="text" id="admFind" placeholder="नाम / मोबाइल / Room खोजें" oninput="adminRender()">
       <button class="btn light" onclick="adminCsv()">⬇ Excel (CSV) डाउनलोड</button>
       <a class="btn light" href="./">🏠 Game</a>
@@ -1348,7 +1349,7 @@ function setNotice(t){let el=$('notice');if(el._msg===t)return;el._msg=t;notice(
 function notice(t){let el=$('notice');if(el.textContent!==t||el.classList.contains('old')){el.textContent=t;el.classList.remove('old');clearTimeout(notice._t);notice._t=setTimeout(()=>el.classList.add('old'),3500)}}
 function newGame(){if(lan){if(net==='online'){leaveRoom().then(()=>showMode('online'));return}location.reload();return}if(!G)return;let m=G.match,names=G.players.map(p=>p.name);initGame(names,G.first||0,{target:m.target,kp:m.kp,totals:Object.fromEntries(names.map(n=>[n,0])),round:1,over:false})}
 async function rematch(){try{let r=await api('rematch',{code:room,player_id:pid});$('scorePanel').classList.add('hidden');renderLanGame._u=null;lastLanTurn=null;lastLanTopPage=null;lastLanDirection=null;
-  if(net==='online')await oLock(room,pid);show('lobby');$('roomLabel').textContent=room;renderLobby(r.state);$('startBtn').classList.toggle('hidden',!r.is_host)}catch(e){lanError(e)}}
+  if(net==='online')await oLock(room,pid);show('lobby');$('roomLabel').textContent=room;renderLobby(r.state);$('startBtn').classList.toggle('hidden',!r.is_host||!!(net==='online'&&r.state.quick))}catch(e){lanError(e)}}
 async function newRoomQuick(){let nm=$('playerName').value,mb=$('playerMobile').value;await leaveRoom();showMode('online');$('playerName').value=nm;$('playerMobile').value=mb;quickJoin()}
 function nextRound(){if(lan){api('next',{code:room,player_id:pid}).then(r=>{$('scorePanel').classList.add('hidden');renderLanGame(r.state,true)}).catch(lanError);return}
   if(!G)return;let m=G.match;initGame(G.players.map(p=>p.name),G.first||0,{...m,round:m.round+1,over:false})}
@@ -1389,10 +1390,18 @@ function renderLobby(s){$('lobbyCount').textContent=s.players.length+'/4 players
   let onl=net==='online';$('readyBtn').classList.toggle('hidden',onl);lastLobbyQuick=!!s.quick;
   if(onl){let host=s.players.find(p=>p.id===s.host_id);let firstOn=s.players.find(p=>p.connected!==false);
     if((!host||host.connected===false)&&firstOn&&firstOn.id===pid&&!renderLobby._c){renderLobby._c=1;api('claimhost',{code:room,player_id:pid}).finally(()=>renderLobby._c=0)}
+    if(s.quick){   // competition room: nobody controls the start or the rules
+      ['startBtn','lanFirstRow','lanSettings'].forEach(x=>$(x).classList.add('hidden'));
+      let n=s.players.length,left=s.wait_from?Math.max(0,Math.ceil((s.wait_from+QUICK_WAIT*1000-sNow())/1000)):QUICK_WAIT;
+      $('lobbyMsg').innerHTML=n<2?'⏳ <b>दूसरे खिलाड़ी का इंतज़ार…</b><br>कोई आते ही '+QUICK_WAIT+' सेकंड की गिनती शुरू होगी। 4 खिलाड़ी होते ही game तुरंत शुरू।'
+        :n>=4?'✅ चारों खिलाड़ी आ गए — game शुरू हो रहा है…':`⏳ <b>${left} सेकंड</b> में game शुरू होगा (${n} खिलाड़ी)।<br>तब तक और खिलाड़ी आ सकते हैं — 4 होते ही तुरंत शुरू।`;
+      $('lobbyMsg').insertAdjacentHTML('beforeend','<br><span style="font-size:13px">🏆 Competition: 500 अंक तक Match · पहली बारी किसकी — अपने आप (lottery)</span>');
+      if(n>=2&&(n>=4||left<=0||!s.wait_from)&&Date.now()-(renderLobby._a||0)>2000){renderLobby._a=Date.now();api('autostart',{code:room,player_id:pid}).catch(()=>{})}
+    }else
     $('lobbyMsg').textContent=s.quick&&s.players.length>=4?(s.host_id===pid?'चारों खिलाड़ी हैं — "Start Game" दबाइए।':'Host के game शुरू करने का इंतज़ार…'):s.host_id===pid?(s.quick?'4 खिलाड़ी होते ही game अपने आप शुरू होगा। 2-3 खिलाड़ी हों तो आप "Start Game" से अभी शुरू कर सकते हैं।':'Link भेजिए; 2-4 खिलाड़ी होने पर "Start Game" दबाइए।')
       :(s.quick?'दूसरे खिलाड़ियों का इंतज़ार… 4 होते ही game अपने आप शुरू होगा (या host पहले शुरू कर सकता है)।':'Host के game शुरू करने का इंतज़ार…');
     $('startBtn').disabled=s.players.length<2}
-  let isHost=s.host_id===pid,sel=$('lanFirst');$('lanFirstRow').classList.toggle('hidden',!isHost);$('lanSettings').classList.toggle('hidden',!isHost);
+  let isHost=s.host_id===pid,sel=$('lanFirst');$('lanFirstRow').classList.toggle('hidden',!isHost);$('lanSettings').classList.toggle('hidden',!isHost);if(onl&&s.quick){['startBtn','lanFirstRow','lanSettings'].forEach(x=>$(x).classList.add('hidden'));isHost=false}
   if(isHost){let v=sel.value;let opts=s.players.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('');if(sel._o!==opts){sel.innerHTML=opts;sel._o=opts;if(v&&+v<s.players.length)sel.value=v}}
   let me=s.players.find(p=>p.id===pid);$('readyBtn').textContent=me&&me.ready?'Not Ready':"I'm Ready";
   $('lobbyPlayers').innerHTML=s.players.map(p=>`<div class="lobby-p"><b>${esc(p.name)}</b>${p.id===s.host_id?' <span class="muted">(host)</span>':''}<div class="pill">${p.ready?'READY':'NOT READY'}${p.connected===false?' · RECONNECTING':''}</div></div>`).join('')}
@@ -1406,7 +1415,7 @@ let busyLan=false;
 async function refreshLan(){
   if(busyLan)return;busyLan=true;
   try{let r=await api('state',{code:room,player_id:pid});
-    if(r.state.status==='lobby'){$('scorePanel').classList.add('hidden');renderLanGame._u=null;lastLanTurn=null;lastLanTopPage=null;lastLanDirection=null;show('lobby');renderLobby(r.state);$('roomLabel').textContent=room;$('startBtn').classList.toggle('hidden',!r.is_host)}
+    if(r.state.status==='lobby'){$('scorePanel').classList.add('hidden');renderLanGame._u=null;lastLanTurn=null;lastLanTopPage=null;lastLanDirection=null;show('lobby');renderLobby(r.state);$('roomLabel').textContent=room;$('startBtn').classList.toggle('hidden',!r.is_host||!!(net==='online'&&r.state.quick))}
     else renderLanGame(r.state);
   }catch(e){lanError(e)}finally{busyLan=false}
 }
@@ -1449,7 +1458,7 @@ function renderLanGame(s,force){
   $('catchBtn').classList.toggle('hidden',!open);if(open)$('catchBtn').textContent='🚨 '+s.uno_open+' ने जय जिनेन्द्र नहीं बोला!';
   if(s.status==='finished'&&net==='online')oSaveResult(s);
   if(s.status==='finished'&&net==='online'&&s.match&&s.match.over&&!renderLanGame._u){renderLanGame._u=room;oUnlock()}
-  if(s.status==='finished'){stopTurnClock();if($('scorePanel').classList.contains('hidden')){if(s.winner){sound('win');announce('win',s.winner)}}renderScores(s.winner,s.score_rows||[],s.leaderboard||{},s.match,s.host_id===pid)}
+  if(s.status==='finished'){stopTurnClock();if($('scorePanel').classList.contains('hidden')){if(s.winner){sound('win');announce('win',s.winner)}}renderScores(s.winner,s.score_rows||[],s.leaderboard||{},s.match,s.host_id===pid||(net==='online'&&s.quick))}
   else $('scorePanel').classList.add('hidden');
 }
 async function playLan(i){
@@ -1493,9 +1502,11 @@ function oSaveResult(s){
   let key=room+'_'+(s.match.id||'m')+'_r'+s.match.round;if(savedResults[key])return;savedResults[key]=1;
   let me=s.score_rows.find(r=>r.id===pid);if(!me)return;
   let base=ONLINE.db.ref('results/'+key);
-  base.child('info').set({room,round:s.match.round,over:!!s.match.over,target:s.match.target||0,winner:s.winner||'',at:sNow()}).catch(()=>{});
+  base.child('info').set({quick:!!s.quick,room,round:s.match.round,over:!!s.match.over,target:s.match.target||0,winner:s.winner||'',at:sNow()}).catch(()=>{});
   base.child('pl/'+pid).set({name:me.name,mobile:ONLINE.mobile||'',won:!!me.won,earned:me.earned||0,left:me.remaining||0,total:me.total||0}).catch(()=>{});
 }
+const QUICK_WAIT=60;   // competition room: 2-3 players start after 60 s; 4 players start at once
+const COMP={target:500,kp:10};   // competition rules are fixed — nobody can change them
 function oRef(code){return ONLINE.db.ref('rooms/'+code)}
 function oSubscribe(code,id){
   if(ONLINE.code!==code){
@@ -1567,7 +1578,7 @@ function oState(g,me){
   let pres=(ONLINE.cache&&ONLINE.code===g.code&&ONLINE.cache.p)||{};
   let players=g.players,you=players.find(p=>p.id===me);
   let byId=id=>{let p=players.find(x=>x.id===id);return p?p.name:id};
-  let s={status:g.status,host_id:g.host_id,quick:!!g.quick,players:players.map(p=>({id:p.id,name:p.name,ready:!!p.ready,count:p.hand.length,connected:!!pres[p.id]}))};
+  let s={status:g.status,host_id:g.host_id,quick:!!g.quick,wait_from:g.wait_from||0,players:players.map(p=>({id:p.id,name:p.name,ready:!!p.ready,count:p.hand.length,connected:!!pres[p.id]}))};
   if(g.status==='lobby')return s;
   let totals={},lb={};
   if(g.match)Object.entries(g.match.totals||{}).forEach(([id,v])=>totals[byId(id)]=v);
@@ -1659,8 +1670,9 @@ async function oJoin(code,name,mh,quick,pres){
     if(g.players.some(p=>p.name.toLowerCase()===name.toLowerCase()))name=name+' '+(g.players.length+1);
     g.players.push({id,name,mh,ready:true,joined:Date.now()});
     if(!g.players.some(p=>p.id===g.host_id))g.host_id=g.players[0].id;
+    if(g.quick&&g.players.length>=2&&!g.wait_from)g.wait_from=sNow();
     if(g.quick&&g.players.length===4){                              // full room starts by itself
-      let st=g.settings||{first:0,kp:10,target:500};
+      let st=Object.assign({first:Math.floor(Math.random()*4)},COMP);delete g.wait_from;
       g.match={id:rid(8,'abcdefghijklmnopqrstuvwxyz0123456789'),target:st.target,kp:st.kp,totals:Object.fromEntries(g.players.map(x=>[x.id,0])),round:1,first:st.first||0,over:false};
       oStart(g,g.match.first);
     }
@@ -1708,6 +1720,7 @@ async function onlineApi(path,data){
     if(path==='leave'){
       g.players=g.players.filter(x=>x.id!==me);
       if(g.host_id===me&&g.players.length)g.host_id=g.players[0].id;
+      if(g.status==='lobby'&&g.players.length<2)delete g.wait_from;
       if(g.status==='playing'){if(g.players.length<2)oEnd2(g);else g.turn=g.turn%g.players.length}
       return;
     }
@@ -1719,12 +1732,25 @@ async function onlineApi(path,data){
       g.players.forEach(x=>{x.ready=true;x.hand=[];x.joined=Date.now()});
       if(!g.players.some(x=>x.id===g.host_id))g.host_id=me;
       ['match','winner','score_rows','pending','uno_pending','drawn','deck','discard','turn_at'].forEach(k=>delete g[k]);
-      g.status='lobby';g.created=Date.now();g.message=p.name+' ने इसी Room में फिर खेलना चुना';g.log=[g.message];return;
+      g.status='lobby';g.created=Date.now();if(g.quick&&g.players.length>=2)g.wait_from=sNow();else delete g.wait_from;g.message=p.name+' ने इसी Room में फिर खेलना चुना';g.log=[g.message];return;
     }
     if(path==='ready'){if(g.status!=='lobby')throw Error('Game shuru ho chuka hai.');p.ready=!p.ready;return}
-    if(path==='settings'){if(me!==g.host_id||g.status!=='lobby')return;g.settings={first:Math.max(0,+data.first||0),kp:[10,5,-1].includes(+data.kp)?+data.kp:10,target:Math.max(0,+data.target||0)};return}
+    if(path==='autostart'){   // any player's device may ask; the room decides from its own clock
+      if(g.status!=='lobby'||!g.quick)return;
+      let pres=(ONLINE.cache&&ONLINE.cache.p)||{},now=Date.now();
+      g.players=g.players.filter(x=>x.id===me||pres[x.id]||now-(x.joined||0)<20000);
+      if(!g.players.some(x=>x.id===g.host_id))g.host_id=g.players[0].id;
+      if(g.players.length<2){delete g.wait_from;return}
+      if(!g.wait_from){g.wait_from=sNow();return}
+      if(g.players.length<4&&sNow()-g.wait_from<QUICK_WAIT*1000)return;
+      delete g.wait_from;
+      g.match={id:rid(8,'abcdefghijklmnopqrstuvwxyz0123456789'),target:COMP.target,kp:COMP.kp,totals:Object.fromEntries(g.players.map(x=>[x.id,0])),round:1,first:Math.floor(Math.random()*g.players.length),over:false};
+      g.lb=g.lb||{};oStart(g,g.match.first);return;
+    }
+    if(path==='settings'){if(me!==g.host_id||g.status!=='lobby'||g.quick)return;g.settings={first:Math.max(0,+data.first||0),kp:[10,5,-1].includes(+data.kp)?+data.kp:10,target:Math.max(0,+data.target||0)};return}
     if(path==='claimhost'){let pres=(ONLINE.cache&&ONLINE.cache.p)||{};if(!pres[g.host_id])g.host_id=me;return}
     if(path==='start'){
+      if(g.quick)throw Error('Competition room: game apne aap shuru hoga.');
       if(me!==g.host_id)throw Error('Sirf host game shuru kar sakta hai.');
       if(g.players.length<2)throw Error('Kam se kam 2 players chahiye.');
       if(!g.players.every(x=>x.ready))throw Error('Sabhi players READY hone chahiye.');
@@ -1733,7 +1759,7 @@ async function onlineApi(path,data){
       g.lb=g.lb||{};oStart(g,g.match.first);return;
     }
     if(path==='next'){
-      if(me!==g.host_id)throw Error('Agla round sirf host shuru kar sakta hai.');
+      if(me!==g.host_id&&!g.quick)throw Error('Agla round sirf host shuru kar sakta hai.');
       if(g.status!=='finished'||!g.match||g.match.over)throw Error('Agla round nahi — match khatam ho gaya.');
       if(g.players.length<2)throw Error('Kam se kam 2 players chahiye.');
       g.match.round++;oStart(g,g.match.first||0);return;
@@ -1817,11 +1843,12 @@ async function adminLogin(){let pin=$('admPin').value.trim();if(!pin){$('admMsg'
   catch(e){$('admMsg').textContent='PIN गलत है (या Firebase Rules अभी नहीं बदले — ADMIN-RESULTS.txt देखिए)।'}}
 function adminListen(){ADM.src='online';$('admMsg').textContent='Online नतीजे — अपने आप ताज़ा होते रहते हैं।';$('admBody').classList.remove('hidden');
   ONLINE.db.ref('results').on('value',snap=>{let all=snap.val()||{},rows=[];
-    Object.entries(all).forEach(([k,v])=>{let i=v.info||{};Object.values(v.pl||{}).forEach(p=>rows.push({key:k,at:i.at||0,room:i.room||k.split('_')[0],round:i.round||1,over:!!i.over,target:i.target||0,
+    Object.entries(all).forEach(([k,v])=>{let i=v.info||{};Object.values(v.pl||{}).forEach(p=>rows.push({key:k,quick:i.quick!==false,at:i.at||0,room:i.room||k.split('_')[0],round:i.round||1,over:!!i.over,target:i.target||0,
       name:p.name,mobile:p.mobile,won:!!p.won,earned:p.earned||0,left:p.left||0,total:p.total||0}))});
     ADM.rows=rows;adminRender()},e=>{$('admMsg').textContent='नतीजे पढ़ने की अनुमति नहीं — Firebase Rules देखिए (ADMIN-RESULTS.txt)।'})}
 function adminFiltered(){let q=$('admFind').value.trim().toLowerCase(),today=$('admToday').checked,d0=new Date();d0.setHours(0,0,0,0);
-  return ADM.rows.filter(r=>(!today||r.at>=d0.getTime())&&(!q||(r.name+' '+r.mobile+' '+r.room).toLowerCase().includes(q))).sort((a,b)=>b.at-a.at||a.key.localeCompare(b.key)||b.total-a.total)}
+  let comp=$('admComp').checked;
+  return ADM.rows.filter(r=>(!comp||ADM.src==='lan'||r.quick)&&(!today||r.at>=d0.getTime())&&(!q||(r.name+' '+r.mobile+' '+r.room).toLowerCase().includes(q))).sort((a,b)=>b.at-a.at||a.key.localeCompare(b.key)||b.total-a.total)}
 function adminRender(){let rows=adminFiltered();
   let wins=rows.filter(r=>r.over&&r.won);
   $('admWinners').innerHTML=wins.map(r=>`<div class="wcard"><b>🏆 ${esc(r.name)}</b><div class="mob">📱 ${esc(r.mobile||'—')}</div><div>कुल अंक: <b>${r.total}</b> · Round ${r.round}</div><div class="meta">Room ${esc(r.room)} · ${admTime(r.at)}</div></div>`).join('')||'<div class="muted">अभी कोई Match पूरा नहीं हुआ।</div>';
@@ -1830,7 +1857,7 @@ function adminRender(){let rows=adminFiltered();
   $('admBoard').innerHTML=bl.length?`<table class="score-table"><tr><th>#</th><th>नाम</th><th>मोबाइल</th><th>Match जीते</th><th>Round जीते</th><th>Round खेले</th><th>जीते अंक</th></tr>`+
     bl.map((b,i)=>`<tr class="${i===0?'won':''}"><td>${i+1}</td><td style="text-align:left">${esc(b.name)}</td><td>${esc(b.mobile||'—')}</td><td>${b.mwins}</td><td>${b.rwins}</td><td>${b.rounds}</td><td>${b.pts}</td></tr>`).join('')+'</table>':'<div class="muted">अभी कोई नतीजा नहीं।</div>';
   $('admRounds').innerHTML=rows.length?`<table class="score-table"><tr><th>समय</th><th>Room</th><th>Round</th><th>नाम</th><th>मोबाइल</th><th>इस Round</th><th>कुल अंक</th><th>Match</th></tr>`+
-    rows.map(r=>`<tr class="${r.won?'won':''}"><td>${admTime(r.at)}</td><td>${esc(r.room)}</td><td>${r.round}</td><td style="text-align:left">${r.won?'🏆 ':''}${esc(r.name)}</td><td>${esc(r.mobile||'—')}</td><td>${r.won?'+'+r.earned:'0'}</td><td>${r.total}</td><td>${r.over?(r.won?'विजेता':'पूरा'):'चल रहा'}</td></tr>`).join('')+'</table>':'';
+    rows.map(r=>`<tr class="${r.won?'won':''}"><td>${admTime(r.at)}</td><td>${r.quick||ADM.src==='lan'?'':'🔒 '}${esc(r.room)}</td><td>${r.round}</td><td style="text-align:left">${r.won?'🏆 ':''}${esc(r.name)}</td><td>${esc(r.mobile||'—')}</td><td>${r.won?'+'+r.earned:'0'}</td><td>${r.total}</td><td>${r.over?(r.won?'विजेता':'पूरा'):'चल रहा'}</td></tr>`).join('')+'</table>':'';
 }
 function adminCsv(){let rows=adminFiltered(),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   let csv='﻿'+['समय','Room','Round','नाम','मोबाइल','इस Round अंक','कुल अंक','Round जीता','Match पूरा'].map(q).join(',')+'\n'+
