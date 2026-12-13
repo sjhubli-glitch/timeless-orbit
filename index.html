@@ -531,6 +531,11 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script defer src="firebase-config.js"></script>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#174a34">
+<link rel="apple-touch-icon" href="cards/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="cards/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 </head>
 <body>
 <header class="brand"><h1>TIMELESS ORBIT</h1><p>JAIN-INSPIRED CARD JOURNEY</p></header>
@@ -570,6 +575,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   <div id="lanMessage" class="status">Start the host on the Windows computer first. All devices must use the same Wi-Fi/hotspot.</div>
   <div class="muted" id="lanHelp">On the host computer open <b>http://localhost:8765</b>. On phones open <b>http://HOST-IP:8765</b> (shown in the black host window).</div>
   <div class="row" id="homeExtra"><button class="btn light" onclick="openLeaders()">🏆 Leaderboard</button><button class="btn light" onclick="openRules()">📜 खेल के नियम</button></div>
+  <div class="row hidden" id="installRow"><button class="btn light" onclick="installApp()">📲 App install करें (Home screen पर)</button></div>
   <div class="row hidden" id="backRow"><button class="btn light" onclick="goHome()">Back</button></div>
 </section>
 
@@ -644,7 +650,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.15-g</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.16-a</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1993,6 +1999,12 @@ function adminCsv(){let rows=adminFiltered(),q=v=>'"'+String(v??'').replace(/"/g
   let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='timeless-orbit-results.csv';a.click()}
 if(/[?&]admin(=|&|$)/.test(location.search))window.addEventListener('load',adminOpen);
 
+/* ---- installable app (PWA) ---- */
+let installEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('installRow').classList.remove('hidden')});
+window.addEventListener('appinstalled',()=>{installEvt=null;$('installRow').classList.add('hidden')});
+async function installApp(){if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;$('installRow').classList.add('hidden')}
+if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 /* open the online join screen directly from an invite link */
 (function(){if(/[?&]admin(=|&|$)/.test(location.search))return;showMode('online');setTimeout(showEventLine,900);setInterval(()=>{if(!$('lanSetup').classList.contains('hidden'))showEventLine()},20000);if(localStorage.getItem('toMobile'))setTimeout(rosterLookup,1200)})();
 </script>
