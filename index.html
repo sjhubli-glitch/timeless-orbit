@@ -655,7 +655,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.17-d</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.17-e</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1762,7 +1762,7 @@ async function oCreate(name,mh,quick){
   let code;for(let t=0;t<6;t++){code=rid(5,'ABCDEFGHJKLMNPQRSTUVWXYZ23456789');let ex=await oRef(code).child('g').once('value');if(!ex.exists())break}
   let id=rid(12,'abcdefghijklmnopqrstuvwxyz0123456789');
   let title=await oNextTitle(),comp=await compOn();
-  let g={code,title,comp,host_id:id,status:'lobby',created:Date.now(),quick:!!quick,settings:{first:0,kp:10,target:500},players:[{id,name,mh,ready:true,joined:Date.now(),el:ONLINE.elig!==false}]};
+  let g={code,title,comp,ev:ONLINE.ev||'open',host_id:id,status:'lobby',created:Date.now(),quick:!!quick,settings:{first:0,kp:10,target:500},players:[{id,name,mh,ready:true,joined:Date.now(),el:ONLINE.elig!==false}]};
   await oRef(code).child('g').set(g);oSubscribe(code,id);await oLock(code,id);await oOpenSync(oNorm(g));
   return {code,player_id:id,state:oState(oNorm(g),id),quick:!!quick};
 }
@@ -1775,6 +1775,7 @@ async function oJoin(code,name,mh,quick,pres){
     back=false;
     if(quick){
       if(g.status!=='lobby'||!g.quick){let e=Error('room busy');e.skip=true;throw e}
+      if((g.ev||'open')!==(ONLINE.ev||'open')){let e=Error('other event');e.skip=true;throw e}   // never mix a pre-event room with event players
       if(pres){let now=Date.now();g.players=g.players.filter(p=>pres[p.id]||now-(p.joined||0)<20000)}  // remove people who closed the page (not the ones who just joined)
       if(g.players.length>=4){let e=Error('room full');e.skip=true;throw e}
     }else{
@@ -1806,9 +1807,12 @@ async function onlineApi(path,data){
     let mh=await sha(mobile);ONLINE.mh=mh;ONLINE.name=name;ONLINE.mobile=mobile;
     // one mobile number = one room at a time; if you are still in a room, you go back to it
     let lock=(await ONLINE.db.ref('mobiles/'+mh).once('value')).val();
-    let lockedRoom=null;
-    if(lock&&lock.room){let og=(await oRef(lock.room).child('g').once('value')).val();if(oActiveFor(og,lock.pid))lockedRoom=lock.room}
-    if(lockedRoom&&(path!=='join'||String(data.code||'').toUpperCase()===lockedRoom)){let ev0=await getEvent();ONLINE.ev=ev0&&ev0.id||'open';return oJoin(lockedRoom,name,mh,false)}
+    let lockedRoom=null,ev0=await getEvent(),curEv=ev0&&ev0.id||'open';
+    // go back only to a game of THIS event that is still really going on (a move in the last 15 minutes); an old game is left behind
+    if(lock&&lock.room){let og=(await oRef(lock.room).child('g').once('value')).val();
+      let fresh=og&&sNow()-(og.turn_at||og.created||0)<15*60*1000,same=og&&(og.ev||'open')===curEv;
+      if(oActiveFor(og,lock.pid)&&fresh&&same)lockedRoom=lock.room}
+    if(lockedRoom&&(path!=='join'||String(data.code||'').toUpperCase()===lockedRoom)){ONLINE.ev=curEv;return oJoin(lockedRoom,name,mh,false)}
     if(lockedRoom)throw Error('Ye mobile number abhi room '+lockedRoom+' mein khel raha hai. Ek number se ek hi room mein khel sakte hain.');
     let ev=await getEvent(),now=sNow();ONLINE.ev=ev&&ev.id||'open';
     if(ev&&now<ev.start)throw Error('⏰ Game '+hm(ev.start)+' बजे शुरू होगा। '+hm(ev.start)+' से '+hm(ev.end)+' के बीच join कीजिए।');
