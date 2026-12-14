@@ -586,12 +586,13 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
 
 <section id="lobby" class="panel hidden">
   <div class="topline"><span>🛕 <b id="roomLabel"></b></span><span id="lobbyCount"></span></div>
-  <h2>Lobby</h2><div id="lobbyPlayers" class="players"></div>
+  <h2>Lobby</h2>
+  <div id="lobbyMsg" style="min-height:4.6em;margin:6px 0 12px;padding:10px 12px;border-radius:12px;background:#fff6dd;border:1px solid #e8d49a;font-size:15px;line-height:1.5">The host can start when 2–4 players have joined. Everyone should mark Ready.</div>
+  <div id="lobbyPlayers" class="players"></div>
   <div class="row" style="margin-top:12px"><button class="btn" id="readyBtn" onclick="toggleReady()">I'm Ready</button><button class="btn" id="startBtn" onclick="startLan()">Start Game (Host)</button><button class="btn light hidden" id="inviteBtn" onclick="copyInvite()">🔗 Link copy करें</button><button class="btn light" onclick="leaveRoom()">Leave</button></div>
   <div class="row" id="lanFirstRow"><label for="lanFirst" style="flex:0 0 auto">कौन शुरू करेगा? <span class="muted">(सबसे छोटा खिलाड़ी)</span></label><select id="lanFirst" onchange="saveLobbySettings()"></select></div>
 <div id="lanSettings"><div class="row"><label for="lanKp" style="flex:0 0 auto">Knowledge card के अंक</label><select id="lanKp" onchange="saveLobbySettings()"><option value="10" selected>10 अंक हर कार्ड</option><option value="5">5 अंक हर कार्ड</option><option value="-1">आरे का नंबर (१ला = 1 … छट्ठा = 6)</option></select></div>
   <div class="row"><label for="lanTarget" style="flex:0 0 auto">Match कितने अंकों तक?</label><select id="lanTarget" onchange="saveLobbySettings()"><option value="500" selected>500 अंक (UNO जैसा)</option><option value="300">300 अंक</option><option value="200">200 अंक</option><option value="100">100 अंक</option><option value="0">सिर्फ 1 round</option></select></div></div>
-  <div id="lobbyMsg" class="muted">The host can start when 2–4 players have joined. Everyone should mark Ready.</div>
 </section>
 
 <section id="game" class="hidden">
@@ -655,7 +656,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.17-e</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.17-f</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1454,10 +1455,11 @@ function renderLobby(s){$('lobbyCount').textContent=s.players.length+'/4 players
       ['startBtn','lanFirstRow','lanSettings'].forEach(x=>$(x).classList.add('hidden'));
       let n=s.players.length,left=s.wait_from?Math.max(0,Math.ceil((s.wait_from+QUICK_WAIT*1000-sNow())/1000)):QUICK_WAIT;
       $('lobbyMsg').innerHTML=n<2?'⏳ <b>दूसरे खिलाड़ी का इंतज़ार…</b><br>कोई आते ही '+QUICK_WAIT+' सेकंड की गिनती शुरू होगी। 4 खिलाड़ी होते ही game तुरंत शुरू।'
-        :n>=4?'✅ चारों खिलाड़ी आ गए — game शुरू हो रहा है…':`⏳ <b>${left} सेकंड</b> में game शुरू होगा (${n} खिलाड़ी)।<br>तब तक और खिलाड़ी आ सकते हैं — 4 होते ही तुरंत शुरू।`;
+        :n>=4?`✅ चारों खिलाड़ी आ गए — <b>${s.full_at?Math.max(0,Math.ceil((s.full_at+FULL_WAIT*1000-sNow())/1000)):FULL_WAIT} सेकंड</b> में game शुरू।<br>नीचे देखिए कौन कहाँ बैठा है।`:`⏳ <b>${left} सेकंड</b> में game शुरू होगा (${n} खिलाड़ी)।<br>तब तक और खिलाड़ी आ सकते हैं — 4 होते ही तुरंत शुरू।`;
       if(ONLINE.elig===false)$('lobbyMsg').insertAdjacentHTML('beforeend','<br><b style="color:#a33">⏰ आप join समय के बाद आए — खेल सकते हैं, पर इनाम के लिए eligible नहीं।</b>');
       $('lobbyMsg').insertAdjacentHTML('beforeend','<br><span style="font-size:13px">🏆 Event: सिर्फ़ 1 Round · विजेता को बाकी सबके कार्डों के अंक · पहली बारी — lottery से</span>');
-      if(n>=2&&(n>=4||left<=0||!s.wait_from)&&Date.now()-(renderLobby._a||0)>2000){renderLobby._a=Date.now();api('autostart',{code:room,player_id:pid}).catch(()=>{})}
+      let fl=s.full_at?s.full_at+FULL_WAIT*1000-sNow():1;
+      if(n>=2&&((n>=4&&(!s.full_at||fl<=0))||(n<4&&(left<=0||!s.wait_from)))&&Date.now()-(renderLobby._a||0)>2000){renderLobby._a=Date.now();api('autostart',{code:room,player_id:pid}).catch(()=>{})}
     }else
     $('lobbyMsg').textContent=s.quick&&s.players.length>=4?(s.host_id===pid?'चारों खिलाड़ी हैं — "Start Game" दबाइए।':'Host के game शुरू करने का इंतज़ार…'):s.host_id===pid?(s.quick?'4 खिलाड़ी होते ही game अपने आप शुरू होगा। 2-3 खिलाड़ी हों तो आप "Start Game" से अभी शुरू कर सकते हैं।':'Link भेजिए; 2-4 खिलाड़ी होने पर "Start Game" दबाइए।')
       :(s.quick?'दूसरे खिलाड़ियों का इंतज़ार… 4 होते ही game अपने आप शुरू होगा (या host पहले शुरू कर सकता है)।':'Host के game शुरू करने का इंतज़ार…');
@@ -1465,6 +1467,7 @@ function renderLobby(s){$('lobbyCount').textContent=s.players.length+'/4 players
   let isHost=s.host_id===pid,sel=$('lanFirst');$('lanFirstRow').classList.toggle('hidden',!isHost);$('lanSettings').classList.toggle('hidden',!isHost);if(onl&&s.quick&&s.comp!==false){['startBtn','lanFirstRow','lanSettings'].forEach(x=>$(x).classList.add('hidden'));isHost=false}
   if(isHost){let v=sel.value;let opts=s.players.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('');if(sel._o!==opts){sel.innerHTML=opts;sel._o=opts;if(v&&+v<s.players.length)sel.value=v}}
   let me=s.players.find(p=>p.id===pid);$('readyBtn').textContent=me&&me.ready?'Not Ready':"I'm Ready";
+  if(onl&&s.quick&&s.comp!==false){$('lobbyPlayers').innerHTML='<div class="muted" style="width:100%;font-size:14px">🪑 बैठने का क्रम — बारी इसी क्रम में घूमेगी (पहली बारी lottery से)</div>'+s.players.map((p,i)=>`<div class="lobby-p"><b>${i+1}. ${esc(p.name)}${p.id===pid?' (आप)':''}</b><div class="pill">${p.connected===false?'RECONNECTING':'✅ आ गए'}</div></div>`).join('');return}
   $('lobbyPlayers').innerHTML=s.players.map(p=>`<div class="lobby-p"><b>${esc(p.name)}</b>${p.id===s.host_id?' <span class="muted">(host)</span>':''}<div class="pill">${p.ready?'READY':'NOT READY'}${p.connected===false?' · RECONNECTING':''}</div></div>`).join('')}
 async function toggleReady(){try{let r=await api('ready',{code:room,player_id:pid});renderLobby(r.state)}catch(e){lanError(e)}}
 function saveLobbySettings(){if(net!=='online'||!room)return;api('settings',{code:room,player_id:pid,first:+$('lanFirst').value||0,kp:+$('lanKp').value,target:+$('lanTarget').value}).catch(()=>{})}
@@ -1612,7 +1615,7 @@ async function openLeaders(){let box=$('leadBox');box.classList.remove('hidden')
   catch(e){$('leadList').innerHTML='<div class="muted">Leaderboard अभी नहीं खुल सका।</div>'}}
 let COMPON={v:null,t:0};
 async function compOn(){if(COMPON.v===null||Date.now()-COMPON.t>20000){try{let v=(await ONLINE.db.ref('settings/comp').once('value')).val();COMPON.v=v!==false}catch(e){COMPON.v=true}COMPON.t=Date.now()}return COMPON.v}
-const QUICK_WAIT=60;   // competition room: 2-3 players start after 60 s; 4 players start at once
+const QUICK_WAIT=60,FULL_WAIT=10;   // competition room: 2-3 players start after 60 s; 4 players start at once
 const COMP={target:0,kp:2};   // event: ONE round per room; the winner gets the points of everyone's remaining cards   // competition rules are fixed — nobody can change them
 function oRef(code){return ONLINE.db.ref('rooms/'+code)}
 function oSubscribe(code,id){
@@ -1686,7 +1689,7 @@ function oState(g,me){
   let pres=(ONLINE.cache&&ONLINE.code===g.code&&ONLINE.cache.p)||{};
   let players=g.players,you=players.find(p=>p.id===me);
   let byId=id=>{let p=players.find(x=>x.id===id);return p?p.name:id};
-  let s={status:g.status,title:g.title||'',comp:g.comp!==false,host_id:g.host_id,quick:!!g.quick,wait_from:g.wait_from||0,players:players.map(p=>({id:p.id,name:p.name,ready:!!p.ready,count:p.hand.length,connected:!!pres[p.id]}))};
+  let s={status:g.status,title:g.title||'',comp:g.comp!==false,host_id:g.host_id,quick:!!g.quick,wait_from:g.wait_from||0,full_at:g.full_at||0,players:players.map(p=>({id:p.id,name:p.name,ready:!!p.ready,count:p.hand.length,connected:!!pres[p.id]}))};
   if(g.status==='lobby')return s;
   let totals={},lb={};
   if(g.match)Object.entries(g.match.totals||{}).forEach(([id,v])=>totals[byId(id)]=v);
@@ -1786,7 +1789,8 @@ async function oJoin(code,name,mh,quick,pres){
     g.players.push({id,name,mh,ready:true,joined:Date.now(),el:ONLINE.elig!==false});
     if(!g.players.some(p=>p.id===g.host_id))g.host_id=g.players[0].id;
     if(g.quick&&g.comp!==false&&g.players.length>=2&&!g.wait_from)g.wait_from=sNow();
-    if(g.quick&&g.players.length===4){                              // full room starts by itself
+    if(g.quick&&g.comp!==false&&g.players.length===4&&!g.full_at)g.full_at=sNow();   // competition: 10 seconds to see who sits where
+    if(g.quick&&g.comp===false&&g.players.length===4){                              // full room starts by itself
       let ev=g.comp!==false,st=ev?Object.assign({first:Math.floor(Math.random()*4)},COMP):Object.assign({first:0,kp:10,target:500},g.settings||{});delete g.wait_from;
       g.match={id:rid(8,'abcdefghijklmnopqrstuvwxyz0123456789'),ev,target:st.target,kp:st.kp,totals:Object.fromEntries(g.players.map(x=>[x.id,0])),round:1,first:st.first||0,over:false};
       oStart(g,g.match.first);
@@ -1866,10 +1870,12 @@ async function onlineApi(path,data){
       let pres=(ONLINE.cache&&ONLINE.cache.p)||{},now=Date.now();
       g.players=g.players.filter(x=>x.id===me||pres[x.id]||now-(x.joined||0)<20000);
       if(!g.players.some(x=>x.id===g.host_id))g.host_id=g.players[0].id;
+      if(g.players.length<4)delete g.full_at;
       if(g.players.length<2){delete g.wait_from;return}
       if(!g.wait_from){g.wait_from=sNow();return}
       if(g.players.length<4&&sNow()-g.wait_from<QUICK_WAIT*1000)return;
-      delete g.wait_from;
+      if(g.players.length>=4){if(!g.full_at){g.full_at=sNow();return}if(sNow()-g.full_at<FULL_WAIT*1000)return}
+      delete g.wait_from;delete g.full_at;
       g.match={id:rid(8,'abcdefghijklmnopqrstuvwxyz0123456789'),ev:true,target:COMP.target,kp:COMP.kp,totals:Object.fromEntries(g.players.map(x=>[x.id,0])),round:1,first:Math.floor(Math.random()*g.players.length),over:false};
       g.lb=g.lb||{};oStart(g,g.match.first);return;
     }
