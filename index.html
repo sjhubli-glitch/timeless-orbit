@@ -655,7 +655,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.17-c</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.17-d</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -811,7 +811,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
       <label style="font-size:17px"><input type="checkbox" id="rosOn" onchange="rosterToggle(this.checked)"> <b>सिर्फ़ list वाले students खेल सकें (हर student सिर्फ़ एक बार)</b></label>
       <p class="muted">हर line में: <b>नाम, मोबाइल</b> — Excel से दोनों column copy करके यहाँ paste भी कर सकते हैं। पहले से list में हैं तो सिर्फ़ नाम बदलेगा, "खेल चुके" वाला निशान नहीं मिटेगा।</p>
       <textarea id="rosText" rows="6" style="width:100%;font-size:16px;padding:10px;border:1px solid #d9c7a0;border-radius:10px" placeholder="Sandeep Jain, 9876543210&#10;Suvarna, 9123456789"></textarea>
-      <div class="tools"><button class="btn" onclick="rosterSave()">💾 List में जोड़ें</button><input type="text" id="rosFind" placeholder="नाम / मोबाइल खोजें" oninput="rosterRender()"><span id="rosCount" class="muted"></span></div>
+      <div class="tools"><button class="btn" onclick="rosterSave()">💾 List में जोड़ें</button><input type="text" id="rosFind" placeholder="नाम / मोबाइल खोजें" oninput="rosterRender()"><span id="rosCount" class="muted"></span><button class="btn light" onclick="rosterResetAll()">🔄 सब को फिर खेलने दें</button></div>
       <div id="rosMsg" class="muted"></div>
       <div id="rosTable" class="tbl"></div>
     </div>
@@ -1987,6 +1987,9 @@ async function rosterSave(){let lines=$('rosText').value.split(/\n/),ok=0,bad=[]
   $('rosMsg').innerHTML='✅ '+ok+' students जोड़े गए।'+(bad.length?'<br>❌ ये lines नहीं जुड़ीं (नाम + 10 अंक का मोबाइल चाहिए):<br>'+bad.map(esc).join('<br>'):'');if(ok&&!bad.length)$('rosText').value=''}
 async function rosterReset(m){if(!confirm('इस student को फिर से खेलने दें?'))return;try{await ONLINE.db.ref('roster/'+m+'/used').remove()}catch(e){alert(e.message)}}
 async function rosterDel(m){if(!confirm('इस student को list से हटाएँ?'))return;try{await ONLINE.db.ref('roster/'+m).remove()}catch(e){alert(e.message)}}
+async function rosterResetAll(){let ms=Object.keys(ROS).filter(m=>ROS[m]&&ROS[m].used);if(!ms.length){alert('अभी कोई "खेल चुके" नहीं है।');return}
+  if(!confirm(ms.length+' students फिर से खेल सकेंगे। (Testing के बाद, असली Event से पहले यह करें) — ठीक है?'))return;
+  try{await Promise.all(ms.map(m=>ONLINE.db.ref('roster/'+m+'/used').remove()));alert('✅ हो गया — सब फिर खेल सकते हैं।')}catch(e){alert(e.message)}}
 function rosterRender(){let q=($('rosFind').value||'').trim().toLowerCase(),all=Object.entries(ROS),used=all.filter(([m,r])=>r&&r.used).length;
   $('rosCount').textContent=`कुल ${all.length} · खेल चुके ${used} · बाकी ${all.length-used}`;
   let list=all.filter(([m,r])=>!q||(m+' '+(r&&r.name||'')).toLowerCase().includes(q)).sort((a,b)=>String(a[1]&&a[1].name).localeCompare(String(b[1]&&b[1].name)));
