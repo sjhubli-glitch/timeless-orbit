@@ -654,7 +654,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.17-a</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.17-b</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -790,6 +790,8 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
       <h3 style="margin-top:0">🎮 Home screen पर खेलने के तरीके</h3>
       <label style="font-size:17px;display:block"><input type="checkbox" id="mdOnline" onchange="modesSave()"> 🌐 <b>Online</b> — internet से, Event / competition (नतीजे और Leaderboard यहीं से)</label>
       <label style="font-size:17px;display:block"><input type="checkbox" id="mdPass" onchange="modesSave()"> 📱 <b>एक ही फ़ोन / Computer</b> — बारी-बारी (practice; नतीजे save नहीं होते)</label>
+      <label style="font-size:17px;display:block;margin-top:8px;padding-top:8px;border-top:1px dashed #9cc79c"><input type="checkbox" id="mdComp" onchange="compSave()"> 🏆 <b>Competition mode</b> — हर room में 1 Round · अंक 2 / 5 / 10 · room अपने आप शुरू · कोई setting नहीं बदल सकता</label>
+      <div class="muted" style="margin-bottom:6px">बंद करें तो पुराना तरीका: 500 अंक तक Match (अंक 10 / 20 / 50) · Private room (code से दोस्तों के साथ) · Host शुरू करता है और settings चुनता है। (पहले से बने rooms अपने तरीके से ही चलते रहेंगे।)</div>
       <div class="muted">📶 <b>एक ही Wi-Fi</b> वाला तरीका सिर्फ़ laptop पर START-HOST.bat चलाकर खुलता है — वहाँ तीनों तरीके अपने आप दिखते हैं। सिर्फ़ एक तरीका चुना हो तो game सीधे उसी में खुलता है।</div>
       <div id="mdMsg" class="muted"></div>
     </div>
@@ -820,7 +822,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
     <div class="win" id="winTitle"></div>
     <div id="matchInfo"></div>
     <div id="scoreRows"></div>
-    <div class="pts-legend">अंक: Knowledge card = <span id="kpLegend">2</span> · Skip / Reverse = 5 · आरा बदलो / +2 / +4 = 10. विजेता को बाकी सबके हाथ के कार्डों के अंक मिलते हैं।</div>
+    <div class="pts-legend" id="ptsLegend"></div>
     <div id="oldStats"><h3>Player Statistics</h3><div id="statRows"></div>
     <h3>Leaderboard</h3><div id="leaderRows"></div></div>
     <div class="row" style="margin-top:16px" id="scoreBtns"></div>
@@ -1067,7 +1069,7 @@ function fitHeader(){document.documentElement.style.setProperty('--hdr',document
 function showMode(m){mode=m;show(m==='pass'?'passSetup':'lanSetup');if(m==='pass')renderNames();
   if(m==='lan'||m==='online'){net=m==='online'?'online':'lan';let on=net==='online';
     $('lanTitle').textContent=on?'🌐 Jaina Timeless Orbit':'Join a local Wi-Fi room';
-    ['codeRow','privRow'].forEach(x=>$(x).classList.toggle('hidden',on));$('backRow').classList.toggle('hidden',on&&modeCount()<=1);$('homeExtra').classList.toggle('hidden',!on);
+    ['codeRow','privRow'].forEach(x=>$(x).classList.toggle('hidden',on&&MODES.comp!==false));$('backRow').classList.toggle('hidden',on&&modeCount()<=1);$('homeExtra').classList.toggle('hidden',!on);
     $('quickRow').classList.toggle('hidden',!on);
     $('createBtn').textContent=on?'🔒 Private room banaiye':'Create room';$('joinBtn').textContent=on?'Code se judiye':'Join room';
     $('createBtn').classList.toggle('light',on);
@@ -1115,10 +1117,13 @@ function nextTurn(skip=0){G.unoSaid=null;
   if(hideBetween&&G.players.length>1){G.needReveal=true;stopTurnClock();turnSeconds=TURN_SECONDS;paintClock()} else resetTurnClock();
 }
 function revealHand(){if(!G)return;G.needReveal=false;selPage=null;hoverPage=null;$('handover').classList.add('hidden');resetTurnClock();sound('turn');announce('turn',current().name);renderGame()}
-function pointsOf(c,kp){if(cardColor(c)==='wild'||c.v==='+2')return 10;if(['SKIP','REV'].includes(c.v))return 5;   // event marking: colour change / +2 / +4 = 10, Skip / Reverse = 5, knowledge = 2
+function pointsOf(c,kp,ev){
+  if(ev){if(cardColor(c)==='wild'||c.v==='+2')return 10;if(['SKIP','REV'].includes(c.v))return 5}   // competition: colour change / +2 / +4 = 10, Skip / Reverse = 5, knowledge = 2
+  else{if(cardColor(c)==='wild')return 50;if(['SKIP','REV','+2'].includes(c.v))return 20}             // normal game (UNO style): Wild / +4 = 50, Skip / Reverse / +2 = 20
   if(!topicOf(c))return 0;return kp===-1?Math.floor((c.page-1)/10)+1:kp}
-function curKp(){let m=lan?S&&S.match:G&&G.match;return m?m.kp:10}
-function cardPoints(c){return pointsOf(c,curKp())}
+function curMatch(){return lan?S&&S.match:G&&G.match}
+function curKp(){let m=curMatch();return m?m.kp:10}
+function cardPoints(c){let m=curMatch();return pointsOf(c,curKp(),!!(m&&m.ev))}
 function kpText(kp){return kp===-1?'आरे का नंबर (1–6)':kp}
 function finishLocal(winner){
   if(G.over)return;G.over=true;G.winner=winner.name;stopTurnClock();
@@ -1400,7 +1405,7 @@ function setNotice(t){let el=$('notice');if(el._msg===t)return;el._msg=t;notice(
 function notice(t){let el=$('notice');if(el.textContent!==t||el.classList.contains('old')){el.textContent=t;el.classList.remove('old');clearTimeout(notice._t);notice._t=setTimeout(()=>el.classList.add('old'),3500)}}
 function newGame(){if(lan){if(net==='online'){leaveRoom().then(()=>showMode('online'));return}location.reload();return}if(!G)return;let m=G.match,names=G.players.map(p=>p.name);initGame(names,G.first||0,{target:m.target,kp:m.kp,totals:Object.fromEntries(names.map(n=>[n,0])),round:1,over:false})}
 async function rematch(){try{let r=await api('rematch',{code:room,player_id:pid});$('scorePanel').classList.add('hidden');renderLanGame._u=null;lastLanTurn=null;lastLanTopPage=null;lastLanDirection=null;
-  if(net==='online')await oLock(room,pid);show('lobby');$('roomLabel').textContent=roomText(r.state);renderLobby(r.state);$('startBtn').classList.toggle('hidden',!r.is_host||!!(net==='online'&&r.state.quick))}catch(e){lanError(e)}}
+  if(net==='online')await oLock(room,pid);show('lobby');$('roomLabel').textContent=roomText(r.state);renderLobby(r.state);$('startBtn').classList.toggle('hidden',!r.is_host||!!(net==='online'&&r.state.quick&&r.state.comp!==false))}catch(e){lanError(e)}}
 async function newRoomQuick(){let nm=$('playerName').value,mb=$('playerMobile').value;await leaveRoom();showMode('online');$('playerName').value=nm;$('playerMobile').value=mb;quickJoin()}
 function nextRound(){if(lan){api('next',{code:room,player_id:pid}).then(r=>{$('scorePanel').classList.add('hidden');renderLanGame(r.state,true)}).catch(lanError);return}
   if(!G)return;let m=G.match;initGame(G.players.map(p=>p.name),G.first||0,{...m,round:m.round+1,over:false})}
@@ -1412,7 +1417,7 @@ function renderScores(winner,rows,stats,m,isHost){
   $('oldStats').classList.toggle('hidden',net==='online');   // event: the real Top-10 is the 🏆 Leaderboard button
   if(m.over){$('winTitle').textContent=(net==='online'?'🏆 Room विजेता: ':'🏆 Match विजेता: ')+(leader?leader[0]:winner||'—');$('matchInfo').textContent=(m.target>0?'लक्ष्य '+m.target+' अंक पूरा · ':'')+'Round '+m.round+' में '+(winner||'—')+' जीते'}
   else{$('winTitle').textContent='🎉 Round '+m.round+': '+(winner||'—')+' जीते!';$('matchInfo').textContent='Match लक्ष्य: '+m.target+' अंक · जो पहले '+m.target+' अंक तक पहुँचेगा वह Match जीतेगा'}
-  $('kpLegend').textContent=kpText(m.kp);
+  $('ptsLegend').innerHTML=(m.ev?'अंक: Knowledge card = 2 · Skip / Reverse = 5 · आरा बदलो / +2 / +4 = 10':'अंक: Knowledge card = '+kpText(m.kp)+' · Skip / Reverse / +2 = 20 · Wild / +4 = 50')+'. विजेता को बाकी सबके हाथ के कार्डों के अंक मिलते हैं।';
   let list0=(rows||[]).slice().sort((a,b)=>(b.total??0)-(a.total??0));
   $('scoreRows').innerHTML=list0.length?`<table class="score-table"><tr><th>खिलाड़ी</th><th>हाथ में बचे अंक</th><th>इस Round</th><th>कुल अंक</th></tr>`+
     list0.map(r=>`<tr class="${r.won?'won':''}"><td>${r.won?'🏆 ':''}${esc(r.name)}</td><td>${r.won?'—':r.remaining}</td><td>${r.won?'+'+(r.earned||0):'0'}</td><td class="tot">${r.total??0}</td></tr>`).join('')+'</table>':'<div class="muted">No score for this match.</div>';
@@ -1444,7 +1449,7 @@ function renderLobby(s){$('lobbyCount').textContent=s.players.length+'/4 players
   let onl=net==='online';$('readyBtn').classList.toggle('hidden',onl);lastLobbyQuick=!!s.quick;
   if(onl){let host=s.players.find(p=>p.id===s.host_id);let firstOn=s.players.find(p=>p.connected!==false);
     if((!host||host.connected===false)&&firstOn&&firstOn.id===pid&&!renderLobby._c){renderLobby._c=1;api('claimhost',{code:room,player_id:pid}).finally(()=>renderLobby._c=0)}
-    if(s.quick){   // competition room: nobody controls the start or the rules
+    if(s.quick&&s.comp!==false){   // competition room: nobody controls the start or the rules
       ['startBtn','lanFirstRow','lanSettings'].forEach(x=>$(x).classList.add('hidden'));
       let n=s.players.length,left=s.wait_from?Math.max(0,Math.ceil((s.wait_from+QUICK_WAIT*1000-sNow())/1000)):QUICK_WAIT;
       $('lobbyMsg').innerHTML=n<2?'⏳ <b>दूसरे खिलाड़ी का इंतज़ार…</b><br>कोई आते ही '+QUICK_WAIT+' सेकंड की गिनती शुरू होगी। 4 खिलाड़ी होते ही game तुरंत शुरू।'
@@ -1456,7 +1461,7 @@ function renderLobby(s){$('lobbyCount').textContent=s.players.length+'/4 players
     $('lobbyMsg').textContent=s.quick&&s.players.length>=4?(s.host_id===pid?'चारों खिलाड़ी हैं — "Start Game" दबाइए।':'Host के game शुरू करने का इंतज़ार…'):s.host_id===pid?(s.quick?'4 खिलाड़ी होते ही game अपने आप शुरू होगा। 2-3 खिलाड़ी हों तो आप "Start Game" से अभी शुरू कर सकते हैं।':'Link भेजिए; 2-4 खिलाड़ी होने पर "Start Game" दबाइए।')
       :(s.quick?'दूसरे खिलाड़ियों का इंतज़ार… 4 होते ही game अपने आप शुरू होगा (या host पहले शुरू कर सकता है)।':'Host के game शुरू करने का इंतज़ार…');
     $('startBtn').disabled=s.players.length<2}
-  let isHost=s.host_id===pid,sel=$('lanFirst');$('lanFirstRow').classList.toggle('hidden',!isHost);$('lanSettings').classList.toggle('hidden',!isHost);if(onl&&s.quick){['startBtn','lanFirstRow','lanSettings'].forEach(x=>$(x).classList.add('hidden'));isHost=false}
+  let isHost=s.host_id===pid,sel=$('lanFirst');$('lanFirstRow').classList.toggle('hidden',!isHost);$('lanSettings').classList.toggle('hidden',!isHost);if(onl&&s.quick&&s.comp!==false){['startBtn','lanFirstRow','lanSettings'].forEach(x=>$(x).classList.add('hidden'));isHost=false}
   if(isHost){let v=sel.value;let opts=s.players.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('');if(sel._o!==opts){sel.innerHTML=opts;sel._o=opts;if(v&&+v<s.players.length)sel.value=v}}
   let me=s.players.find(p=>p.id===pid);$('readyBtn').textContent=me&&me.ready?'Not Ready':"I'm Ready";
   $('lobbyPlayers').innerHTML=s.players.map(p=>`<div class="lobby-p"><b>${esc(p.name)}</b>${p.id===s.host_id?' <span class="muted">(host)</span>':''}<div class="pill">${p.ready?'READY':'NOT READY'}${p.connected===false?' · RECONNECTING':''}</div></div>`).join('')}
@@ -1470,7 +1475,7 @@ let busyLan=false;
 async function refreshLan(){
   if(busyLan)return;busyLan=true;
   try{let r=await api('state',{code:room,player_id:pid});
-    if(r.state.status==='lobby'){$('scorePanel').classList.add('hidden');renderLanGame._u=null;lastLanTurn=null;lastLanTopPage=null;lastLanDirection=null;show('lobby');renderLobby(r.state);$('roomLabel').textContent=roomText(r.state);$('startBtn').classList.toggle('hidden',!r.is_host||!!(net==='online'&&r.state.quick))}
+    if(r.state.status==='lobby'){$('scorePanel').classList.add('hidden');renderLanGame._u=null;lastLanTurn=null;lastLanTopPage=null;lastLanDirection=null;show('lobby');renderLobby(r.state);$('roomLabel').textContent=roomText(r.state);$('startBtn').classList.toggle('hidden',!r.is_host||!!(net==='online'&&r.state.quick&&r.state.comp!==false))}
     else renderLanGame(r.state);
   }catch(e){lanError(e)}finally{busyLan=false}
 }
@@ -1604,6 +1609,8 @@ async function openLeaders(){let box=$('leadBox');box.classList.remove('hidden')
     let rows=Object.values(v).sort((a,b)=>(b.score||0)-(a.score||0)||(a.at||0)-(b.at||0)).slice(0,10);
     $('leadList').innerHTML=rows.length?'<table class="score-table"><tr><th>#</th><th>नाम</th><th>मोबाइल</th><th>Score</th></tr>'+rows.map((r,i)=>`<tr class="${i<3?'won':''}"><td>${['🥇','🥈','🥉'][i]||i+1}</td><td style="text-align:left">${esc(r.name)}</td><td>${esc(r.mob||'')}</td><td><b>${r.score||0}</b></td></tr>`).join('')+'</table>':'<div class="muted">अभी कोई score नहीं — पहला match पूरा होते ही यहाँ दिखेगा।</div>'}
   catch(e){$('leadList').innerHTML='<div class="muted">Leaderboard अभी नहीं खुल सका।</div>'}}
+let COMPON={v:null,t:0};
+async function compOn(){if(COMPON.v===null||Date.now()-COMPON.t>20000){try{let v=(await ONLINE.db.ref('settings/comp').once('value')).val();COMPON.v=v!==false}catch(e){COMPON.v=true}COMPON.t=Date.now()}return COMPON.v}
 const QUICK_WAIT=60;   // competition room: 2-3 players start after 60 s; 4 players start at once
 const COMP={target:0,kp:2};   // event: ONE round per room; the winner gets the points of everyone's remaining cards   // competition rules are fixed — nobody can change them
 function oRef(code){return ONLINE.db.ref('rooms/'+code)}
@@ -1645,7 +1652,7 @@ function oStart(g,first){
 }
 function oRecord(g){
   let m=g.match,winner=g.players.find(p=>p.name===g.winner),rows=[],earned=0;
-  g.players.forEach(p=>{let rem=p.hand.reduce((a,c)=>a+pointsOf(c,m.kp),0);rows.push({name:p.name,id:p.id,remaining:rem,won:p===winner,earned:0});if(p!==winner)earned+=rem});
+  g.players.forEach(p=>{let rem=p.hand.reduce((a,c)=>a+pointsOf(c,m.kp,m.ev),0);rows.push({name:p.name,id:p.id,remaining:rem,won:p===winner,earned:0});if(p!==winner)earned+=rem});
   if(winner){m.totals[winner.id]=(m.totals[winner.id]||0)+earned;m.over=m.target<=0||m.totals[winner.id]>=m.target}else m.over=true;
   rows.forEach(r=>{r.total=m.totals[r.id]||0;if(r.won)r.earned=earned;
     let st=g.lb[r.id]||(g.lb[r.id]={name:r.name,games:0,wins:0,totalPoints:0,highest:0});st.games++;
@@ -1678,7 +1685,7 @@ function oState(g,me){
   let pres=(ONLINE.cache&&ONLINE.code===g.code&&ONLINE.cache.p)||{};
   let players=g.players,you=players.find(p=>p.id===me);
   let byId=id=>{let p=players.find(x=>x.id===id);return p?p.name:id};
-  let s={status:g.status,title:g.title||'',host_id:g.host_id,quick:!!g.quick,wait_from:g.wait_from||0,players:players.map(p=>({id:p.id,name:p.name,ready:!!p.ready,count:p.hand.length,connected:!!pres[p.id]}))};
+  let s={status:g.status,title:g.title||'',comp:g.comp!==false,host_id:g.host_id,quick:!!g.quick,wait_from:g.wait_from||0,players:players.map(p=>({id:p.id,name:p.name,ready:!!p.ready,count:p.hand.length,connected:!!pres[p.id]}))};
   if(g.status==='lobby')return s;
   let totals={},lb={};
   if(g.match)Object.entries(g.match.totals||{}).forEach(([id,v])=>totals[byId(id)]=v);
@@ -1687,7 +1694,7 @@ function oState(g,me){
   return Object.assign(s,{direction:g.direction,turn:g.turn,current_id:cur.id,current_name:cur.name,top:g.discard[g.discard.length-1],
     color:g.color,deck_count:g.deck.length,log:g.log.slice(-12),message:g.message||'',
     you:you?{id:you.id,name:you.name,hand:you.hand}:{name:'spectator',hand:[]},winner:g.winner||null,score_rows:g.score_rows||null,
-    leaderboard:lb,match:g.match?{id:g.match.id||'',target:g.match.target,kp:g.match.kp,round:g.match.round,over:!!g.match.over,totals}:null,
+    leaderboard:lb,match:g.match?{id:g.match.id||'',ev:!!g.match.ev,target:g.match.target,kp:g.match.kp,round:g.match.round,over:!!g.match.over,totals}:null,
     needs_color:!!(g.pending&&g.pending.player===me),drawn:g.drawn===me&&!!you,
     uno_open:g.uno_pending?byId(g.uno_pending):null,uno_open_me:g.uno_pending===me,
     turn_at:g.turn_at||0,turn_left:Math.max(0,Math.round(TURN_SECONDS-(sNow()-(g.turn_at||sNow()))/1000))});
@@ -1753,8 +1760,8 @@ async function oMergeCheck(){
 async function oCreate(name,mh,quick){
   let code;for(let t=0;t<6;t++){code=rid(5,'ABCDEFGHJKLMNPQRSTUVWXYZ23456789');let ex=await oRef(code).child('g').once('value');if(!ex.exists())break}
   let id=rid(12,'abcdefghijklmnopqrstuvwxyz0123456789');
-  let title=await oNextTitle();
-  let g={code,title,host_id:id,status:'lobby',created:Date.now(),quick:!!quick,settings:{first:0,kp:10,target:500},players:[{id,name,mh,ready:true,joined:Date.now(),el:ONLINE.elig!==false}]};
+  let title=await oNextTitle(),comp=await compOn();
+  let g={code,title,comp,host_id:id,status:'lobby',created:Date.now(),quick:!!quick,settings:{first:0,kp:10,target:500},players:[{id,name,mh,ready:true,joined:Date.now(),el:ONLINE.elig!==false}]};
   await oRef(code).child('g').set(g);oSubscribe(code,id);await oLock(code,id);await oOpenSync(oNorm(g));
   return {code,player_id:id,state:oState(oNorm(g),id),quick:!!quick};
 }
@@ -1776,10 +1783,10 @@ async function oJoin(code,name,mh,quick,pres){
     if(g.players.some(p=>p.name.toLowerCase()===name.toLowerCase()))name=name+' '+(g.players.length+1);
     g.players.push({id,name,mh,ready:true,joined:Date.now(),el:ONLINE.elig!==false});
     if(!g.players.some(p=>p.id===g.host_id))g.host_id=g.players[0].id;
-    if(g.quick&&g.players.length>=2&&!g.wait_from)g.wait_from=sNow();
+    if(g.quick&&g.comp!==false&&g.players.length>=2&&!g.wait_from)g.wait_from=sNow();
     if(g.quick&&g.players.length===4){                              // full room starts by itself
-      let st=Object.assign({first:Math.floor(Math.random()*4)},COMP);delete g.wait_from;
-      g.match={id:rid(8,'abcdefghijklmnopqrstuvwxyz0123456789'),target:st.target,kp:st.kp,totals:Object.fromEntries(g.players.map(x=>[x.id,0])),round:1,first:st.first||0,over:false};
+      let ev=g.comp!==false,st=ev?Object.assign({first:Math.floor(Math.random()*4)},COMP):Object.assign({first:0,kp:10,target:500},g.settings||{});delete g.wait_from;
+      g.match={id:rid(8,'abcdefghijklmnopqrstuvwxyz0123456789'),ev,target:st.target,kp:st.kp,totals:Object.fromEntries(g.players.map(x=>[x.id,0])),round:1,first:st.first||0,over:false};
       oStart(g,g.match.first);
     }
   })}catch(e){if(quick&&/Room nahi mila/.test(e.message||'')){e.skip=true}throw e}
@@ -1846,11 +1853,11 @@ async function onlineApi(path,data){
       g.players.forEach(x=>{x.ready=true;x.hand=[];x.joined=Date.now()});
       if(!g.players.some(x=>x.id===g.host_id))g.host_id=me;
       ['match','winner','score_rows','pending','uno_pending','drawn','deck','discard','turn_at'].forEach(k=>delete g[k]);
-      g.status='lobby';g.created=Date.now();if(g.quick&&g.players.length>=2)g.wait_from=sNow();else delete g.wait_from;g.message=p.name+' ने इसी Room में फिर खेलना चुना';g.log=[g.message];return;
+      g.status='lobby';g.created=Date.now();if(g.quick&&g.comp!==false&&g.players.length>=2)g.wait_from=sNow();else delete g.wait_from;g.message=p.name+' ने इसी Room में फिर खेलना चुना';g.log=[g.message];return;
     }
     if(path==='ready'){if(g.status!=='lobby')throw Error('Game shuru ho chuka hai.');p.ready=!p.ready;return}
     if(path==='autostart'){   // any player's device may ask; the room decides from its own clock
-      if(g.status!=='lobby'||!g.quick)return;
+      if(g.status!=='lobby'||!g.quick||g.comp===false)return;
       let pres=(ONLINE.cache&&ONLINE.cache.p)||{},now=Date.now();
       g.players=g.players.filter(x=>x.id===me||pres[x.id]||now-(x.joined||0)<20000);
       if(!g.players.some(x=>x.id===g.host_id))g.host_id=g.players[0].id;
@@ -1858,13 +1865,13 @@ async function onlineApi(path,data){
       if(!g.wait_from){g.wait_from=sNow();return}
       if(g.players.length<4&&sNow()-g.wait_from<QUICK_WAIT*1000)return;
       delete g.wait_from;
-      g.match={id:rid(8,'abcdefghijklmnopqrstuvwxyz0123456789'),target:COMP.target,kp:COMP.kp,totals:Object.fromEntries(g.players.map(x=>[x.id,0])),round:1,first:Math.floor(Math.random()*g.players.length),over:false};
+      g.match={id:rid(8,'abcdefghijklmnopqrstuvwxyz0123456789'),ev:true,target:COMP.target,kp:COMP.kp,totals:Object.fromEntries(g.players.map(x=>[x.id,0])),round:1,first:Math.floor(Math.random()*g.players.length),over:false};
       g.lb=g.lb||{};oStart(g,g.match.first);return;
     }
-    if(path==='settings'){if(me!==g.host_id||g.status!=='lobby'||g.quick)return;g.settings={first:Math.max(0,+data.first||0),kp:[10,5,-1].includes(+data.kp)?+data.kp:10,target:Math.max(0,+data.target||0)};return}
+    if(path==='settings'){if(me!==g.host_id||g.status!=='lobby'||(g.quick&&g.comp!==false))return;g.settings={first:Math.max(0,+data.first||0),kp:[10,5,-1].includes(+data.kp)?+data.kp:10,target:Math.max(0,+data.target||0)};return}
     if(path==='claimhost'){let pres=(ONLINE.cache&&ONLINE.cache.p)||{};if(!pres[g.host_id])g.host_id=me;return}
     if(path==='start'){
-      if(g.quick)throw Error('Competition room: game apne aap shuru hoga.');
+      if(g.quick&&g.comp!==false)throw Error('Competition room: game apne aap shuru hoga.');
       if(me!==g.host_id)throw Error('Sirf host game shuru kar sakta hai.');
       if(g.players.length<2)throw Error('Kam se kam 2 players chahiye.');
       if(!g.players.every(x=>x.ready))throw Error('Sabhi players READY hone chahiye.');
@@ -1984,7 +1991,9 @@ function rosterRender(){let q=($('rosFind').value||'').trim().toLowerCase(),all=
   let list=all.filter(([m,r])=>!q||(m+' '+(r&&r.name||'')).toLowerCase().includes(q)).sort((a,b)=>String(a[1]&&a[1].name).localeCompare(String(b[1]&&b[1].name)));
   $('rosTable').innerHTML=list.length?'<table class="score-table"><tr><th>नाम</th><th>मोबाइल</th><th>स्थिति</th><th></th></tr>'+list.map(([m,r])=>`<tr><td style="text-align:left">${esc(r&&r.name||'')}</td><td>${m}</td><td>${r&&r.used?'✅ खेल चुके':'⏳ बाकी'}</td><td>${r&&r.used?`<button class="btn light" onclick="rosterReset('${m}')">फिर खेलने दें</button>`:''}<button class="btn light" onclick="rosterDel('${m}')">हटाएँ</button></td></tr>`).join('')+'</table>':'<div class="muted">List खाली है।</div>'}
 let ADMEV=null;
-function modesListen(){ONLINE.db.ref('settings/modes').on('value',v=>{let m=v.val()||{};$('mdOnline').checked=m.online!==false;$('mdPass').checked=!!m.pass})}
+function modesListen(){ONLINE.db.ref('settings/modes').on('value',v=>{let m=v.val()||{};$('mdOnline').checked=m.online!==false;$('mdPass').checked=!!m.pass});
+  ONLINE.db.ref('settings/comp').on('value',v=>{$('mdComp').checked=v.val()!==false})}
+async function compSave(){try{await ONLINE.db.ref('settings/comp').set($('mdComp').checked);$('mdMsg').textContent=$('mdComp').checked?'✅ Competition mode चालू — नए rooms competition वाले बनेंगे।':'✅ Competition mode बंद — नए rooms पुराने तरीके (500 अंक Match, private room) से बनेंगे।'}catch(e){$('mdMsg').textContent='Save नहीं हुआ: '+e.message}}
 async function modesSave(){let m={online:$('mdOnline').checked,pass:$('mdPass').checked};
   let forced=false;if(!m.online&&!m.pass){$('mdOnline').checked=true;m.online=true;forced=true}
   try{await ONLINE.db.ref('settings/modes').set(m);$('mdMsg').textContent=forced?'⚠️ कम से कम एक तरीका चालू रहना चाहिए — Online फिर से चालू किया।':'✅ Save हो गया — खिलाड़ी page refresh करें तो नया दिखेगा।'}catch(e){$('mdMsg').textContent='Save नहीं हुआ: '+e.message}}
@@ -2029,13 +2038,14 @@ async function installApp(){
 if('serviceWorker' in navigator&&location.protocol==='https:'||location.hostname==='localhost')try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 /* open the online join screen directly from an invite link */
 /* ---- which ways of playing the home screen offers (the admin decides; a laptop Wi-Fi host shows all) ---- */
-let MODES={online:true,pass:false,lan:false};
+let MODES={online:true,pass:false,lan:false,comp:true};
 function isLocalHost(){let h=location.hostname;return /[?&]modes=all/.test(location.search)||/^(192\.168|10)\./.test(h)||/^172\.(1[6-9]|2\d|3[01])\./.test(h)}
 async function loadModes(){
   if(isLocalHost()){MODES={online:true,pass:true,lan:true};return}
   if(document.readyState!=='complete')await new Promise(r=>addEventListener('load',r,{once:true}));   // the Firebase library loads after this script
   try{await Promise.race([fbInit(),new Promise((_,r)=>setTimeout(()=>r(Error('slow')),5000))]);
-    let v=(await ONLINE.db.ref('settings/modes').once('value')).val();if(v)MODES={online:v.online!==false,pass:!!v.pass,lan:false}}catch(e){}
+    let v=(await ONLINE.db.ref('settings/modes').once('value')).val();if(v)MODES={online:v.online!==false,pass:!!v.pass,lan:false};
+    MODES.comp=await compOn()}catch(e){}
 }
 function modeCount(){return ['online','pass','lan'].filter(k=>MODES[k]).length}
 function showHome(){
