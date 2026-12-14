@@ -545,11 +545,12 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
 <header class="brand"><h1>TIMELESS ORBIT</h1><p>JAIN-INSPIRED CARD JOURNEY</p></header>
 <main class="wrap">
 
+<div id="bootMsg" class="panel hidden" style="text-align:center;font-size:20px;padding:40px 20px">⏳ लोड हो रहा है…</div>
 <section id="home" class="panel hidden">
   <h2>खेलने का तरीका चुनिए</h2>
   <div class="row" style="flex-direction:column;align-items:stretch">
     <button class="btn" id="modeOnline" onclick="showMode('online')">🌐 Online — Internet से (हर खिलाड़ी अपने फ़ोन पर)</button>
-    <button class="btn light" id="modePass" onclick="showMode('pass')">📱 एक ही फ़ोन / Computer पर — बारी-बारी (Pass &amp; Play)</button>
+    <button class="btn light" id="modePass" onclick="showMode('pass')">📱 Practice — एक ही फ़ोन पर बारी-बारी (Event में नहीं गिना जाता)</button>
     <button class="btn light" id="modeLan" onclick="showMode('lan')">📶 एक ही Wi-Fi पर — कई फ़ोन (laptop host)</button>
   </div>
   <p class="muted"><b>नियम संक्षेप में:</b> ५-५ कार्ड बांटें। ऊपर के कार्ड से <b>आरा</b> (रंग), <b>बात</b> (विषय) या <b>ACTION</b> मिलता हो तो कार्ड खेलें। एक कार्ड बचे तो <b>“जय जिनेन्द्र”</b> बोलें।</p>
@@ -654,7 +655,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.17-b</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.17-c</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1176,7 +1177,7 @@ function paintHand(hand,myTurn,blockedAll,onlyLast){
 function renderGame(){
   if(!G)return;
   let n=G.players.length,me=current();
-  $('roomInfo').textContent=window.matchMedia('(max-width:760px)').matches?'LOCAL':'LOCAL PASS & PLAY';
+  $('roomInfo').textContent=window.matchMedia('(max-width:760px)').matches?'📱 Practice':'📱 Practice · एक ही फ़ोन (Event में नहीं गिना जाता)';
   $('hideBtn').classList.remove('hidden');$('hideBtn').classList.toggle('on',hideBetween);
   $('turnInfo').textContent=window.matchMedia('(max-width:760px)').matches?'बारी: '+me.name:'TURN: '+me.name;
   $('youInfo').textContent=me.name;
@@ -2052,7 +2053,9 @@ function showHome(){
   if(modeCount()<=1){showMode(MODES.pass&&!MODES.online?'pass':MODES.lan&&!MODES.online?'lan':'online');return}
   $('modeOnline').classList.toggle('hidden',!MODES.online);$('modePass').classList.toggle('hidden',!MODES.pass);$('modeLan').classList.toggle('hidden',!MODES.lan);
   show('home')}
-(function(){if(/[?&]admin(=|&|$)/.test(location.search))return;showMode('online');loadModes().then(()=>{if(!$('lanSetup').classList.contains('hidden')&&!room)showHome()});setTimeout(showEventLine,900);setInterval(()=>{if(!$('lanSetup').classList.contains('hidden'))showEventLine()},20000);if(localStorage.getItem('toMobile'))setTimeout(rosterLookup,1200)})();
+(function(){if(/[?&]admin(=|&|$)/.test(location.search))return;
+  ['home','lanSetup','passSetup'].forEach(x=>$(x).classList.add('hidden'));$('bootMsg').classList.remove('hidden');   // wait for the admin's choice, then show one screen
+  loadModes().then(()=>{$('bootMsg').classList.add('hidden');if(!room&&!G)showHome()});setTimeout(showEventLine,900);setInterval(()=>{if(!$('lanSetup').classList.contains('hidden'))showEventLine()},20000);if(localStorage.getItem('toMobile'))setTimeout(rosterLookup,1200)})();
 </script>
 </body>
 </html>
