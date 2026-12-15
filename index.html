@@ -662,7 +662,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.17-k</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.17-l</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1090,6 +1090,19 @@ function goHome(){stopPoll();closeOverlays();showHome()}   // the admin decides 
 function filterColors(hand){let have=new Set((hand||[]).map(cardColor).filter(c=>colors.includes(c)));
   document.querySelectorAll('#colorPick .colours button').forEach(b=>{let c=(b.className.match(/c-(\w+)/)||[])[1];b.classList.toggle('hidden',have.size>0&&!have.has(c))})}
 function closeOverlays(){['colorPick','handover','scorePanel'].forEach(x=>$(x).classList.add('hidden'))}
+/* ---- Browser "Back" is blocked while a game or lobby is on screen; only Exit / Home leaves ---- */
+function inPlay(){return !$('game').classList.contains('hidden')||!$('lobby').classList.contains('hidden')}
+let backGuard=false;
+function guardBack(){if(backGuard)return;try{history.pushState({toGuard:1},'',location.href);backGuard=true}catch(e){}}
+function backToast(t){let el=$('backToast');if(!el){el=document.createElement('div');el.id='backToast';
+    el.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9999;max-width:92vw;padding:12px 16px;border-radius:14px;background:#7a1f2b;color:#fff;font-size:16px;font-weight:700;text-align:center;box-shadow:0 6px 20px #0005;transition:opacity .3s';document.body.appendChild(el)}
+  el.textContent=t;el.style.opacity='1';clearTimeout(backToast._t);backToast._t=setTimeout(()=>el.style.opacity='0',2600)}
+window.addEventListener('popstate',()=>{backGuard=false;
+  if(inPlay()){guardBack();backToast('⛔ Game के समय Back बंद है — छोड़ना हो तो नीचे "Exit" दबाइए।')}});
+// every tap during play makes sure the guard is in place (browsers only keep it when it follows a tap)
+document.addEventListener('pointerdown',()=>{if(inPlay())guardBack()},true);
+// closing or reloading the tab during play asks first
+window.addEventListener('beforeunload',e=>{if(inPlay()&&(G||room)){e.preventDefault();e.returnValue=''}});
 function exitGame(){if(lan){leaveRoom();return}stopTurnClock();G=null;goHome()}
 function renderNames(){let n=+$('passCount').value;let old=[...document.querySelectorAll('#passNames input')].map(x=>x.value);
   $('passNames').innerHTML=Array.from({length:n},(_,i)=>`<input id="pname${i}" maxlength="18" placeholder="Player ${i+1}" value="${esc(old[i]||['Sandeep','Suvarna','Diya','Kiran'][i])}">`).join('');renderFirstOptions()}
