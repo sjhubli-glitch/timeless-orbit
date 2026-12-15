@@ -662,7 +662,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.17-j</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.17-k</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1614,12 +1614,13 @@ function roomText(st,short){let t=st&&st.title;return t?(short||st.quick?t:t+' �
 let EVT={v:undefined,t:0};
 async function getEvent(){if(EVT.v===undefined||Date.now()-EVT.t>15000){try{EVT.v=(await ONLINE.db.ref('settings/event').once('value')).val()||null}catch(e){EVT.v=null}EVT.t=Date.now()}return EVT.v}
 function hm(t){return new Date(t).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}
+function dmy(t){return new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}   // e.g. 15 Dec
 async function showEventLine(){try{await fbInit();let ev=await getEvent(),el=$('eventLine');if(!el)return;
   if(!ev){el.classList.add('hidden');return}
   let now=sNow();el.classList.remove('hidden');
-  el.innerHTML=now<ev.start?`⏰ <b>Event:</b> ${hm(ev.start)} से ${hm(ev.end)} के बीच join कीजिए। अभी game शुरू नहीं हुआ।`
+  el.innerHTML=now<ev.start?`⏰ <b>Event:</b> ${dmy(ev.start)}, ${hm(ev.start)} से ${hm(ev.end)} के बीच join कीजिए। अभी game शुरू नहीं हुआ।`
     :now<=ev.end?`✅ <b>Event चालू है</b> — ${hm(ev.end)} तक join करने वाले ही इनाम के लिए eligible हैं।`
-    :`⏰ Event का join समय (${hm(ev.start)}–${hm(ev.end)}) खत्म। अब भी खेल सकते हैं, पर इनाम के लिए eligible नहीं।`}catch(e){}}
+    :`⏰ Event का join समय (${dmy(ev.start)}, ${hm(ev.start)}–${hm(ev.end)}) खत्म। अब भी खेल सकते हैं, पर इनाम के लिए eligible नहीं।`}catch(e){}}
 /* ---- Student list (set by the admin) ---- */
 let ROSTER={on:null,t:0};
 async function rosterOn(){if(ROSTER.on===null||Date.now()-ROSTER.t>20000){try{ROSTER.on=!!(await ONLINE.db.ref('settings/roster_on').once('value')).val()}catch(e){ROSTER.on=false}ROSTER.t=Date.now()}return ROSTER.on}
@@ -2038,7 +2039,9 @@ function eventListen(){$('evDate').value=new Date(Date.now()-new Date().getTimez
     $('evNow').innerHTML=ADMEV?`अभी का Event: <b>${new Date(ADMEV.start).toLocaleDateString('en-IN',{day:'2-digit',month:'short'})} · ${hm(ADMEV.start)} से ${hm(ADMEV.end)}</b> तक join → इनाम के लिए eligible. बाद में join करने वाले खेल सकते हैं पर "⏰ देर से" गिने जाएँगे।`:'कोई Event सेट नहीं — कभी भी join कर सकते हैं, सब eligible.';adminRender()})}
 async function eventSave(){let d=$('evDate').value,a=$('evFrom').value,b=$('evTo').value;if(!d||!a||!b){alert('दिन और दोनों समय भरिए');return}
   let start=new Date(d+'T'+a).getTime(),end=new Date(d+'T'+b).getTime();if(!(end>start)){alert('join बंद का समय, शुरू के बाद होना चाहिए');return}
-  try{await ONLINE.db.ref('settings/event').set({id:'ev'+start,start,end})}catch(e){alert('Save नहीं हुआ: '+e.message)}}
+  let when=`${dmy(start)} · ${hm(start)} से ${hm(end)}`;
+  if(end<=sNow()&&!confirm(`⚠️ यह समय निकल चुका है: ${when}\n(am = सुबह, pm = शाम)\n\nफिर भी यही Event सेट करें?`))return;
+  try{await ONLINE.db.ref('settings/event').set({id:'ev'+start,start,end});alert(`✅ Event सेट हुआ: ${when}`)}catch(e){alert('Save नहीं हुआ: '+e.message)}}
 async function eventClear(){if(!confirm('Event हटाएँ? फिर कोई भी कभी भी join कर सकेगा।'))return;try{await ONLINE.db.ref('settings/event').remove()}catch(e){alert(e.message)}}
 function adminFiltered(){let q=$('admFind').value.trim().toLowerCase(),today=$('admToday').checked,d0=new Date();d0.setHours(0,0,0,0);
   let comp=$('admComp').checked,evOnly=$('admEvOnly').checked&&ADMEV&&ADM.src!=='lan';
