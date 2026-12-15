@@ -662,7 +662,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.17-l</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.17-m</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -809,6 +809,8 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
         <button class="btn" onclick="eventSave()">💾 Event सेट करें</button><button class="btn light" onclick="eventClear()">Event हटाएँ</button></div>
       <div id="evNow" class="muted"></div>
       <label><input type="checkbox" id="admEvOnly" checked onchange="adminRender()"> <b>सिर्फ़ इस Event के नतीजे, सिर्फ़ समय पर join करने वाले</b> (इनाम के लिए)</label>
+      <div style="margin-top:8px;font-size:16px">📅 <b>Event चुनें:</b> <select id="admEvPick" onchange="adminRender()" style="font-size:16px;padding:6px 8px;border-radius:10px;max-width:100%"></select>
+        <div class="muted" style="font-size:13px">पुराने दिनों के Event के नतीजे भी यहीं से देखिए — हर Event के नतीजे हमेशा रखे रहते हैं।</div></div>
     </div>
     <h3>⭐ Leaderboard — Top 10 (नाम · मोबाइल · Score)</h3><div id="admBoard" class="tbl"></div>
     <h3>🏆 Match विजेता</h3><div id="admWinners" class="cards"></div>
@@ -2001,6 +2003,14 @@ function copyInvite(){let l=inviteLink();try{navigator.clipboard.writeText(l);$(
 
 /* ---------- Admin page: index.html?admin=1 ---------- */
 let ADM={rows:[],src:''};
+// list of every event seen in the results (newest first) + the current one; the current event is chosen by default
+function admEvFill(){let sel=$('admEvPick');if(!sel)return ADMEV&&ADMEV.id;
+  let ids={};if(ADMEV)ids[ADMEV.id]=ADMEV.start;ADM.rows.forEach(r=>{if(r.ev&&/^ev\d+$/.test(r.ev))ids[r.ev]=+r.ev.slice(2)});
+  let list=Object.entries(ids).sort((a,b)=>b[1]-a[1]),cur=sel.value||(ADMEV&&ADMEV.id)||'';
+  let html=list.map(([id,t])=>`<option value="${id}">${new Date(t).toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'short',year:'numeric'})} · ${hm(t)}${ADMEV&&id===ADMEV.id?' (अभी का)':''}</option>`).join('');
+  if(sel._h!==html){sel.innerHTML=html;sel._h=html;if(ids[cur]!==undefined)sel.value=cur}
+  if(ADMEV&&sel._ev!==ADMEV.id){sel._ev=ADMEV.id;sel.value=ADMEV.id}   // a newly set event becomes the chosen one
+  return sel.value||null}
 function admTime(t){let d=new Date(t);return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'})+' '+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}
 async function adminOpen(){
   ['home','passSetup','lanSetup','lobby','game'].forEach(x=>$(x).classList.add('hidden'));$('admin').classList.remove('hidden');
@@ -2057,8 +2067,8 @@ async function eventSave(){let d=$('evDate').value,a=$('evFrom').value,b=$('evTo
   try{await ONLINE.db.ref('settings/event').set({id:'ev'+start,start,end});alert(`✅ Event सेट हुआ: ${when}`)}catch(e){alert('Save नहीं हुआ: '+e.message)}}
 async function eventClear(){if(!confirm('Event हटाएँ? फिर कोई भी कभी भी join कर सकेगा।'))return;try{await ONLINE.db.ref('settings/event').remove()}catch(e){alert(e.message)}}
 function adminFiltered(){let q=$('admFind').value.trim().toLowerCase(),today=$('admToday').checked,d0=new Date();d0.setHours(0,0,0,0);
-  let comp=$('admComp').checked,evOnly=$('admEvOnly').checked&&ADMEV&&ADM.src!=='lan';
-  return ADM.rows.filter(r=>(!evOnly||(r.ev===ADMEV.id&&r.el))&&(!comp||ADM.src==='lan'||r.quick)&&(!today||r.at>=d0.getTime())&&(!q||(r.name+' '+r.mobile+' '+r.room+' '+(r.title||'')).toLowerCase().includes(q))).sort((a,b)=>b.at-a.at||a.key.localeCompare(b.key)||b.total-a.total)}
+  let pick=admEvFill(),comp=$('admComp').checked,evOnly=$('admEvOnly').checked&&pick&&ADM.src!=='lan';
+  return ADM.rows.filter(r=>(!evOnly||(r.ev===pick&&r.el))&&(!comp||ADM.src==='lan'||r.quick)&&(evOnly||!today||r.at>=d0.getTime())&&(!q||(r.name+' '+r.mobile+' '+r.room+' '+(r.title||'')).toLowerCase().includes(q))).sort((a,b)=>b.at-a.at||a.key.localeCompare(b.key)||b.total-a.total)}
 function adminRender(){let rows=adminFiltered();
   let wins=rows.filter(r=>r.over&&r.won);
   $('admWinners').innerHTML=wins.map(r=>`<div class="wcard"><b>🏆 ${esc(r.name)}</b><div class="mob">📱 ${esc(r.mobile||'—')}</div><div>कुल अंक: <b>${r.total}</b> · Round ${r.round}</div><div class="meta">🛕 ${esc(r.title||r.room)} · ${admTime(r.at)}</div></div>`).join('')||'<div class="muted">अभी कोई Match पूरा नहीं हुआ।</div>';
