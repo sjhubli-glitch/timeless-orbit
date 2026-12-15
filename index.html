@@ -108,7 +108,7 @@ body.in-game .brand{padding:6px 12px 2px}body.in-game .brand h1{font-size:clamp(
 .seat.active{outline:3px solid #d8ad58;background:#fff4d2;box-shadow:0 0 0 6px #d8ad5833,0 8px 18px #24180f30}
 .seat.off{opacity:.6}
 .mini{display:flex;justify-content:center;height:24px}
-.mini i{display:block;width:15px;height:23px;margin-left:-7px;border:1.5px solid #fff;border-radius:3px;background:var(--back) center/cover;box-shadow:0 1px 3px #0004}
+.mini i{display:block;width:15px;height:23px;margin-left:-7px;border:1.5px solid #fff;border-radius:3px;background:var(--back) center/cover;background-color:#2f6b52;box-shadow:0 1px 3px #0004}
 .mini i:first-child{margin-left:0}
 
 /* ---------- cards ---------- */
@@ -343,7 +343,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
 .seat .seat-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .seat .cnt{background:#fff;color:#5a3a26;border-radius:999px;padding:0 7px;font-size:12px;font-weight:800}
 .seat .fan{display:flex;justify-content:center;align-items:flex-start;padding:4px 2px 2px}
-.seat .fan i{display:block;flex:0 0 auto;width:var(--mw,30px);height:calc(var(--mw,30px) * 1.55);border-radius:4px;background:var(--back) center/cover;
+.seat .fan i{display:block;flex:0 0 auto;width:var(--mw,30px);height:calc(var(--mw,30px) * 1.55);border-radius:4px;background:var(--back) center/cover;background-color:#2f6b52;
   box-shadow:0 2px 4px #0005,0 0 0 1px #fff8;margin-left:calc(var(--mw,30px) * -.62)}
 .seat .fan i:first-child{margin-left:0}
 .seat .pts{font-size:12px;font-weight:700;color:#8a6a2a}
@@ -662,7 +662,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.17-m</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.17-n</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1237,9 +1237,16 @@ function renderGame(){
 let FACE_FULL=false;
 function cardSrc(p,full){p=String(p).padStart(2,'0');return full?`cards/card-${p}.jpg`:`cards/m/card-${p}.jpg`}
 const CARD_IMGS=[];
-function preloadCards(){if(CARD_IMGS.length)return;   // all 84 pictures are fetched once and kept ready, so a new card shows at once
-  for(let p=1;p<=84;p++){let im=new Image();im.src=cardSrc(p);if(im.decode)im.decode().catch(()=>{});CARD_IMGS.push(im)}}
+function preloadCards(){if(CARD_IMGS.length)return;   // all 84 pictures are fetched once and kept ready — 3 at a time, so a weak network is not choked
+  let q=[];for(let p=1;p<=84;p++)q.push(p);q.unshift(0);
+  const next=()=>{let p=q.shift();if(p===undefined)return;let im=new Image(),tries=0;CARD_IMGS.push(im);
+    const go=()=>{im.src=p===0?'cards/card-back-s.jpg':cardSrc(p)+(tries?'?r='+tries:'')};
+    im.onload=()=>{if(im.decode)im.decode().catch(()=>{});next()};im.onerror=()=>{if(++tries<3)setTimeout(go,1500);else next()};go()};
+  next();next();next()}
 window.addEventListener('load',()=>setTimeout(preloadCards,1500));
+document.addEventListener('error',e=>{let im=e.target;if(!im||im.tagName!=='IMG'||!/cards\//.test(im.getAttribute('src')||''))return;
+  let n=+(im.dataset.retry||0);if(n>=4)return;im.dataset.retry=n+1;let base=(im.getAttribute('src')||'').split('?')[0];
+  setTimeout(()=>{im.src=base+'?r='+(n+1)},1200*(n+1))},true);
 function faceHtml(c){
   let p=Number(c.page),info=CARD_TEXT[p];
   // all 84 cards now come from the original print PDF (sharp, darker text) — the written text is still used for the reader and voice
@@ -1454,7 +1461,8 @@ function renderScores(winner,rows,stats,m,isHost){
   m=m||{target:0,kp:10,round:1,over:true,totals:{}};
   let leader=Object.entries(m.totals||{}).sort((a,b)=>b[1]-a[1])[0];
   $('oldStats').classList.toggle('hidden',net==='online');   // event: the real Top-10 is the 🏆 Leaderboard button
-  if(m.over){$('winTitle').textContent=(net==='online'?'🏆 Room विजेता: ':'🏆 Match विजेता: ')+(leader?leader[0]:winner||'—');$('matchInfo').textContent=(m.target>0?'लक्ष्य '+m.target+' अंक पूरा · ':'')+'Round '+m.round+' में '+(winner||'—')+' जीते'}
+  let lname=leader?(((rows||[]).find(r=>r.id===leader[0])||{}).name||leader[0]):'';
+  if(m.over){$('winTitle').textContent=(net==='online'?'🏆 Room विजेता: ':'🏆 Match विजेता: ')+(winner||lname||'—');$('matchInfo').textContent=(m.target>0?'लक्ष्य '+m.target+' अंक पूरा · ':'')+'Round '+m.round+' में '+(winner||'—')+' जीते'}
   else{$('winTitle').textContent='🎉 Round '+m.round+': '+(winner||'—')+' जीते!';$('matchInfo').textContent='Match लक्ष्य: '+m.target+' अंक · जो पहले '+m.target+' अंक तक पहुँचेगा वह Match जीतेगा'}
   $('ptsLegend').innerHTML=(m.ev?'अंक: Knowledge card = 2 · Skip / Reverse = 5 · आरा बदलो / +2 / +4 = 10':'अंक: Knowledge card = '+kpText(m.kp)+' · Skip / Reverse / +2 = 20 · Wild / +4 = 50')+'. विजेता को बाकी सबके हाथ के कार्डों के अंक मिलते हैं।';
   let list0=(rows||[]).slice().sort((a,b)=>(b.total??0)-(a.total??0));
@@ -1477,7 +1485,12 @@ function lanError(e){let m=e&&e.message||String(e);if(!m)return;if(!$('game').cl
 async function createRoom(){try{let name=$('playerName').value.trim(),mobile=$('playerMobile').value.trim();if(!name)throw Error('Enter your name');if(!/^\d{10}$/.test(mobile))throw Error('Enter a valid 10-digit mobile number');let r=await api('create',{name,mobile});room=r.code;pid=r.player_id;lan=true;G=null;showLobby(r.state,true);startPoll()}catch(e){$('lanMessage').textContent=e.message}}
 async function quickJoin(){try{let name=$('playerName').value.trim(),mobile=$('playerMobile').value.trim();if(!/^\d{10}$/.test(mobile))throw Error('10 अंक का मोबाइल नंबर लिखिए।');
   $('lanMessage').textContent='Khaali room dhoondh rahe hain…';
-  let r=await api('quick',{name,mobile});room=r.code;pid=r.player_id;lan=true;G=null;lastLobbyQuick=!!r.quick;
+  let r;try{r=await api('quick',{name,mobile})}catch(e){
+    if(!/permission_denied/i.test(e&&e.message||''))throw e;          // login not ready yet on this phone: wait a moment and try once more
+    $('lanMessage').textContent='थोड़ा रुकिए, जुड़ रहे हैं…';
+    try{await firebase.auth().currentUser.getIdToken(true)}catch(_){}await new Promise(z=>setTimeout(z,1500));
+    try{r=await api('quick',{name,mobile})}catch(e2){throw Error(/permission_denied/i.test(e2&&e2.message||'')?'⚠️ इंटरनेट धीमा है — पेज refresh करके फिर "▶ खेलें" दबाइए।':e2.message)}}
+  room=r.code;pid=r.player_id;lan=true;G=null;lastLobbyQuick=!!r.quick;
   if(net==='online'&&ONLINE.elig===false){let m='⏰ आप join समय के बाद आए — खेल सकते हैं, पर इनाम के लिए eligible नहीं।';setTimeout(()=>{try{notice(m)}catch(e){}},1800);setTimeout(()=>{try{notice(m)}catch(e){}},6000)}
   if(r.state.status==='lobby')showLobby(r.state,r.state.host_id===pid);startPoll()}catch(e){$('lanMessage').textContent=e.message}}
 async function joinRoom(){try{let name=$('playerName').value.trim(),mobile=$('playerMobile').value.trim(),code=$('roomCode').value.trim().toUpperCase();if(!name||!code)throw Error('Enter your name and room code');if(!/^\d{10}$/.test(mobile))throw Error('Enter a valid 10-digit mobile number');let r=await api('join',{name,mobile,code});room=r.code||code;pid=r.player_id;lastLobbyQuick=!!r.quick;lan=true;G=null;if(r.state.status==='lobby')showLobby(r.state,false);startPoll()}catch(e){$('lanMessage').textContent=e.message}}
@@ -1597,6 +1610,7 @@ async function fbInit(){
     if(!fbAvailable())throw Error('Online mode abhi set nahi hai: firebase-config.js mein apna Firebase config daaliye (ONLINE-SETUP.txt dekhiye).');
     if(!firebase.apps.length)firebase.initializeApp(window.FIREBASE_CONFIG);
     await firebase.auth().signInAnonymously();
+    try{await firebase.auth().currentUser.getIdToken()}catch(e){}   // make sure the login reached the database (slow on some iPhones)
     ONLINE.db=firebase.database();
     try{ONLINE.db.ref('.info/serverTimeOffset').on('value',s=>{ONLINE.offset=s.val()||0})}catch(e){}
   })();
