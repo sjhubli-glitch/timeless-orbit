@@ -662,7 +662,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.17-i</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.17-j</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1253,7 +1253,7 @@ function layoutHand(){
   let cs=getComputedStyle(el),W=el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
   let cw=cards[0].getBoundingClientRect().width,n=cards.length,gap=10;
   let full=cw+gap,step=n>1?Math.min(full,(W-cw)/(n-1)):cw;
-  let minStep=n>=6?cw*0.5:Math.max(22,cw*0.3);   // up to 5 cards: all fit in view; 6 or more: half of every card stays visible (words readable) and the row is swiped with a finger
+  let minStep=cw*0.65;   // at least 65% of every card stays visible (words readable); when the cards do not fit, the row is swiped with a finger
   let steps=cards.map(()=>Math.max(step,minStep));
   // the chosen card opens up fully (the card after it moves aside), the others squeeze together
   let sel=cards.findIndex(c=>Number(c.dataset.page)===selPage);
@@ -1264,7 +1264,7 @@ function layoutHand(){
   if(!scroll)el.scrollLeft=0;
   // when the playable cards change (new turn / new card) and none of them is in view, slide the row so the first one shows
   let pl=cards.filter(c=>c.classList.contains('playable')),key=pl.map(c=>c.dataset.page).join(',');
-  if(scroll&&key&&key!==el._plKey&&sel<0){let r=el.getBoundingClientRect(),seen=pl.some(c=>{let b=c.getBoundingClientRect();return b.left>=r.left-2&&b.left+cw*0.3<=r.right+2});
+  if(scroll&&key&&key!==el._plKey&&sel<0){let r=el.getBoundingClientRect(),seen=pl.some(c=>{let b=c.getBoundingClientRect();return b.left>=r.left-2&&b.left+cw*0.65<=r.right+2});
     if(!seen){let c=pl[0];el.scrollLeft=Math.max(0,c.offsetLeft-parseFloat(cs.paddingLeft)-8)}}
   el._plKey=key;handEdges();
 }
