@@ -665,7 +665,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.17-o</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.17-p</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1666,7 +1666,7 @@ async function rosterLookup(){let m=$('playerMobile').value.replace(/\D/g,'');if
 function maskMob(m){m=String(m||'');return m.length===10?m.slice(0,2)+'•••••'+m.slice(-3):m}
 async function openLeaders(){let box=$('leadBox');box.classList.remove('hidden');$('leadList').innerHTML='<div class="muted">लोड हो रहा है…</div>';
   try{await fbInit();let ev=await getEvent();let v=(await ONLINE.db.ref('leaders/'+(ev&&ev.id||'open')).orderByChild('score').limitToLast(10).once('value')).val()||{};
-    let rows=Object.values(v).sort((a,b)=>(b.score||0)-(a.score||0)||(a.at||0)-(b.at||0)).slice(0,10);
+    let rows=Object.values(v).filter(r=>(r.score||0)>0).sort((a,b)=>(b.score||0)-(a.score||0)||(a.at||0)-(b.at||0)).slice(0,10);
     $('leadList').innerHTML=rows.length?'<table class="score-table"><tr><th>#</th><th>नाम</th><th>मोबाइल</th><th>Score</th></tr>'+rows.map((r,i)=>`<tr class="${i<3?'won':''}"><td>${['🥇','🥈','🥉'][i]||i+1}</td><td style="text-align:left">${esc(r.name)}</td><td>${esc(r.mob||'')}</td><td><b>${r.score||0}</b></td></tr>`).join('')+'</table>':'<div class="muted">अभी कोई score नहीं — पहला match पूरा होते ही यहाँ दिखेगा।</div>'}
   catch(e){$('leadList').innerHTML='<div class="muted">Leaderboard अभी नहीं खुल सका।</div>'}}
 let COMPON={v:null,t:0};
@@ -2091,7 +2091,7 @@ function adminRender(){let rows=adminFiltered();
   let wins=rows.filter(r=>r.over&&r.won);
   $('admWinners').innerHTML=wins.map(r=>`<div class="wcard"><b>🏆 ${esc(r.name)}</b><div class="mob">📱 ${esc(r.mobile||'—')}</div><div>कुल अंक: <b>${r.total}</b> · Round ${r.round}</div><div class="meta">🛕 ${esc(r.title||r.room)} · ${admTime(r.at)}</div></div>`).join('')||'<div class="muted">अभी कोई Match पूरा नहीं हुआ।</div>';
   let by={};rows.forEach(r=>{let k=r.mobile||r.name;let b=by[k]||(by[k]={name:r.name,mobile:r.mobile,score:0,mwins:0,at:r.at});if(r.total>b.score){b.score=r.total;b.at=r.at}if(r.won&&r.over)b.mwins++});
-  let bl=Object.values(by).sort((a,b)=>b.score-a.score||b.mwins-a.mwins||a.at-b.at).slice(0,10);
+  let bl=Object.values(by).filter(b=>b.score>0).sort((a,b)=>b.score-a.score||b.mwins-a.mwins||a.at-b.at).slice(0,10);
   $('admBoard').innerHTML=bl.length?`<table class="score-table"><tr><th>#</th><th>नाम</th><th>मोबाइल</th><th>Score</th><th>Match जीते</th></tr>`+
     bl.map((b,i)=>`<tr class="${i<3?'won':''}"><td>${['🥇','🥈','🥉'][i]||i+1}</td><td style="text-align:left">${esc(b.name)}</td><td>${esc(b.mobile||'—')}</td><td><b>${b.score}</b></td><td>${b.mwins}</td></tr>`).join('')+'</table>':'<div class="muted">अभी कोई नतीजा नहीं।</div>';
   $('admRounds').innerHTML=rows.length?`<table class="score-table"><tr><th>समय</th><th>Room</th><th>Round</th><th>नाम</th><th>मोबाइल</th><th>इस Round</th><th>कुल अंक</th><th>Match</th></tr>`+
