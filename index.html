@@ -247,6 +247,9 @@ body.in-game .brand{padding:6px 12px 2px}body.in-game .brand h1{font-size:clamp(
 .colours button{min-height:70px;border-radius:16px;border:3px solid #fff;color:#fff;font-weight:800;letter-spacing:.08em;font-size:15px;
   text-shadow:0 1px 2px #0007;box-shadow:0 0 0 1px #0003,0 5px 12px #0003;transition:transform .1s}
 .colours button:hover{transform:translateY(-3px) scale(1.03)}
+.colours button{position:relative;padding-bottom:30px}
+.colours button .cnt{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:#fff;color:#222;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:900;letter-spacing:0;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.colours button .cnt.hidden{display:none}
 .c-brown{background:var(--brown)}.c-green{background:var(--green)}.c-blue{background:var(--blue)}
 .c-pink{background:var(--pink)}.c-purple{background:var(--purple)}.c-olive{background:var(--olive)}
 .score-row{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px solid #eadfbe;text-align:left}
@@ -662,7 +665,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.17-n</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.17-o</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1089,8 +1092,9 @@ function showMode(m){mode=m;show(m==='pass'?'passSetup':'lanSetup');if(m==='pass
     if(on&&!fbAvailable())setTimeout(()=>{if(!fbAvailable())$('lanMessage').textContent='Online mode abhi set nahi hai: firebase-config.js mein apna Firebase config daaliye (ONLINE-SETUP.txt dekhiye).'},1500);
     try{let n=localStorage.getItem('toName'),mb=localStorage.getItem('toMobile');if(n&&!$('playerName').value)$('playerName').value=n;if(mb&&!$('playerMobile').value)$('playerMobile').value=mb}catch(e){}}}
 function goHome(){stopPoll();closeOverlays();showHome()}   // the admin decides which ways of playing are offered
-function filterColors(hand){let have=new Set((hand||[]).map(cardColor).filter(c=>colors.includes(c)));
-  document.querySelectorAll('#colorPick .colours button').forEach(b=>{let c=(b.className.match(/c-(\w+)/)||[])[1];b.classList.toggle('hidden',have.size>0&&!have.has(c))})}
+function filterColors(hand){let cnt={};(hand||[]).map(cardColor).filter(c=>colors.includes(c)).forEach(c=>cnt[c]=(cnt[c]||0)+1);let any=Object.keys(cnt).length>0;
+  document.querySelectorAll('#colorPick .colours button').forEach(b=>{let c=(b.className.match(/c-(\w+)/)||[])[1];b.classList.toggle('hidden',any&&!cnt[c]);
+    let k=b.querySelector('.cnt');if(!k){k=document.createElement('span');k.className='cnt';b.appendChild(k)}let n=cnt[c]||0;k.textContent=n+' कार्ड';k.classList.toggle('hidden',!any)})}
 function closeOverlays(){['colorPick','handover','scorePanel'].forEach(x=>$(x).classList.add('hidden'))}
 /* ---- Browser "Back" is blocked while a game or lobby is on screen; only Exit / Home leaves ---- */
 function inPlay(){return !$('game').classList.contains('hidden')||!$('lobby').classList.contains('hidden')}
