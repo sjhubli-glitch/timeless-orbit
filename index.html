@@ -339,6 +339,40 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
 }
 
 
+
+/* ===== WOOD TABLE (admin: "Table का रूप" → Wood) — Rummy-500 style: wooden frame, golden felt, fills the screen ===== */
+body.tw.in-game{background:#3a2312 linear-gradient(100deg,#4a2c15,#6b3f1e 22%,#4f2f16 48%,#73441f 74%,#4a2c15)}
+body.tw.in-game .wrap{max-width:none}
+body.tw #game{box-sizing:border-box;height:calc(100vh - 16px);height:calc(100dvh - 16px);min-height:0;padding:8px;gap:6px;
+  background:radial-gradient(ellipse at 50% 38%,#ecc272 0%,#d6a04b 46%,#ae7630 100%);
+  border:clamp(10px,2.6vw,18px) solid #6e4120;border-radius:clamp(26px,6vw,46px);
+  box-shadow:inset 0 0 0 3px #3a2210,inset 0 0 50px #6b45165c,0 0 0 3px #a06e3e,0 12px 30px #000a}
+body.tw .topbar{background:#fff6e3e6;border-color:#8a5a2a}
+body.tw .arena{flex:1 1 auto;min-height:0}
+body.tw .table{border:2px solid #6b46196e;border-radius:26px;background:#5a3a120f;box-shadow:inset 0 3px 14px #6b451640;padding:10px 6%}
+body.tw .table:before{display:none}
+body.tw .seat{background:#5a3a1214;border:1.5px solid #6b461955;box-shadow:none}
+body.tw .seat.active{background:#fff4d2}
+body.tw #notice{background:#fff8e8f2;color:#3a2410}
+body.tw .chip{background:#fff8e8f2}
+body.tw #hand{background:transparent;border:0;box-shadow:none;padding-top:16px}
+body.tw #hand::before{background:linear-gradient(90deg,#c48d3d 35%,#c48d3d00)}
+body.tw #hand::after{background:linear-gradient(270deg,#c48d3d 35%,#c48d3d00)}
+body.tw #handTitle{color:#3a2410}
+body.tw .bottom .log{background:#fff8e8cc}
+@media (max-width:760px){
+  body.tw{--pile-h:min(22vh,180px,34vw);--hand-h:min(25vh,190px)}
+  body.tw #game{height:calc(100dvh - 12px);padding:6px;border-width:9px;border-radius:30px}
+  body.tw.in-game .wrap{padding:6px}
+  body.tw .table{padding:8px 4px;border-radius:20px}
+  body.tw .bottom{display:none}
+}
+@media (min-width:761px){body.tw #game{height:calc(100vh - var(--hdr) - 18px);height:calc(100dvh - var(--hdr) - 18px)}body.tw .bottom{flex:0 0 auto}body.tw .bottom .log{max-height:40px}}
+/* 👆 the hand that shows which card to play (admin: "ungli") */
+#finger{position:fixed;z-index:3000;font-size:46px;line-height:1;pointer-events:none;display:none;filter:drop-shadow(0 4px 6px #0007);
+  transform:translate(-30%,0);animation:fingerBob 1s ease-in-out infinite}
+@keyframes fingerBob{0%,100%{margin-top:0}50%{margin-top:-14px}}
+
 /* ===== seats with a fan of face-down cards, all players around the table ===== */
 :root{--back:url("cards/card-back-s.jpg")}
 .seat{gap:3px}
@@ -665,7 +699,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.18-a</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.19</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -806,6 +840,14 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
       <div class="muted" style="margin-bottom:6px">बंद करें तो पुराना तरीका: 500 अंक तक Match (अंक 10 / 20 / 50) · Private room (code से दोस्तों के साथ) · Host शुरू करता है और settings चुनता है। (पहले से बने rooms अपने तरीके से ही चलते रहेंगे।)</div>
       <div class="muted">📶 <b>एक ही Wi-Fi</b> वाला तरीका सिर्फ़ laptop पर START-HOST.bat चलाकर खुलता है — वहाँ तीनों तरीके अपने आप दिखते हैं। सिर्फ़ एक तरीका चुना हो तो game सीधे उसी में खुलता है।</div>
       <div id="mdMsg" class="muted"></div>
+    </div>
+    <div id="admTable" style="background:#fbf0dc;border:2px solid #c99a5a;border-radius:14px;padding:10px 12px;margin:8px 0">
+      <h3 style="margin-top:0">🪵 Table का रूप (सब खिलाड़ियों के लिए)</h3>
+      <label style="font-size:17px;display:block"><input type="radio" name="tblStyle" id="tbClassic" onchange="tableSave()"> 🟢 <b>Classic</b> — अभी वाला हरा table</label>
+      <label style="font-size:17px;display:block"><input type="radio" name="tblStyle" id="tbWood" onchange="tableSave()"> 🪵 <b>Wood</b> — लकड़ी का बड़ा table, पूरी screen पर, कार्ड बड़े (Rummy 500 जैसा)</label>
+      <label style="font-size:17px;display:block;margin-top:6px"><input type="checkbox" id="tbFinger" onchange="tableSave()"> 👆 <b>उंगली</b> — अपनी बारी पर उंगली बताए कौन-सा कार्ड चल सकते हैं (या Draw)</label>
+      <div class="muted">देखिए कैसा दिखता है: <a href="./?table=wood&modes=all" target="_blank">🪵 Wood</a> · <a href="./?table=classic&modes=all" target="_blank">🟢 Classic</a> (practice game खोलकर) · खिलाड़ी page refresh करें तो नया दिखेगा।</div>
+      <div id="tbMsg" class="muted"></div>
     </div>
     <div id="admEvent" style="background:#fff8e2;border:2px solid #e6c766;border-radius:14px;padding:10px 12px;margin:8px 0">
       <h3 style="margin-top:0">⏰ Event का समय</h3>
@@ -1280,7 +1322,7 @@ function layoutHand(){
   let cs=getComputedStyle(el),W=el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
   let cw=cards[0].getBoundingClientRect().width,n=cards.length,gap=10;
   let full=cw+gap,step=n>1?Math.min(full,(W-cw)/(n-1)):cw;
-  let minStep=cw*0.65;   // at least 65% of every card stays visible (words readable); when the cards do not fit, the row is swiped with a finger
+  let minStep=cw*(document.body.classList.contains('tw')?0.42:0.65);   // at least 65% of every card stays visible (words readable); when the cards do not fit, the row is swiped with a finger
   let steps=cards.map(()=>Math.max(step,minStep));
   // the chosen card opens up fully (the card after it moves aside), the others squeeze together
   let sel=cards.findIndex(c=>Number(c.dataset.page)===selPage);
@@ -1295,6 +1337,31 @@ function layoutHand(){
     if(!seen){let c=pl[0];el.scrollLeft=Math.max(0,c.offsetLeft-parseFloat(cs.paddingLeft)-8)}}
   el._plKey=key;handEdges();
 }
+
+/* ---- Table look (admin setting settings/table) + 👆 hint finger ---- */
+let TBL={style:'classic',finger:false};
+function applyTable(t){TBL=Object.assign({style:'classic',finger:false},t||{});
+  let q=location.search.match(/[?&]table=(wood|classic)/);if(q){TBL.style=q[1];TBL.finger=q[1]==='wood'}
+  document.body.classList.toggle('tw',TBL.style==='wood');try{localStorage.setItem('to_table',JSON.stringify(TBL))}catch(e){}
+  setTimeout(()=>{try{layoutHand()}catch(e){}},50)}
+try{applyTable(JSON.parse(localStorage.getItem('to_table')||'null'))}catch(e){applyTable(null)}
+let FG={key:'',since:0};
+function fingerTick(){let f=$('finger');if(!f){f=document.createElement('div');f.id='finger';f.textContent='👆';document.body.appendChild(f)}
+  let g=$('game'),hide=()=>{f.style.display='none';FG.key=''};
+  if(!TBL.finger||!g||g.classList.contains('hidden')||$('drawBtn').disabled)return hide();
+  let pick=$('colorPick');if(pick&&!pick.classList.contains('hidden'))return hide();
+  if(document.querySelector('.overlay:not(.hidden)'))return hide();
+  let h=$('hand'),hr=h.getBoundingClientRect(),t=null;
+  let pl=[...h.querySelectorAll('.card.playable')].filter(c=>{let b=c.getBoundingClientRect();return b.right>hr.left+20&&b.left<hr.right-20});
+  if(pl.length)t=pl[0];else if(!h.querySelector('.card.playable'))t=$('drawBtn');
+  if(!t)return hide();
+  let key=(t.dataset.page||t.id)+'|'+h.children.length;
+  if(key!==FG.key){FG.key=key;FG.since=Date.now()}
+  if(Date.now()-FG.since<2500){f.style.display='none';return}   // give the player a moment first
+  let b=t.getBoundingClientRect(),vis=t.classList.contains('card')?Math.min(b.width,Math.max(40,(pl[1]?pl[1].getBoundingClientRect().left:b.right)-b.left)):b.width;
+  f.style.left=(b.left+vis/2)+'px';f.style.top=(b.top+b.height*(t.classList.contains('card')?0.55:0.6))+'px';f.style.display='block'}
+setInterval(fingerTick,350);
+document.addEventListener('pointerdown',()=>{FG.since=Date.now();let f=$('finger');if(f)f.style.display='none'},true);
 function handEdges(){let el=$('hand');if(!el)return;let sc=el.classList.contains('scroll');
   el.classList.toggle('more-l',sc&&el.scrollLeft>4);el.classList.toggle('more-r',sc&&el.scrollLeft+el.clientWidth<el.scrollWidth-4)}
 window.addEventListener('load',()=>{let h=$('hand');if(h)h.addEventListener('scroll',handEdges,{passive:true})});
@@ -2067,7 +2134,7 @@ async function adminOpen(){
   ['home','passSetup','lanSetup','lobby','game'].forEach(x=>$(x).classList.add('hidden'));$('admin').classList.remove('hidden');
   $('admMsg').textContent='जुड़ रहे हैं…';
   try{let r=await fetch('/api/results',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});   // Same Wi-Fi host (this computer)
-    if(r.ok){let j=await r.json();ADM.src='lan';$('admRoster').classList.add('hidden');$('admEvent').classList.add('hidden');$('admModes').classList.add('hidden');ADM.rows=j.rows||[];$('admMsg').textContent='Same Wi-Fi host के नतीजे (हर 5 सेकंड ताज़ा होते हैं)।';$('admBody').classList.remove('hidden');adminRender();
+    if(r.ok){let j=await r.json();ADM.src='lan';$('admRoster').classList.add('hidden');$('admEvent').classList.add('hidden');$('admModes').classList.add('hidden');$('admTable').classList.add('hidden');ADM.rows=j.rows||[];$('admMsg').textContent='Same Wi-Fi host के नतीजे (हर 5 सेकंड ताज़ा होते हैं)।';$('admBody').classList.remove('hidden');adminRender();
       setInterval(async()=>{try{let j=await (await fetch('/api/results',{method:'POST',body:'{}'})).json();ADM.rows=j.rows||[];adminRender()}catch(e){}},5000);return}}catch(e){}
   try{await fbInit()}catch(e){$('admMsg').textContent=e.message;return}
   let uid=firebase.auth().currentUser.uid;
@@ -2077,7 +2144,7 @@ async function adminOpen(){
 async function adminLogin(){let pin=$('admPin').value.trim();if(!pin){$('admMsg').textContent='PIN लिखिए';return}
   try{await ONLINE.db.ref('admins/'+firebase.auth().currentUser.uid).set(pin);$('admLogin').classList.add('hidden');adminListen()}
   catch(e){$('admMsg').textContent='PIN गलत है (या Firebase Rules अभी नहीं बदले — ADMIN-RESULTS.txt देखिए)।'}}
-function adminListen(){ADM.src='online';liveLoad();if(!ADM.liveT)ADM.liveT=setInterval(liveLoad,10000);rosterListen();eventListen();modesListen();$('admMsg').textContent='Online नतीजे — अपने आप ताज़ा होते रहते हैं।';$('admBody').classList.remove('hidden');
+function adminListen(){ADM.src='online';liveLoad();if(!ADM.liveT)ADM.liveT=setInterval(liveLoad,10000);rosterListen();eventListen();modesListen();tableListen();$('admMsg').textContent='Online नतीजे — अपने आप ताज़ा होते रहते हैं।';$('admBody').classList.remove('hidden');
   ONLINE.db.ref('results').on('value',snap=>{let all=snap.val()||{},rows=[];
     Object.entries(all).forEach(([k,v])=>{let i=v.info||{};Object.values(v.pl||{}).forEach(p=>rows.push({key:k,ev:i.ev||'open',el:p.el!==false,quick:i.quick!==false,at:i.at||0,room:i.room||k.split('_')[0],title:i.title||'',round:i.round||1,over:!!i.over,target:i.target||0,
       name:p.name,mobile:p.mobile,won:!!p.won,earned:p.earned||0,left:p.left||0,total:p.total||0,secs:p.secs||0,bot:!!p.bot}))});
@@ -2115,6 +2182,9 @@ function rosterRender(){let q=($('rosFind').value||'').trim().toLowerCase(),all=
   let list=all.filter(([m,r])=>!q||(m+' '+(r&&r.name||'')).toLowerCase().includes(q)).sort((a,b)=>String(a[1]&&a[1].name).localeCompare(String(b[1]&&b[1].name)));
   $('rosTable').innerHTML=list.length?'<table class="score-table"><tr><th>नाम</th><th>मोबाइल</th><th>स्थिति</th><th></th></tr>'+list.map(([m,r])=>`<tr><td style="text-align:left">${esc(r&&r.name||'')}</td><td>${m}</td><td>${r&&r.used?'✅ खेल चुके':'⏳ बाकी'}</td><td>${r&&r.used?`<button class="btn light" onclick="rosterReset('${m}')">फिर खेलने दें</button>`:''}<button class="btn light" onclick="rosterDel('${m}')">हटाएँ</button></td></tr>`).join('')+'</table>':'<div class="muted">List खाली है।</div>'}
 let ADMEV=null;
+function tableListen(){ONLINE.db.ref('settings/table').on('value',v=>{let t=v.val()||{};$('tbWood').checked=t.style==='wood';$('tbClassic').checked=t.style!=='wood';$('tbFinger').checked=!!t.finger})}
+async function tableSave(){let t={style:$('tbWood').checked?'wood':'classic',finger:$('tbFinger').checked};
+  try{await ONLINE.db.ref('settings/table').set(t);$('tbMsg').textContent='✅ Save हो गया: '+(t.style==='wood'?'🪵 Wood':'🟢 Classic')+' table'+(t.finger?' + 👆 उंगली':'')+' — खिलाड़ी page refresh करें।'}catch(e){$('tbMsg').textContent='Save नहीं हुआ: '+e.message}}
 function modesListen(){ONLINE.db.ref('settings/modes').on('value',v=>{let m=v.val()||{};$('mdOnline').checked=m.online!==false;$('mdPass').checked=!!m.pass});
   ONLINE.db.ref('settings/comp').on('value',v=>{$('mdComp').checked=v.val()!==false})}
 async function compSave(){try{await ONLINE.db.ref('settings/comp').set($('mdComp').checked);$('mdMsg').textContent=$('mdComp').checked?'✅ Competition mode चालू — नए rooms competition वाले बनेंगे।':'✅ Competition mode बंद — नए rooms पुराने तरीके (500 अंक Match, private room) से बनेंगे।'}catch(e){$('mdMsg').textContent='Save नहीं हुआ: '+e.message}}
@@ -2172,7 +2242,8 @@ async function loadModes(){
   if(document.readyState!=='complete')await new Promise(r=>addEventListener('load',r,{once:true}));   // the Firebase library loads after this script
   try{await Promise.race([fbInit(),new Promise((_,r)=>setTimeout(()=>r(Error('slow')),5000))]);
     let v=(await ONLINE.db.ref('settings/modes').once('value')).val();if(v)MODES={online:v.online!==false,pass:!!v.pass,lan:false};
-    MODES.comp=await compOn()}catch(e){}
+    MODES.comp=await compOn();
+    try{applyTable((await ONLINE.db.ref('settings/table').once('value')).val())}catch(e){}}catch(e){}
 }
 function modeCount(){return ['online','pass','lan'].filter(k=>MODES[k]).length}
 function showHome(){
