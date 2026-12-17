@@ -665,7 +665,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.18</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.18-a</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1972,6 +1972,11 @@ async function onlineApi(path,data){
       let c=g.players[g.turn];
       if(g.status!=='playing'||!c||!c.bot||g.turn_at!==data.expect||sNow()-g.turn_at<1500)return;
       let top=g.discard[g.discard.length-1];
+      // a player who forgot जय जिनेन्द्र: the computer waits 3.5 s (time to press it), then catches → 1 card penalty
+      let up=g.uno_pending&&g.uno_pending!==c.id&&g.players.find(x=>x.id===g.uno_pending);
+      if(up&&up.hand.length===1){if(sNow()-g.turn_at<3500)return;
+        let d=oDraw(g);if(d)up.hand.push(d);delete g.uno_pending;
+        g.message=c.name+' ने पकड़ा: '+up.name+' ने जय जिनेन्द्र नहीं बोला — पेनल्टी 1 कार्ड';g.log.push(g.message);return}
       if(g.uno_pending&&g.uno_pending!==c.id)delete g.uno_pending;
       let ok=c.hand.map((x,i)=>i).filter(i=>(g.drawn!==c.id||i===c.hand.length-1)&&isLegal(c.hand[i],top,g.color));
       const rank=x=>cardColor(x)==='wild'?3:topicOf(x)?0:1;   // knowledge card first, then Skip/Reverse/+2, Wild/+4 last
@@ -1982,7 +1987,8 @@ async function onlineApi(path,data){
         g.drawn=c.id;ok=[c.hand.length-1];
       }
       ok.sort((a,b)=>rank(c.hand[a])-rank(c.hand[b]));
-      if(c.hand.length===2){g.uno_said=c.id;g.log.push(c.name+' ने जय जिनेन्द्र बोला!')}
+      // 2 cards and one can be played: first say जय जिनेन्द्र as its own step (everyone sees and hears it), play on the next step
+      if(c.hand.length===2&&g.uno_said!==c.id){g.uno_said=c.id;g.message=c.name+' ने जय जिनेन्द्र बोला!';g.log.push(g.message);return}
       if(oPlay(g,c,ok[0])){let pend=g.pending,col=bestColorOf(c.hand);g.color=col;delete g.pending;
         if(pend.value==='+4'){oAdvance(g);let t=g.players[g.turn];for(let i=0;i<4;i++){let d=oDraw(g);if(d)t.hand.push(d)}g.log.push(t.name+' ने 4 कार्ड उठाए, बारी छूटी');oAdvance(g)}else oAdvance(g);
         g.message=c.name+' ने आरा बदला: '+ARA_NAME[colors.indexOf(col)];g.log.push(g.message)}
