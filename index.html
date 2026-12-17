@@ -665,7 +665,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.17-p</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.17-q</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -797,6 +797,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
       <button class="btn light" onclick="adminCsv()">⬇ Excel (CSV) डाउनलोड</button>
       <a class="btn light" href="./">🏠 Game</a>
     </div>
+    <div id="admLive" style="background:#fff3f0;border:2px solid #e0a090;border-radius:14px;padding:10px 12px;margin:8px 0"><b>🔴 Live</b> <span class="muted">लोड हो रहा है…</span></div>
     <div id="admModes" style="background:#eef6ee;border:2px solid #9cc79c;border-radius:14px;padding:10px 12px;margin:8px 0">
       <h3 style="margin-top:0">🎮 Home screen पर खेलने के तरीके</h3>
       <label style="font-size:17px;display:block"><input type="checkbox" id="mdOnline" onchange="modesSave()"> 🌐 <b>Online</b> — internet से, Event / competition (नतीजे और Leaderboard यहीं से)</label>
@@ -2044,11 +2045,24 @@ async function adminOpen(){
 async function adminLogin(){let pin=$('admPin').value.trim();if(!pin){$('admMsg').textContent='PIN लिखिए';return}
   try{await ONLINE.db.ref('admins/'+firebase.auth().currentUser.uid).set(pin);$('admLogin').classList.add('hidden');adminListen()}
   catch(e){$('admMsg').textContent='PIN गलत है (या Firebase Rules अभी नहीं बदले — ADMIN-RESULTS.txt देखिए)।'}}
-function adminListen(){ADM.src='online';rosterListen();eventListen();modesListen();$('admMsg').textContent='Online नतीजे — अपने आप ताज़ा होते रहते हैं।';$('admBody').classList.remove('hidden');
+function adminListen(){ADM.src='online';liveLoad();if(!ADM.liveT)ADM.liveT=setInterval(liveLoad,10000);rosterListen();eventListen();modesListen();$('admMsg').textContent='Online नतीजे — अपने आप ताज़ा होते रहते हैं।';$('admBody').classList.remove('hidden');
   ONLINE.db.ref('results').on('value',snap=>{let all=snap.val()||{},rows=[];
     Object.entries(all).forEach(([k,v])=>{let i=v.info||{};Object.values(v.pl||{}).forEach(p=>rows.push({key:k,ev:i.ev||'open',el:p.el!==false,quick:i.quick!==false,at:i.at||0,room:i.room||k.split('_')[0],title:i.title||'',round:i.round||1,over:!!i.over,target:i.target||0,
       name:p.name,mobile:p.mobile,won:!!p.won,earned:p.earned||0,left:p.left||0,total:p.total||0}))});
     ADM.rows=rows;adminRender()},e=>{$('admMsg').textContent='नतीजे पढ़ने की अनुमति नहीं — Firebase Rules देखिए (ADMIN-RESULTS.txt)।'})}
+/* ---- Live rooms (admin): which rooms are open right now and who is in them; refreshed every 10 s ---- */
+async function liveLoad(){let el=$('admLive');if(!el)return;
+  let all;try{all=(await ONLINE.db.ref('rooms').once('value')).val()||{}}
+  catch(e){el.innerHTML='<b>🔴 Live</b> — Firebase अभी rooms पढ़ने नहीं दे रहा। Firebase Console → Realtime Database → Rules में <b>"rooms"</b> के अंदर यह line जोड़िए:<br><code style="user-select:all">".read": "root.child(\'admins\').child(auth.uid).val() === root.child(\'adminpin\').val()"</code>';return}
+  let now=Date.now(),list=[];
+  Object.entries(all).forEach(([code,v])=>{if(code.startsWith('_')||!v||!v.g)return;let g=v.g,pres=v.p||{};
+    if(g.status==='finished'||now-(g.created||0)>4*3600e3)return;
+    let pl=(g.players||[]).filter(Boolean),on=pl.filter(x=>pres[x.id]);if(!on.length)return;
+    list.push({title:g.title||code,code,quick:!!g.quick,status:g.status,pl,pres,created:g.created||0})});
+  list.sort((a,b)=>a.created-b.created);
+  let st=list.reduce((a,r)=>a+r.pl.filter(x=>r.pres[x.id]).length,0),playing=list.filter(r=>r.status==='playing').length;
+  el.innerHTML=`<div style="font-size:18px"><b>🔴 Live अभी: ${list.length} room · ${st} students</b> <span class="muted" style="font-size:13px">(${playing} खेल रहे · ${list.length-playing} इंतज़ार में · हर 10 सेकंड ताज़ा · ${hm(now)})</span></div>`+
+    (list.length?'<div style="margin-top:6px;line-height:1.7">'+list.map(r=>`<div>🛕 <b>${esc(r.title)}</b>${r.quick?'':' 🔒 '+esc(r.code)} — ${r.pl.map(x=>(r.pres[x.id]?'🟢 ':'⚪ ')+esc(x.name)).join(', ')} <span class="muted">(${r.status==='playing'?'खेल रहे':'इंतज़ार में'})</span></div>`).join('')+'</div>':'<div class="muted">अभी कोई room खुला नहीं है।</div>')}
 /* ---- Student list (admin) ---- */
 let ROS={};
 function rosterListen(){ONLINE.db.ref('settings/roster_on').on('value',v=>{$('rosOn').checked=!!v.val()});
