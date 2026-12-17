@@ -369,6 +369,10 @@ body.tw .bottom .log{background:#fff8e8cc}
   body.tw #reader{display:none}   /* no room for it here; it also moved the cards under the finger, so taps were lost */
 }
 @media (min-width:761px){body.tw #game{height:calc(100vh - var(--hdr) - 18px);height:calc(100dvh - var(--hdr) - 18px)}body.tw .bottom{flex:0 0 auto}body.tw .bottom .log{max-height:40px}}
+#winBanner{position:fixed;left:50%;top:21%;transform:translate(-50%,-50%);z-index:2600;display:none;pointer-events:none;text-align:center;
+  background:linear-gradient(180deg,#fff7dc,#f3d58a);color:#3a2410;border:4px solid #b8862b;border-radius:22px;padding:18px 26px;
+  font-size:clamp(22px,6vw,34px);box-shadow:0 12px 40px #000a;animation:land .35s ease-out;max-width:88vw}
+#winBanner small{display:block;font-size:15px;margin-top:6px;color:#6b4e1f}
 /* 👆 the hand that shows which card to play (admin: "ungli") */
 #finger{position:fixed;z-index:3000;font-size:46px;line-height:1;pointer-events:none;display:none;filter:drop-shadow(0 4px 6px #0007);
   transform:translate(-30%,0);animation:fingerBob 1s ease-in-out infinite}
@@ -700,7 +704,7 @@ body.tw .bottom .log{background:#fff8e8cc}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.19-a</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.20</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -810,7 +814,8 @@ body.tw .bottom .log{background:#fff8e8cc}
 <li>कार्ड उठाने के बाद वह MATCH करे तो खेलिए, नहीं तो <b>Pass</b> दबाइए।</li>
 <li><b>हर बारी के लिए 45 सेकंड।</b> समय खत्म होने पर 1 कार्ड अपने आप उठ जाएगा और बारी आगे चली जाएगी।</li>
 <li>📖 पढ़िए पैनल में कार्ड बड़े अक्षरों में दिखता है · 🔊 सुनिए · 📚 सभी आरे।</li>
-<li><b>अंक (Event):</b> हर room में <b>सिर्फ़ 1 Round</b>। जिसके कार्ड पहले खत्म हों वह room का विजेता — उसे बाकी सबके हाथ में बचे कार्डों के अंक मिलते हैं: <b>Knowledge card = 2</b> · <b>Skip / Reverse = 5</b> · <b>आरा बदलो (Wild) / +2 / +4 = 10</b>। सब rooms में जिसके अंक सबसे ज़्यादा, वह Event विजेता।</li>
+<li><b>Room में जुड़ना (Event):</b> पहला खिलाड़ी आते ही <b>120 सेकंड</b> तक दूसरों का इंतज़ार। 4 खिलाड़ी आ जाएँ, या 120 सेकंड पूरे हों, तो सबको अपनी जगह दिखती है और <b>15 सेकंड</b> बाद खेल शुरू। कोई नहीं आया तो <b>🤖 Computer</b> आपके साथ खेलता है।</li>
+<li><b>अंक (Event):</b> हर room में <b>सिर्फ़ 1 Round</b>। जिसके कार्ड पहले खत्म हों वह room का विजेता — उसे बाकी सबके हाथ में बचे कार्डों के अंक मिलते हैं: <b>Knowledge card = 2</b> · <b>Skip / Reverse = 5</b> · <b>आरा बदलो (Wild) / +2 / +4 = 10</b>। सब rooms में जिसके अंक सबसे ज़्यादा, वह Event विजेता। अंक बराबर हों तो जिसका <b>खेल कम समय</b> में पूरा हुआ, वह ऊपर।</li>
 </ul>
 </div>
 <div class="row"><button class="btn" onclick="closeRules()">ठीक है</button></div></div>
@@ -1279,7 +1284,7 @@ function renderGame(){
   $('unoBtn').disabled=G.over;
   let open=!G.over&&G.unoPending&&G.players.find(x=>x.id===G.unoPending&&x.hand.length===1);
   $('catchBtn').classList.toggle('hidden',!open);if(open)$('catchBtn').textContent='🚨 '+open.name+' ने जय जिनेन्द्र नहीं बोला!';
-  if(G.over)renderScores(G.winner,G.scoreRows,localStats,G.match,true);
+  if(G.over){let g0=G;winPause(g0,G.winner,()=>{if(G===g0)renderScores(G.winner,G.scoreRows,localStats,G.match,true)})}
 }
 // small sharp copies (400 px) for the hand and table; the full picture only when a card is opened big
 let FACE_FULL=false;
@@ -1529,6 +1534,15 @@ async function newRoomQuick(){let nm=$('playerName').value,mb=$('playerMobile').
 function nextRound(){if(lan){api('next',{code:room,player_id:pid}).then(r=>{$('scorePanel').classList.add('hidden');renderLanGame(r.state,true)}).catch(lanError);return}
   if(!G)return;let m=G.match;initGame(G.players.map(p=>p.name),G.first||0,{...m,round:m.round+1,over:false})}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+/* game over: first a big banner over the table for a few seconds (the last card can be seen and read), then the score panel */
+const WIN_PAUSE=5000;let WINP={key:null,at:0,done:false};
+function winPause(key,winner,show){
+  if(WINP.key!==key){WINP={key,at:Date.now(),done:false};
+    if(winner){sound('win');announce('win',winner)}
+    let b=$('winBanner');if(!b){b=document.createElement('div');b.id='winBanner';document.body.appendChild(b)}
+    b.innerHTML=winner?`🏆 <b>${esc(winner)}</b> ने Round जीता!<small>नतीजे ${WIN_PAUSE/1000} सेकंड में…</small>`:'खेल खत्म';b.style.display='block';
+    setTimeout(()=>{if(WINP.key===key){WINP.done=true;b.style.display='none';show()}},WIN_PAUSE);return}
+  if(WINP.done)show()}
 function renderScores(winner,rows,stats,m,isHost){
   $('scorePanel').classList.remove('hidden');
   m=m||{target:0,kp:10,round:1,over:true,totals:{}};
@@ -1577,12 +1591,13 @@ function renderLobby(s){$('lobbyCount').textContent=s.players.length+'/4 players
     if(s.quick&&s.comp!==false){   // competition room: nobody controls the start or the rules
       ['startBtn','lanFirstRow','lanSettings'].forEach(x=>$(x).classList.add('hidden'));
       let n=s.players.length,left=s.wait_from?Math.max(0,Math.ceil((s.wait_from+QUICK_WAIT*1000-sNow())/1000)):QUICK_WAIT;
-      $('lobbyMsg').innerHTML=n<2?`⏳ <b>${left} सेकंड</b> तक दूसरे खिलाड़ियों का इंतज़ार…<br>4 खिलाड़ी होते ही game तुरंत शुरू। कोई नहीं आया तो <b>🤖 Computer</b> आपके साथ खेलेगा।`
-        :n>=4?`✅ चारों खिलाड़ी आ गए — <b>${s.full_at?Math.max(0,Math.ceil((s.full_at+FULL_WAIT*1000-sNow())/1000)):FULL_WAIT} सेकंड</b> में game शुरू।<br>नीचे देखिए कौन कहाँ बैठा है।`:`⏳ <b>${left} सेकंड</b> में game शुरू होगा (${n} खिलाड़ी)।<br>तब तक और खिलाड़ी आ सकते हैं — 4 होते ही तुरंत शुरू।`;
+      let bot=s.players.some(x=>x.bot),fs=s.full_at?Math.max(0,Math.ceil((s.full_at+FULL_WAIT*1000-sNow())/1000)):FULL_WAIT;
+      $('lobbyMsg').innerHTML=s.full_at?(bot?`🤖 कोई और नहीं आया — <b>Computer</b> आपके साथ खेलेगा।<br><b>${fs} सेकंड</b> में game शुरू।`:`✅ ${n>=4?'चारों':n} खिलाड़ी तैयार — <b>${fs} सेकंड</b> में game शुरू।<br>नीचे देखिए कौन कहाँ बैठा है।`)
+        :n<2?`⏳ <b>${left} सेकंड</b> तक दूसरे खिलाड़ियों का इंतज़ार…<br>4 खिलाड़ी आते ही ${FULL_WAIT} सेकंड में game शुरू। कोई नहीं आया तो <b>🤖 Computer</b> आपके साथ खेलेगा।`:`⏳ <b>${left} सेकंड</b> में game शुरू होगा (${n} खिलाड़ी)।<br>तब तक और खिलाड़ी आ सकते हैं — 4 होते ही तुरंत शुरू।`;
       if(ONLINE.elig===false)$('lobbyMsg').insertAdjacentHTML('beforeend','<br><b style="color:#a33">⏰ आप join समय के बाद आए — खेल सकते हैं, पर इनाम के लिए eligible नहीं।</b>');
       $('lobbyMsg').insertAdjacentHTML('beforeend','<br><span style="font-size:13px">🏆 Event: सिर्फ़ 1 Round · विजेता को बाकी सबके कार्डों के अंक · पहली बारी — lottery से</span>');
       let fl=s.full_at?s.full_at+FULL_WAIT*1000-sNow():1;
-      if(n>=1&&((n>=4&&(!s.full_at||fl<=0))||(n<4&&(left<=0||!s.wait_from)))&&Date.now()-(renderLobby._a||0)>2000){renderLobby._a=Date.now();api('autostart',{code:room,player_id:pid}).catch(()=>{})}
+      if(n>=1&&((s.full_at&&fl<=0)||(!s.full_at&&(n>=4||left<=0||!s.wait_from)))&&Date.now()-(renderLobby._a||0)>2000){renderLobby._a=Date.now();api('autostart',{code:room,player_id:pid}).catch(()=>{})}
     }else
     $('lobbyMsg').textContent=s.quick&&s.players.length>=4?(s.host_id===pid?'चारों खिलाड़ी हैं — "Start Game" दबाइए।':'Host के game शुरू करने का इंतज़ार…'):s.host_id===pid?(s.quick?'4 खिलाड़ी होते ही game अपने आप शुरू होगा। 2-3 खिलाड़ी हों तो आप "Start Game" से अभी शुरू कर सकते हैं।':'Link भेजिए; 2-4 खिलाड़ी होने पर "Start Game" दबाइए।')
       :(s.quick?'दूसरे खिलाड़ियों का इंतज़ार… 4 होते ही game अपने आप शुरू होगा (या host पहले शुरू कर सकता है)।':'Host के game शुरू करने का इंतज़ार…');
@@ -1626,6 +1641,7 @@ function renderLanGame(s,force){
     if(!turnTimer&&s.turn_left>0)resetTurnClock(),turnSeconds=s.turn_left,paintClock();
     if(s.turn_left===0&&net==='online'&&Date.now()-(renderLanGame._toT||0)>2000){renderLanGame._toT=Date.now();onTurnTimeout()}
   }
+  if(net==='online'&&s.status==='playing'&&s.started_at&&renderLanGame._st!==room+s.started_at){renderLanGame._st=room+s.started_at;if(Date.now()-s.started_at-(ONLINE.offset||0)<20000){sound('start');announce('start')}}   // game just began: the same welcome as on one phone
   if(net==='online'&&s.status==='playing'&&s.players.some(x=>x.bot&&x.id===s.current_id)&&sNow()-(s.turn_at||0)>2000&&Date.now()-(renderLanGame._bt||0)>1500){
     renderLanGame._bt=Date.now();api('botmove',{code:room,player_id:pid,expect:s.turn_at}).then(r=>r&&r.state&&renderLanGame(r.state,true)).catch(()=>{})}
   show('game');
@@ -1654,7 +1670,7 @@ function renderLanGame(s,force){
   if(net==='online'&&s.status!=='lobby'&&ONLINE.ron&&!ONLINE.usedMarked&&ONLINE.mobile){ONLINE.usedMarked=1;ONLINE.db.ref('roster/'+ONLINE.mobile+'/used').set({room,at:sNow()}).catch(()=>{})}
   if(s.status==='finished'&&net==='online')oSaveResult(s);
   if(s.status==='finished'&&net==='online'&&s.match&&s.match.over&&!renderLanGame._u){renderLanGame._u=room;oUnlock()}
-  if(s.status==='finished'){stopTurnClock();if($('scorePanel').classList.contains('hidden')){if(s.winner){sound('win');announce('win',s.winner)}}renderScores(s.winner,s.score_rows||[],s.leaderboard||{},s.match,s.host_id===pid||(net==='online'&&s.quick))}
+  if(s.status==='finished'){stopTurnClock();winPause(room+'|'+(s.ended_at||s.winner)+'|'+(s.match&&s.match.round),s.winner,()=>renderScores(s.winner,s.score_rows||[],s.leaderboard||{},s.match,s.host_id===pid||(net==='online'&&s.quick)))}
   else $('scorePanel').classList.add('hidden');
 }
 async function playLan(i){
@@ -1743,7 +1759,7 @@ async function openLeaders(){let box=$('leadBox');box.classList.remove('hidden')
   catch(e){$('leadList').innerHTML='<div class="muted">Leaderboard अभी नहीं खुल सका।</div>'}}
 let COMPON={v:null,t:0};
 async function compOn(){if(COMPON.v===null||Date.now()-COMPON.t>20000){try{let v=(await ONLINE.db.ref('settings/comp').once('value')).val();COMPON.v=v!==false}catch(e){COMPON.v=true}COMPON.t=Date.now()}return COMPON.v}
-const QUICK_WAIT=120,FULL_WAIT=10;   // competition room: waits 120 s from the first player; 4 players start at once; alone after 120 s → plays with the computer
+const QUICK_WAIT=120,FULL_WAIT=15;   // competition room: waits 120 s from the first player; 4 players start at once; alone after 120 s → plays with the computer
 const BOT_NAME='Computer 🤖';
 const COMP={target:0,kp:2};   // event: ONE round per room; the winner gets the points of everyone's remaining cards   // competition rules are fixed — nobody can change them
 function oRef(code){return ONLINE.db.ref('rooms/'+code)}
@@ -1915,10 +1931,11 @@ async function oJoin(code,name,mh,quick,pres){
       if(g.players.length>=4)throw Error('Room bhar gaya hai (maximum 4 players).');
     }
     if(g.players.some(p=>p.name.toLowerCase()===name.toLowerCase()))name=name+' '+(g.players.length+1);
+    g.players=g.players.filter(p=>!p.bot);   // a real player came: the computer leaves the room
     g.players.push({id,name,mh,ready:true,joined:Date.now(),el:ONLINE.elig!==false});
     if(!g.players.some(p=>p.id===g.host_id))g.host_id=g.players[0].id;
     if(g.quick&&g.comp!==false&&g.players.length>=1&&!g.wait_from)g.wait_from=sNow();
-    if(g.quick&&g.comp!==false&&g.players.length===4&&!g.full_at)g.full_at=sNow();   // competition: 10 seconds to see who sits where
+    if(g.quick&&g.comp!==false&&g.players.length===4&&!g.full_at)g.full_at=sNow();   // competition: 15 seconds to see who sits where
     if(g.quick&&g.comp===false&&g.players.length===4){                              // full room starts by itself
       let ev=g.comp!==false,st=ev?Object.assign({first:Math.floor(Math.random()*4)},COMP):Object.assign({first:0,kp:10,target:500},g.settings||{});delete g.wait_from;
       g.match={id:rid(8,'abcdefghijklmnopqrstuvwxyz0123456789'),ev,target:st.target,kp:st.kp,totals:Object.fromEntries(g.players.map(x=>[x.id,0])),round:1,first:st.first||0,over:false};
@@ -1999,13 +2016,19 @@ async function onlineApi(path,data){
       let pres=(ONLINE.cache&&ONLINE.cache.p)||{},now=Date.now();
       g.players=g.players.filter(x=>x.id===me||pres[x.id]||now-(x.joined||0)<20000);
       if(!g.players.some(x=>x.id===g.host_id))g.host_id=g.players[0].id;
-      if(g.players.length<4)delete g.full_at;
-      if(!g.players.length){delete g.wait_from;return}
+      if(!g.players.some(x=>!x.bot)){delete g.wait_from;delete g.full_at;g.players=[];return}
       if(!g.wait_from){g.wait_from=sNow();return}
-      if(g.players.length<4&&sNow()-g.wait_from<QUICK_WAIT*1000)return;
-      if(g.players.length>=4){if(!g.full_at){g.full_at=sNow();return}if(sNow()-g.full_at<FULL_WAIT*1000)return}
+      let waitOver=sNow()-g.wait_from>=QUICK_WAIT*1000;
+      if(g.players.length<4&&!waitOver)delete g.full_at;   // someone left before the room was ready
+      if(!g.full_at){
+        if(g.players.length<4&&!waitOver)return;
+        // ready: 4 players, or 120 s are over → everybody sees the seats for 15 s, then the game starts
+        if(g.players.length===1)g.players.push({id:'bot'+rid(9,'abcdefghijklmnopqrstuvwxyz0123456789'),name:BOT_NAME,mh:'',bot:true,ready:true,joined:Date.now(),el:false,hand:[]});   // nobody came in 120 s: the computer plays
+        g.full_at=sNow();return}
+      if(sNow()-g.full_at<FULL_WAIT*1000)return;
+      if(g.players.filter(x=>!x.bot).length===0)return;
+      if(g.players.length===1)g.players.push({id:'bot'+rid(9,'abcdefghijklmnopqrstuvwxyz0123456789'),name:BOT_NAME,mh:'',bot:true,ready:true,joined:Date.now(),el:false,hand:[]});
       delete g.wait_from;delete g.full_at;
-      if(g.players.length===1)g.players.push({id:'bot'+rid(9,'abcdefghijklmnopqrstuvwxyz0123456789'),name:BOT_NAME,mh:'',bot:true,ready:true,joined:Date.now(),el:false,hand:[]});   // nobody came in 120 s: the computer plays
       g.match={id:rid(8,'abcdefghijklmnopqrstuvwxyz0123456789'),ev:true,target:COMP.target,kp:COMP.kp,totals:Object.fromEntries(g.players.map(x=>[x.id,0])),round:1,first:Math.floor(Math.random()*g.players.length),over:false};
       g.lb=g.lb||{};oStart(g,g.match.first);return;
     }
