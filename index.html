@@ -665,7 +665,7 @@ footer{text-align:center;font-size:12px;color:#887c68;padding:8px 8px 14px}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.17-q</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.18</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1509,12 +1509,12 @@ function renderLobby(s){$('lobbyCount').textContent=s.players.length+'/4 players
     if(s.quick&&s.comp!==false){   // competition room: nobody controls the start or the rules
       ['startBtn','lanFirstRow','lanSettings'].forEach(x=>$(x).classList.add('hidden'));
       let n=s.players.length,left=s.wait_from?Math.max(0,Math.ceil((s.wait_from+QUICK_WAIT*1000-sNow())/1000)):QUICK_WAIT;
-      $('lobbyMsg').innerHTML=n<2?'⏳ <b>दूसरे खिलाड़ी का इंतज़ार…</b><br>कोई आते ही '+QUICK_WAIT+' सेकंड की गिनती शुरू होगी। 4 खिलाड़ी होते ही game तुरंत शुरू।'
+      $('lobbyMsg').innerHTML=n<2?`⏳ <b>${left} सेकंड</b> तक दूसरे खिलाड़ियों का इंतज़ार…<br>4 खिलाड़ी होते ही game तुरंत शुरू। कोई नहीं आया तो <b>🤖 Computer</b> आपके साथ खेलेगा।`
         :n>=4?`✅ चारों खिलाड़ी आ गए — <b>${s.full_at?Math.max(0,Math.ceil((s.full_at+FULL_WAIT*1000-sNow())/1000)):FULL_WAIT} सेकंड</b> में game शुरू।<br>नीचे देखिए कौन कहाँ बैठा है।`:`⏳ <b>${left} सेकंड</b> में game शुरू होगा (${n} खिलाड़ी)।<br>तब तक और खिलाड़ी आ सकते हैं — 4 होते ही तुरंत शुरू।`;
       if(ONLINE.elig===false)$('lobbyMsg').insertAdjacentHTML('beforeend','<br><b style="color:#a33">⏰ आप join समय के बाद आए — खेल सकते हैं, पर इनाम के लिए eligible नहीं।</b>');
       $('lobbyMsg').insertAdjacentHTML('beforeend','<br><span style="font-size:13px">🏆 Event: सिर्फ़ 1 Round · विजेता को बाकी सबके कार्डों के अंक · पहली बारी — lottery से</span>');
       let fl=s.full_at?s.full_at+FULL_WAIT*1000-sNow():1;
-      if(n>=2&&((n>=4&&(!s.full_at||fl<=0))||(n<4&&(left<=0||!s.wait_from)))&&Date.now()-(renderLobby._a||0)>2000){renderLobby._a=Date.now();api('autostart',{code:room,player_id:pid}).catch(()=>{})}
+      if(n>=1&&((n>=4&&(!s.full_at||fl<=0))||(n<4&&(left<=0||!s.wait_from)))&&Date.now()-(renderLobby._a||0)>2000){renderLobby._a=Date.now();api('autostart',{code:room,player_id:pid}).catch(()=>{})}
     }else
     $('lobbyMsg').textContent=s.quick&&s.players.length>=4?(s.host_id===pid?'चारों खिलाड़ी हैं — "Start Game" दबाइए।':'Host के game शुरू करने का इंतज़ार…'):s.host_id===pid?(s.quick?'4 खिलाड़ी होते ही game अपने आप शुरू होगा। 2-3 खिलाड़ी हों तो आप "Start Game" से अभी शुरू कर सकते हैं।':'Link भेजिए; 2-4 खिलाड़ी होने पर "Start Game" दबाइए।')
       :(s.quick?'दूसरे खिलाड़ियों का इंतज़ार… 4 होते ही game अपने आप शुरू होगा (या host पहले शुरू कर सकता है)।':'Host के game शुरू करने का इंतज़ार…');
@@ -1558,6 +1558,8 @@ function renderLanGame(s,force){
     if(!turnTimer&&s.turn_left>0)resetTurnClock(),turnSeconds=s.turn_left,paintClock();
     if(s.turn_left===0&&net==='online'&&Date.now()-(renderLanGame._toT||0)>2000){renderLanGame._toT=Date.now();onTurnTimeout()}
   }
+  if(net==='online'&&s.status==='playing'&&s.players.some(x=>x.bot&&x.id===s.current_id)&&sNow()-(s.turn_at||0)>2000&&Date.now()-(renderLanGame._bt||0)>1500){
+    renderLanGame._bt=Date.now();api('botmove',{code:room,player_id:pid,expect:s.turn_at}).then(r=>r&&r.state&&renderLanGame(r.state,true)).catch(()=>{})}
   show('game');
   let n=s.players.length,myIdx=Math.max(0,s.players.findIndex(x=>x.id===s.you.id));
   let myTurn=s.status==='playing'&&s.current_id===s.you.id;
@@ -1632,7 +1634,8 @@ function oSaveResult(s){
   let base=ONLINE.db.ref('results/'+key);
   base.child('info').set({ev,quick:!!s.quick,title:s.title||'',room,round:s.match.round,over:!!s.match.over,target:s.match.target||0,winner:s.winner||'',at:sNow()}).catch(()=>{});
   if(ONLINE.mh&&el)ONLINE.db.ref('leaders/'+ev+'/'+ONLINE.mh).transaction(v=>(!v||(me.total||0)>=(v.score||0))?{name:me.name,mob:maskMob(ONLINE.mobile),score:me.total||0,at:sNow()}:undefined).catch(()=>{});
-  base.child('pl/'+pid).set({el,name:me.name,mobile:ONLINE.mobile||'',won:!!me.won,earned:me.earned||0,left:me.remaining||0,total:me.total||0}).catch(()=>{});
+  let secs=s.started_at&&s.ended_at?Math.max(0,Math.round((s.ended_at-s.started_at)/1000)):0,bot=(s.players||[]).some(x=>x.bot);
+  base.child('pl/'+pid).set({el,name:me.name,mobile:ONLINE.mobile||'',won:!!me.won,earned:me.earned||0,left:me.remaining||0,total:me.total||0,secs,bot}).catch(()=>{});
 }
 /* Rooms are named after the 24 Tirthankars, in order (आदिनाथ … महावीर). After 24 rooms the names repeat as आदिनाथ 2, अजितनाथ 2 … Counting restarts every day. */
 const TIRTH=['आदिनाथ','अजितनाथ','संभवनाथ','अभिनंदननाथ','सुमतिनाथ','पद्मप्रभ','सुपार्श्वनाथ','चंद्रप्रभ','सुविधिनाथ','शीतलनाथ','श्रेयांसनाथ','वासुपूज्य',
@@ -1672,7 +1675,8 @@ async function openLeaders(){let box=$('leadBox');box.classList.remove('hidden')
   catch(e){$('leadList').innerHTML='<div class="muted">Leaderboard अभी नहीं खुल सका।</div>'}}
 let COMPON={v:null,t:0};
 async function compOn(){if(COMPON.v===null||Date.now()-COMPON.t>20000){try{let v=(await ONLINE.db.ref('settings/comp').once('value')).val();COMPON.v=v!==false}catch(e){COMPON.v=true}COMPON.t=Date.now()}return COMPON.v}
-const QUICK_WAIT=60,FULL_WAIT=10;   // competition room: 2-3 players start after 60 s; 4 players start at once
+const QUICK_WAIT=120,FULL_WAIT=10;   // competition room: waits 120 s from the first player; 4 players start at once; alone after 120 s → plays with the computer
+const BOT_NAME='Computer 🤖';
 const COMP={target:0,kp:2};   // event: ONE round per room; the winner gets the points of everyone's remaining cards   // competition rules are fixed — nobody can change them
 function oRef(code){return ONLINE.db.ref('rooms/'+code)}
 function oSubscribe(code,id){
@@ -1709,7 +1713,7 @@ function oStart(g,first){
   let k=deck.findIndex(c=>topicOf(c)>0),top=deck.splice(k,1)[0]; // open with a knowledge card
   delete g.pending;delete g.uno_pending;delete g.uno_said;delete g.drawn;delete g.winner;delete g.score_rows;
   Object.assign(g,{status:'playing',deck,discard:[top],turn:first%players.length,direction:1,color:cardColor(top),
-    message:'खेल शुरू!',log:['खेल शुरू! पहला कार्ड: '+cardName(top)],turn_at:sNow()});
+    message:'खेल शुरू!',log:['खेल शुरू! पहला कार्ड: '+cardName(top)],turn_at:sNow(),started_at:sNow()});delete g.ended_at;
 }
 function oRecord(g){
   let m=g.match,winner=g.players.find(p=>p.name===g.winner),rows=[],earned=0;
@@ -1736,7 +1740,7 @@ function oPlay(g,p,idx){
   if(!isLegal(c,top,g.color))throw Error('Ye card match nahi karta — same आरा, same बात ya same action chahiye.');
   p.hand.splice(idx,1);g.discard.push(c);if(cardColor(c)!=='wild')g.color=cardColor(c);
   g.message=p.name+' ने चला: '+cardName(c);g.log.push(g.message);
-  if(!p.hand.length){g.status='finished';g.winner=p.name;g.message=p.name+' ने Round जीता!';oRecord(g);return false}
+  if(!p.hand.length){g.status='finished';g.ended_at=sNow();g.winner=p.name;g.message=p.name+' ने Round जीता!';oRecord(g);return false}
   if(p.hand.length===1){if(g.uno_said===p.id)g.message+=' · जय जिनेन्द्र पहले ही बोल दिया ✅';else{g.uno_pending=p.id;g.message+=' · एक कार्ड बचा — जय जिनेन्द्र बोलिए!'}}
   delete g.uno_said;
   if(cardColor(c)==='wild'){g.pending={player:p.id,value:c.v};return true}
@@ -1746,7 +1750,7 @@ function oState(g,me){
   let pres=(ONLINE.cache&&ONLINE.code===g.code&&ONLINE.cache.p)||{};
   let players=g.players,you=players.find(p=>p.id===me);
   let byId=id=>{let p=players.find(x=>x.id===id);return p?p.name:id};
-  let s={status:g.status,title:g.title||'',comp:g.comp!==false,host_id:g.host_id,quick:!!g.quick,wait_from:g.wait_from||0,full_at:g.full_at||0,players:players.map(p=>({id:p.id,name:p.name,ready:!!p.ready,count:p.hand.length,connected:!!pres[p.id]}))};
+  let s={status:g.status,title:g.title||'',comp:g.comp!==false,host_id:g.host_id,quick:!!g.quick,wait_from:g.wait_from||0,full_at:g.full_at||0,players:players.map(p=>({id:p.id,name:p.name,ready:!!p.ready,count:p.hand.length,connected:!!(p.bot||pres[p.id]),bot:!!p.bot}))};
   if(g.status==='lobby')return s;
   let totals={},lb={};
   if(g.match)Object.entries(g.match.totals||{}).forEach(([id,v])=>totals[byId(id)]=v);
@@ -1758,7 +1762,7 @@ function oState(g,me){
     leaderboard:lb,match:g.match?{id:g.match.id||'',ev:!!g.match.ev,target:g.match.target,kp:g.match.kp,round:g.match.round,over:!!g.match.over,totals}:null,
     needs_color:!!(g.pending&&g.pending.player===me),drawn:g.drawn===me&&!!you,
     uno_open:g.uno_pending?byId(g.uno_pending):null,uno_open_me:g.uno_pending===me,
-    turn_at:g.turn_at||0,turn_left:Math.max(0,Math.round(TURN_SECONDS-(sNow()-(g.turn_at||sNow()))/1000))});
+    started_at:g.started_at||0,ended_at:g.ended_at||0,turn_at:g.turn_at||0,turn_left:Math.max(0,Math.round(TURN_SECONDS-(sNow()-(g.turn_at||sNow()))/1000))});
 }
 /* run one change as a Firebase transaction; fn may throw a message for the player */
 async function oTx(code,fn){
@@ -1822,7 +1826,7 @@ async function oCreate(name,mh,quick){
   let code;for(let t=0;t<6;t++){code=rid(5,'ABCDEFGHJKLMNPQRSTUVWXYZ23456789');let ex=await oRef(code).child('g').once('value');if(!ex.exists())break}
   let id=rid(12,'abcdefghijklmnopqrstuvwxyz0123456789');
   let title=await oNextTitle(),comp=await compOn();
-  let g={code,title,comp,ev:ONLINE.ev||'open',host_id:id,status:'lobby',created:Date.now(),quick:!!quick,settings:{first:0,kp:10,target:500},players:[{id,name,mh,ready:true,joined:Date.now(),el:ONLINE.elig!==false}]};
+  let g={code,title,comp,ev:ONLINE.ev||'open',host_id:id,status:'lobby',created:Date.now(),quick:!!quick,...(quick&&comp!==false?{wait_from:sNow()}:{}),settings:{first:0,kp:10,target:500},players:[{id,name,mh,ready:true,joined:Date.now(),el:ONLINE.elig!==false}]};
   await oRef(code).child('g').set(g);oSubscribe(code,id);await oLock(code,id);await oOpenSync(oNorm(g));
   return {code,player_id:id,state:oState(oNorm(g),id),quick:!!quick};
 }
@@ -1845,7 +1849,7 @@ async function oJoin(code,name,mh,quick,pres){
     if(g.players.some(p=>p.name.toLowerCase()===name.toLowerCase()))name=name+' '+(g.players.length+1);
     g.players.push({id,name,mh,ready:true,joined:Date.now(),el:ONLINE.elig!==false});
     if(!g.players.some(p=>p.id===g.host_id))g.host_id=g.players[0].id;
-    if(g.quick&&g.comp!==false&&g.players.length>=2&&!g.wait_from)g.wait_from=sNow();
+    if(g.quick&&g.comp!==false&&g.players.length>=1&&!g.wait_from)g.wait_from=sNow();
     if(g.quick&&g.comp!==false&&g.players.length===4&&!g.full_at)g.full_at=sNow();   // competition: 10 seconds to see who sits where
     if(g.quick&&g.comp===false&&g.players.length===4){                              // full room starts by itself
       let ev=g.comp!==false,st=ev?Object.assign({first:Math.floor(Math.random()*4)},COMP):Object.assign({first:0,kp:10,target:500},g.settings||{});delete g.wait_from;
@@ -1919,7 +1923,7 @@ async function onlineApi(path,data){
       g.players.forEach(x=>{x.ready=true;x.hand=[];x.joined=Date.now()});
       if(!g.players.some(x=>x.id===g.host_id))g.host_id=me;
       ['match','winner','score_rows','pending','uno_pending','drawn','deck','discard','turn_at'].forEach(k=>delete g[k]);
-      g.status='lobby';g.created=Date.now();if(g.quick&&g.comp!==false&&g.players.length>=2)g.wait_from=sNow();else delete g.wait_from;g.message=p.name+' ने इसी Room में फिर खेलना चुना';g.log=[g.message];return;
+      g.status='lobby';g.created=Date.now();if(g.quick&&g.comp!==false&&g.players.length>=1)g.wait_from=sNow();else delete g.wait_from;g.message=p.name+' ने इसी Room में फिर खेलना चुना';g.log=[g.message];return;
     }
     if(path==='ready'){if(g.status!=='lobby')throw Error('Game shuru ho chuka hai.');p.ready=!p.ready;return}
     if(path==='autostart'){   // any player's device may ask; the room decides from its own clock
@@ -1928,11 +1932,12 @@ async function onlineApi(path,data){
       g.players=g.players.filter(x=>x.id===me||pres[x.id]||now-(x.joined||0)<20000);
       if(!g.players.some(x=>x.id===g.host_id))g.host_id=g.players[0].id;
       if(g.players.length<4)delete g.full_at;
-      if(g.players.length<2){delete g.wait_from;return}
+      if(!g.players.length){delete g.wait_from;return}
       if(!g.wait_from){g.wait_from=sNow();return}
       if(g.players.length<4&&sNow()-g.wait_from<QUICK_WAIT*1000)return;
       if(g.players.length>=4){if(!g.full_at){g.full_at=sNow();return}if(sNow()-g.full_at<FULL_WAIT*1000)return}
       delete g.wait_from;delete g.full_at;
+      if(g.players.length===1)g.players.push({id:'bot'+rid(9,'abcdefghijklmnopqrstuvwxyz0123456789'),name:BOT_NAME,mh:'',bot:true,ready:true,joined:Date.now(),el:false,hand:[]});   // nobody came in 120 s: the computer plays
       g.match={id:rid(8,'abcdefghijklmnopqrstuvwxyz0123456789'),ev:true,target:COMP.target,kp:COMP.kp,totals:Object.fromEntries(g.players.map(x=>[x.id,0])),round:1,first:Math.floor(Math.random()*g.players.length),over:false};
       g.lb=g.lb||{};oStart(g,g.match.first);return;
     }
@@ -1962,6 +1967,27 @@ async function onlineApi(path,data){
       else if(g.drawn===c.id){g.message='समय खत्म — '+c.name+' की बारी आगे';oAdvance(g)}
       else{let d=oDraw(g);if(d)c.hand.push(d);if(g.uno_pending===c.id&&c.hand.length!==1)delete g.uno_pending;g.message='समय खत्म — '+c.name+' ने 1 कार्ड उठाया, बारी आगे';oAdvance(g)}
       g.log.push(g.message);return;
+    }
+    if(path==='botmove'){   // the computer's turn — any human player's device may ask; only the first ask counts
+      let c=g.players[g.turn];
+      if(g.status!=='playing'||!c||!c.bot||g.turn_at!==data.expect||sNow()-g.turn_at<1500)return;
+      let top=g.discard[g.discard.length-1];
+      if(g.uno_pending&&g.uno_pending!==c.id)delete g.uno_pending;
+      let ok=c.hand.map((x,i)=>i).filter(i=>(g.drawn!==c.id||i===c.hand.length-1)&&isLegal(c.hand[i],top,g.color));
+      const rank=x=>cardColor(x)==='wild'?3:topicOf(x)?0:1;   // knowledge card first, then Skip/Reverse/+2, Wild/+4 last
+      if(!ok.length){
+        if(g.drawn===c.id){g.message=c.name+' ने Pass किया';g.log.push(g.message);oAdvance(g);return}
+        let d=oDraw(g);if(d)c.hand.push(d);
+        if(!(d&&isLegal(d,top,g.color))){g.message=c.name+' ने कार्ड उठाया';g.log.push(g.message);oAdvance(g);return}
+        g.drawn=c.id;ok=[c.hand.length-1];
+      }
+      ok.sort((a,b)=>rank(c.hand[a])-rank(c.hand[b]));
+      if(c.hand.length===2){g.uno_said=c.id;g.log.push(c.name+' ने जय जिनेन्द्र बोला!')}
+      if(oPlay(g,c,ok[0])){let pend=g.pending,col=bestColorOf(c.hand);g.color=col;delete g.pending;
+        if(pend.value==='+4'){oAdvance(g);let t=g.players[g.turn];for(let i=0;i<4;i++){let d=oDraw(g);if(d)t.hand.push(d)}g.log.push(t.name+' ने 4 कार्ड उठाए, बारी छूटी');oAdvance(g)}else oAdvance(g);
+        g.message=c.name+' ने आरा बदला: '+ARA_NAME[colors.indexOf(col)];g.log.push(g.message)}
+      if(c.hand.length===1)delete g.uno_pending;   // the computer always says जय जिनेन्द्र
+      return;
     }
     if(path!=='action')throw Error('Unknown action.');
     if(g.status!=='playing')throw Error('Game abhi chal nahi raha.');
@@ -2048,7 +2074,7 @@ async function adminLogin(){let pin=$('admPin').value.trim();if(!pin){$('admMsg'
 function adminListen(){ADM.src='online';liveLoad();if(!ADM.liveT)ADM.liveT=setInterval(liveLoad,10000);rosterListen();eventListen();modesListen();$('admMsg').textContent='Online नतीजे — अपने आप ताज़ा होते रहते हैं।';$('admBody').classList.remove('hidden');
   ONLINE.db.ref('results').on('value',snap=>{let all=snap.val()||{},rows=[];
     Object.entries(all).forEach(([k,v])=>{let i=v.info||{};Object.values(v.pl||{}).forEach(p=>rows.push({key:k,ev:i.ev||'open',el:p.el!==false,quick:i.quick!==false,at:i.at||0,room:i.room||k.split('_')[0],title:i.title||'',round:i.round||1,over:!!i.over,target:i.target||0,
-      name:p.name,mobile:p.mobile,won:!!p.won,earned:p.earned||0,left:p.left||0,total:p.total||0}))});
+      name:p.name,mobile:p.mobile,won:!!p.won,earned:p.earned||0,left:p.left||0,total:p.total||0,secs:p.secs||0,bot:!!p.bot}))});
     ADM.rows=rows;adminRender()},e=>{$('admMsg').textContent='नतीजे पढ़ने की अनुमति नहीं — Firebase Rules देखिए (ADMIN-RESULTS.txt)।'})}
 /* ---- Live rooms (admin): which rooms are open right now and who is in them; refreshed every 10 s ---- */
 async function liveLoad(){let el=$('admLive');if(!el)return;
@@ -2057,10 +2083,10 @@ async function liveLoad(){let el=$('admLive');if(!el)return;
   let now=Date.now(),list=[];
   Object.entries(all).forEach(([code,v])=>{if(code.startsWith('_')||!v||!v.g)return;let g=v.g,pres=v.p||{};
     if(g.status==='finished'||now-(g.created||0)>4*3600e3)return;
-    let pl=(g.players||[]).filter(Boolean),on=pl.filter(x=>pres[x.id]);if(!on.length)return;
+    let pl=(g.players||[]).filter(Boolean);pl.forEach(x=>{if(x.bot)pres[x.id]=1});let on=pl.filter(x=>pres[x.id]&&!x.bot);if(!on.length)return;
     list.push({title:g.title||code,code,quick:!!g.quick,status:g.status,pl,pres,created:g.created||0})});
   list.sort((a,b)=>a.created-b.created);
-  let st=list.reduce((a,r)=>a+r.pl.filter(x=>r.pres[x.id]).length,0),playing=list.filter(r=>r.status==='playing').length;
+  let st=list.reduce((a,r)=>a+r.pl.filter(x=>r.pres[x.id]&&!x.bot).length,0),playing=list.filter(r=>r.status==='playing').length;
   el.innerHTML=`<div style="font-size:18px"><b>🔴 Live अभी: ${list.length} room · ${st} students</b> <span class="muted" style="font-size:13px">(${playing} खेल रहे · ${list.length-playing} इंतज़ार में · हर 10 सेकंड ताज़ा · ${hm(now)})</span></div>`+
     (list.length?'<div style="margin-top:6px;line-height:1.7">'+list.map(r=>`<div>🛕 <b>${esc(r.title)}</b>${r.quick?'':' 🔒 '+esc(r.code)} — ${r.pl.map(x=>(r.pres[x.id]?'🟢 ':'⚪ ')+esc(x.name)).join(', ')} <span class="muted">(${r.status==='playing'?'खेल रहे':'इंतज़ार में'})</span></div>`).join('')+'</div>':'<div class="muted">अभी कोई room खुला नहीं है।</div>')}
 /* ---- Student list (admin) ---- */
@@ -2101,19 +2127,20 @@ async function eventClear(){if(!confirm('Event हटाएँ? फिर को
 function adminFiltered(){let q=$('admFind').value.trim().toLowerCase(),today=$('admToday').checked,d0=new Date();d0.setHours(0,0,0,0);
   let pick=admEvFill(),comp=$('admComp').checked,evOnly=$('admEvOnly').checked&&pick&&ADM.src!=='lan';
   return ADM.rows.filter(r=>(!evOnly||(r.ev===pick&&r.el))&&(!comp||ADM.src==='lan'||r.quick)&&(evOnly||!today||r.at>=d0.getTime())&&(!q||(r.name+' '+r.mobile+' '+r.room+' '+(r.title||'')).toLowerCase().includes(q))).sort((a,b)=>b.at-a.at||a.key.localeCompare(b.key)||b.total-a.total)}
+function mmss(t){t=+t||0;if(!t)return '—';return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
 function adminRender(){let rows=adminFiltered();
   let wins=rows.filter(r=>r.over&&r.won);
   $('admWinners').innerHTML=wins.map(r=>`<div class="wcard"><b>🏆 ${esc(r.name)}</b><div class="mob">📱 ${esc(r.mobile||'—')}</div><div>कुल अंक: <b>${r.total}</b> · Round ${r.round}</div><div class="meta">🛕 ${esc(r.title||r.room)} · ${admTime(r.at)}</div></div>`).join('')||'<div class="muted">अभी कोई Match पूरा नहीं हुआ।</div>';
-  let by={};rows.forEach(r=>{let k=r.mobile||r.name;let b=by[k]||(by[k]={name:r.name,mobile:r.mobile,score:0,mwins:0,at:r.at});if(r.total>b.score){b.score=r.total;b.at=r.at}if(r.won&&r.over)b.mwins++});
-  let bl=Object.values(by).filter(b=>b.score>0).sort((a,b)=>b.score-a.score||b.mwins-a.mwins||a.at-b.at).slice(0,10);
-  $('admBoard').innerHTML=bl.length?`<table class="score-table"><tr><th>#</th><th>नाम</th><th>मोबाइल</th><th>Score</th><th>Match जीते</th></tr>`+
-    bl.map((b,i)=>`<tr class="${i<3?'won':''}"><td>${['🥇','🥈','🥉'][i]||i+1}</td><td style="text-align:left">${esc(b.name)}</td><td>${esc(b.mobile||'—')}</td><td><b>${b.score}</b></td><td>${b.mwins}</td></tr>`).join('')+'</table>':'<div class="muted">अभी कोई नतीजा नहीं।</div>';
-  $('admRounds').innerHTML=rows.length?`<table class="score-table"><tr><th>समय</th><th>Room</th><th>Round</th><th>नाम</th><th>मोबाइल</th><th>इस Round</th><th>कुल अंक</th><th>Match</th></tr>`+
-    rows.map(r=>`<tr class="${r.won?'won':''}"><td>${admTime(r.at)}</td><td>${r.quick||ADM.src==='lan'?'':'🔒 '}${esc(r.title||r.room)}</td><td>${r.round}</td><td style="text-align:left">${r.won?'🏆 ':''}${esc(r.name)}${r.el===false?' <span style="color:#a33">⏰ देर से</span>':''}</td><td>${esc(r.mobile||'—')}</td><td>${r.won?'+'+r.earned:'0'}</td><td>${r.total}</td><td>${r.over?(r.won?'विजेता':'पूरा'):'चल रहा'}</td></tr>`).join('')+'</table>':'';
+  let by={};rows.forEach(r=>{let k=r.mobile||r.name;let b=by[k]||(by[k]={name:r.name,mobile:r.mobile,score:0,mwins:0,at:r.at,secs:0,bot:false});if(r.total>b.score||(r.total===b.score&&r.secs&&(!b.secs||r.secs<b.secs))){b.score=r.total;b.at=r.at;b.secs=r.secs||0;b.bot=r.bot}if(r.won&&r.over)b.mwins++});
+  let bl=Object.values(by).filter(b=>b.score>0).sort((a,b)=>b.score-a.score||(a.secs||1e9)-(b.secs||1e9)||b.mwins-a.mwins||a.at-b.at).slice(0,10);
+  $('admBoard').innerHTML=bl.length?`<table class="score-table"><tr><th>#</th><th>नाम</th><th>मोबाइल</th><th>Score</th><th>खेल का समय</th><th>Match जीते</th></tr>`+
+    bl.map((b,i)=>`<tr class="${i<3?'won':''}"><td>${['🥇','🥈','🥉'][i]||i+1}</td><td style="text-align:left">${esc(b.name)}${b.bot?' <span class="muted">(🤖 के साथ)</span>':''}</td><td>${esc(b.mobile||'—')}</td><td><b>${b.score}</b></td><td>${mmss(b.secs)}</td><td>${b.mwins}</td></tr>`).join('')+'</table><div class="muted" style="font-size:13px">बराबर Score हो तो कम समय वाला ऊपर।</div>':'<div class="muted">अभी कोई नतीजा नहीं।</div>';
+  $('admRounds').innerHTML=rows.length?`<table class="score-table"><tr><th>समय</th><th>Room</th><th>Round</th><th>नाम</th><th>मोबाइल</th><th>इस Round</th><th>कुल अंक</th><th>खेल का समय</th><th>Match</th></tr>`+
+    rows.map(r=>`<tr class="${r.won?'won':''}"><td>${admTime(r.at)}</td><td>${r.quick||ADM.src==='lan'?'':'🔒 '}${esc(r.title||r.room)}</td><td>${r.round}</td><td style="text-align:left">${r.won?'🏆 ':''}${esc(r.name)}${r.el===false?' <span style="color:#a33">⏰ देर से</span>':''}</td><td>${esc(r.mobile||'—')}</td><td>${r.won?'+'+r.earned:'0'}</td><td>${r.total}</td><td>${mmss(r.secs)}${r.bot?' 🤖':''}</td><td>${r.over?(r.won?'विजेता':'पूरा'):'चल रहा'}</td></tr>`).join('')+'</table>':'';
 }
 function adminCsv(){let rows=adminFiltered(),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  let csv='﻿'+['समय','Room','Round','नाम','मोबाइल','इस Round अंक','कुल अंक','Round जीता','Match पूरा','समय पर join (इनाम)'].map(q).join(',')+'\n'+
-    rows.map(r=>[admTime(r.at),r.title?r.title+' ('+r.room+')':r.room,r.round,r.name,"'"+(r.mobile||''),r.won?r.earned:0,r.total,r.won?'हाँ':'',r.over?'हाँ':'',r.el===false?'नहीं — देर से':'हाँ'].map(q).join(',')).join('\n');
+  let csv='﻿'+['समय','Room','Round','नाम','मोबाइल','इस Round अंक','कुल अंक','Round जीता','Match पूरा','समय पर join (इनाम)','खेल का समय (मिनट:सेकंड)','Computer के साथ'].map(q).join(',')+'\n'+
+    rows.map(r=>[admTime(r.at),r.title?r.title+' ('+r.room+')':r.room,r.round,r.name,"'"+(r.mobile||''),r.won?r.earned:0,r.total,r.won?'हाँ':'',r.over?'हाँ':'',r.el===false?'नहीं — देर से':'हाँ',mmss(r.secs),r.bot?'हाँ':''].map(q).join(',')).join('\n');
   let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='timeless-orbit-results.csv';a.click()}
 if(/[?&]admin(=|&|$)/.test(location.search))window.addEventListener('load',adminOpen);
 
