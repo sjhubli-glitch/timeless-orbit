@@ -369,10 +369,10 @@ body.tw .bottom .log{background:#fff8e8cc}
   body.tw #reader{display:none}   /* no room for it here; it also moved the cards under the finger, so taps were lost */
 }
 @media (min-width:761px){body.tw #game{height:calc(100vh - var(--hdr) - 18px);height:calc(100dvh - var(--hdr) - 18px)}body.tw .bottom{flex:0 0 auto}body.tw .bottom .log{max-height:40px}}
-#hitBanner{position:fixed;left:50%;top:24%;transform:translate(-50%,-50%);z-index:2550;display:none;pointer-events:none;text-align:center;
-  background:#fff;color:#4a1d12;border:4px solid #d1453b;border-radius:22px;padding:14px 24px;font-size:clamp(19px,5vw,26px);line-height:1.35;box-shadow:0 12px 40px #0009;max-width:86vw}
-#hitBanner .big{font-size:clamp(34px,10vw,52px);font-weight:900;color:#d1453b;line-height:1.1}
-#hitBanner.pop{animation:land .35s ease-out}
+#hitBanner{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);z-index:2550;display:none;pointer-events:none;text-align:center;white-space:nowrap;
+  background:#3a2410ee;color:#fff4d6;border:2px solid #e8c27a;border-radius:999px;padding:7px 16px;font-size:16px;font-weight:600;line-height:1.3;box-shadow:0 6px 18px #0006;max-width:92vw}
+#hitBanner .big{display:inline-block;background:#e8c27a;color:#3a2410;border-radius:999px;padding:1px 9px;margin-right:7px;font-weight:900}
+#hitBanner.pop{animation:land .3s ease-out}
 #winBanner{position:fixed;left:50%;top:21%;transform:translate(-50%,-50%);z-index:2600;display:none;pointer-events:none;text-align:center;
   background:linear-gradient(180deg,#fff7dc,#f3d58a);color:#3a2410;border:4px solid #b8862b;border-radius:22px;padding:18px 26px;
   font-size:clamp(22px,6vw,34px);box-shadow:0 12px 40px #000a;animation:land .35s ease-out;max-width:88vw}
@@ -382,6 +382,7 @@ body.tw .bottom .log{background:#fff8e8cc}
 #finger .rot{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform .45s ease}
 #finger .tap{display:block;font-size:46px;line-height:1;transform:translate(-50%,0);filter:drop-shadow(0 4px 6px #0007);animation:fingerTap 1.2s ease-in-out infinite}
 #finger.other .tap{font-size:36px;opacity:.92}
+#finger .tap{font-size:40px}
 /* "tak-tak": two quick taps, then a short rest */
 @keyframes fingerTap{0%,100%{margin-top:0}12%{margin-top:-13px}22%{margin-top:2px}34%{margin-top:-13px}44%{margin-top:2px}54%{margin-top:0}}
 
@@ -711,7 +712,7 @@ body.tw .bottom .log{background:#fff8e8cc}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.22</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.23</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -858,7 +859,7 @@ body.tw .bottom .log{background:#fff8e8cc}
       <h3 style="margin-top:0">🪵 Table का रूप (सब खिलाड़ियों के लिए)</h3>
       <label style="font-size:17px;display:block"><input type="radio" name="tblStyle" id="tbClassic" onchange="tableSave()"> 🟢 <b>Classic</b> — अभी वाला हरा table</label>
       <label style="font-size:17px;display:block"><input type="radio" name="tblStyle" id="tbWood" onchange="tableSave()"> 🪵 <b>Wood</b> — लकड़ी का बड़ा table, पूरी screen पर, कार्ड बड़े (Rummy 500 जैसा)</label>
-      <label style="font-size:17px;display:block;margin-top:6px"><input type="checkbox" id="tbFinger" onchange="tableSave()"> 👆 <b>उंगली</b> — अपनी बारी पर उंगली बताए कौन-सा कार्ड चल सकते हैं (या Draw)</label>
+      <label style="font-size:17px;display:block;margin-top:6px"><input type="checkbox" id="tbFinger" onchange="tableSave()"> 👆 <b>उंगली</b> — जिसकी बारी है, उसकी जगह पर उंगली टक-टक करे (कौन-सा कार्ड चलना है, यह नहीं बताती)</label>
       <div class="muted">देखिए कैसा दिखता है: <a href="./?table=wood&modes=all" target="_blank">🪵 Wood</a> · <a href="./?table=classic&modes=all" target="_blank">🟢 Classic</a> (practice game खोलकर) · खिलाड़ी page refresh करें तो नया दिखेगा।</div>
       <div id="tbMsg" class="muted"></div>
     </div>
@@ -1365,26 +1366,17 @@ function fingerTick(){let f=$('finger');if(!f){f=document.createElement('div');f
   if(!TBL.finger||!g||g.classList.contains('hidden'))return hide();
   let playing=lan?(S&&S.status==='playing'):(G&&!G.over);
   if(!playing)return hide();
-  if($('drawBtn').disabled){   // someone else's turn: the finger goes round and taps at their cards
-    let fan=document.querySelector('#game .seat.active .fan');if(!fan||document.querySelector('.overlay:not(.hidden)'))return hide();
-    let b=fan.getBoundingClientRect(),side=fan.closest('#seatLeft')?'L':fan.closest('#seatRight')?'R':'T';
-    if(side==='L')fingerAt(f,b.right+34,b.top+b.height/2,-90,1);
-    else if(side==='R')fingerAt(f,b.left-34,b.top+b.height/2,90,1);
-    else fingerAt(f,b.left+b.width/2,b.bottom+6,0,1);
-    FG.key='other';return}
-  let pick=$('colorPick');if(pick&&!pick.classList.contains('hidden'))return hide();
   if(document.querySelector('.overlay:not(.hidden)'))return hide();
-  let h=$('hand'),hr=h.getBoundingClientRect(),t=null;
-  let pl=[...h.querySelectorAll('.card.playable')].filter(c=>{let b=c.getBoundingClientRect();return b.right>hr.left+20&&b.left<hr.right-20});
-  if(pl.length)t=pl[0];else if(!h.querySelector('.card.playable'))t=$('drawBtn');
-  if(!t)return hide();
-  let key=(t.dataset.page||t.id)+'|'+h.children.length;
-  if(key!==FG.key){FG.key=key;FG.since=Date.now()}
-  if(Date.now()-FG.since<700)return;   // a short moment, then the finger travels from the last player's seat to your card
-  let b=t.getBoundingClientRect(),vis=t.classList.contains('card')?Math.min(b.width,Math.max(40,(pl[1]?pl[1].getBoundingClientRect().left:b.right)-b.left)):b.width;
-  fingerAt(f,b.left+vis/2,b.top+b.height*(t.classList.contains('card')?0.55:0.6),0,0)}
+  let mine=lan?(S&&S.you&&S.current_id===S.you.id):true;
+  if(mine){   // your turn: the finger taps just above your own cards (it does not choose a card for you)
+    let tb=document.querySelector('#handTitle .turnbadge')||$('handTitle'),h=tb.getBoundingClientRect();fingerAt(f,h.left+h.width/2,h.bottom+2,0,0);return}   // points up at "▶ आपकी बारी"
+  // someone else's turn: the finger goes round and taps at their cards
+  let fan=document.querySelector('#game .seat.active .fan');if(!fan)return hide();
+  let b=fan.getBoundingClientRect(),side=fan.closest('#seatLeft')?'L':fan.closest('#seatRight')?'R':'T';
+  if(side==='L')fingerAt(f,b.right+34,b.top+b.height/2,-90,1);
+  else if(side==='R')fingerAt(f,b.left-34,b.top+b.height/2,90,1);
+  else fingerAt(f,b.left+b.width/2,b.bottom+6,0,1)}
 setInterval(fingerTick,350);
-document.addEventListener('pointerdown',()=>{FG.since=Date.now();let f=$('finger');if(f)f.style.display='none'},true);
 function handEdges(){let el=$('hand');if(!el)return;let sc=el.classList.contains('scroll');
   el.classList.toggle('more-l',sc&&el.scrollLeft>4);el.classList.toggle('more-r',sc&&el.scrollLeft+el.clientWidth<el.scrollWidth-4)}
 window.addEventListener('load',()=>{let h=$('hand');if(h)h.addEventListener('scroll',handEdges,{passive:true})});
@@ -1496,8 +1488,8 @@ function localHold(kind,name,k){showHit(kind,name,k,false);if(G.needReveal)retur
   let g0=G;setTimeout(()=>{if(G===g0&&!G.over){G.holdUntil=0;resetTurnClock();renderGame()}},HOLD_MS)}
 /* big message: who drew cards / lost the turn — shown for a few seconds */
 function showHit(kind,name,k,me){let b=$('hitBanner');if(!b){b=document.createElement('div');b.id='hitBanner';document.body.appendChild(b)}
-  let big=kind==='SKIP'?'⏭ Skip':'✋ '+kind;
-  b.innerHTML=`<div class="big">${big}</div>`+(me?(kind==='SKIP'?'आपकी बारी छूटी':`आपको <b>${k} कार्ड</b> उठाने पड़े<br>आपकी बारी छूटी`):(kind==='SKIP'?`<b>${esc(name)}</b> की बारी छूटी`:`<b>${esc(name)}</b> ने ${k} कार्ड उठाए<br>बारी छूटी`));
+  let big=kind==='SKIP'?'⏭ Skip':kind;
+  b.innerHTML=`<span class="big">${big}</span>`+(me?(kind==='SKIP'?'आपकी बारी छूटी':`आपने ${k} कार्ड उठाए · बारी छूटी`):(kind==='SKIP'?`${esc(name)} की बारी छूटी`:`${esc(name)} ने ${k} कार्ड उठाए · बारी छूटी`));
   b.style.display='block';b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');clearTimeout(showHit._t);showHit._t=setTimeout(()=>b.style.display='none',HOLD_MS-300)}
 function chooseColor(c){if(lan)return chooseLanColor(c);chooseLocalColor(c)}
 function chooseLocalColor(c){
