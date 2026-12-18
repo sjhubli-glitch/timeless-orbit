@@ -378,9 +378,12 @@ body.tw .bottom .log{background:#fff8e8cc}
   font-size:clamp(22px,6vw,34px);box-shadow:0 12px 40px #000a;animation:land .35s ease-out;max-width:88vw}
 #winBanner small{display:block;font-size:15px;margin-top:6px;color:#6b4e1f}
 /* 👆 the hand that shows which card to play (admin: "ungli") */
-#finger{position:fixed;z-index:3000;font-size:46px;line-height:1;pointer-events:none;display:none;filter:drop-shadow(0 4px 6px #0007);
-  transform:translate(-30%,0);animation:fingerBob 1s ease-in-out infinite}
-@keyframes fingerBob{0%,100%{margin-top:0}50%{margin-top:-14px}}
+#finger{position:fixed;z-index:3000;width:0;height:0;pointer-events:none;display:none;transition:left .45s ease,top .45s ease}
+#finger .rot{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform .45s ease}
+#finger .tap{display:block;font-size:46px;line-height:1;transform:translate(-50%,0);filter:drop-shadow(0 4px 6px #0007);animation:fingerTap 1.2s ease-in-out infinite}
+#finger.other .tap{font-size:36px;opacity:.92}
+/* "tak-tak": two quick taps, then a short rest */
+@keyframes fingerTap{0%,100%{margin-top:0}12%{margin-top:-13px}22%{margin-top:2px}34%{margin-top:-13px}44%{margin-top:2px}54%{margin-top:0}}
 
 /* ===== seats with a fan of face-down cards, all players around the table ===== */
 :root{--back:url("cards/card-back-s.jpg")}
@@ -708,7 +711,7 @@ body.tw .bottom .log{background:#fff8e8cc}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.21</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.22</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1356,9 +1359,19 @@ function applyTable(t){TBL=Object.assign({style:'classic',finger:false},t||{});
   setTimeout(()=>{try{layoutHand()}catch(e){}},50)}
 try{applyTable(JSON.parse(localStorage.getItem('to_table')||'null'))}catch(e){applyTable(null)}
 let FG={key:'',since:0};
-function fingerTick(){let f=$('finger');if(!f){f=document.createElement('div');f.id='finger';f.textContent='👆';document.body.appendChild(f)}
+function fingerAt(f,x,y,rot,other){f.style.left=x+'px';f.style.top=y+'px';f.firstChild.style.transform='rotate('+rot+'deg)';f.classList.toggle('other',!!other);f.style.display='block'}
+function fingerTick(){let f=$('finger');if(!f){f=document.createElement('div');f.id='finger';f.innerHTML='<div class="rot"><span class="tap">👆</span></div>';document.body.appendChild(f)}
   let g=$('game'),hide=()=>{f.style.display='none';FG.key=''};
-  if(!TBL.finger||!g||g.classList.contains('hidden')||$('drawBtn').disabled)return hide();
+  if(!TBL.finger||!g||g.classList.contains('hidden'))return hide();
+  let playing=lan?(S&&S.status==='playing'):(G&&!G.over);
+  if(!playing)return hide();
+  if($('drawBtn').disabled){   // someone else's turn: the finger goes round and taps at their cards
+    let fan=document.querySelector('#game .seat.active .fan');if(!fan||document.querySelector('.overlay:not(.hidden)'))return hide();
+    let b=fan.getBoundingClientRect(),side=fan.closest('#seatLeft')?'L':fan.closest('#seatRight')?'R':'T';
+    if(side==='L')fingerAt(f,b.right+34,b.top+b.height/2,-90,1);
+    else if(side==='R')fingerAt(f,b.left-34,b.top+b.height/2,90,1);
+    else fingerAt(f,b.left+b.width/2,b.bottom+6,0,1);
+    FG.key='other';return}
   let pick=$('colorPick');if(pick&&!pick.classList.contains('hidden'))return hide();
   if(document.querySelector('.overlay:not(.hidden)'))return hide();
   let h=$('hand'),hr=h.getBoundingClientRect(),t=null;
@@ -1367,9 +1380,9 @@ function fingerTick(){let f=$('finger');if(!f){f=document.createElement('div');f
   if(!t)return hide();
   let key=(t.dataset.page||t.id)+'|'+h.children.length;
   if(key!==FG.key){FG.key=key;FG.since=Date.now()}
-  if(Date.now()-FG.since<2500){f.style.display='none';return}   // give the player a moment first
+  if(Date.now()-FG.since<700)return;   // a short moment, then the finger travels from the last player's seat to your card
   let b=t.getBoundingClientRect(),vis=t.classList.contains('card')?Math.min(b.width,Math.max(40,(pl[1]?pl[1].getBoundingClientRect().left:b.right)-b.left)):b.width;
-  f.style.left=(b.left+vis/2)+'px';f.style.top=(b.top+b.height*(t.classList.contains('card')?0.55:0.6))+'px';f.style.display='block'}
+  fingerAt(f,b.left+vis/2,b.top+b.height*(t.classList.contains('card')?0.55:0.6),0,0)}
 setInterval(fingerTick,350);
 document.addEventListener('pointerdown',()=>{FG.since=Date.now();let f=$('finger');if(f)f.style.display='none'},true);
 function handEdges(){let el=$('hand');if(!el)return;let sc=el.classList.contains('scroll');
