@@ -379,13 +379,13 @@ body.tw .bottom .log{background:#fff8e8cc}
   font-size:clamp(22px,6vw,34px);box-shadow:0 12px 40px #000a;animation:popIn .35s ease-out;max-width:88vw}
 #winBanner small{display:block;font-size:15px;margin-top:6px;color:#6b4e1f}
 /* 👆 the hand that shows which card to play (admin: "ungli") */
-#finger{position:fixed;z-index:3000;width:0;height:0;pointer-events:none;display:none;transition:left .45s ease,top .45s ease}
-#finger .rot{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform .45s ease}
-#finger .tap{display:block;font-size:46px;line-height:1;transform:translate(-50%,0);filter:drop-shadow(0 4px 6px #0007);animation:fingerTap 1.2s ease-in-out infinite}
+#finger{position:fixed;z-index:3000;width:0;height:0;pointer-events:none;display:none;transition:left .9s ease-in-out,top .9s ease-in-out}
+#finger .rot{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform .9s ease-in-out}
+#finger .tap{display:block;font-size:46px;line-height:1;transform:translate(-50%,0);filter:drop-shadow(0 4px 6px #0007);animation:fingerTap 2.2s ease-in-out infinite}
 #finger.other .tap{font-size:36px;opacity:.92}
 #finger .tap{font-size:40px}
 /* "tak-tak": two quick taps, then a short rest */
-@keyframes fingerTap{0%,100%{margin-top:0}12%{margin-top:-13px}22%{margin-top:2px}34%{margin-top:-13px}44%{margin-top:2px}54%{margin-top:0}}
+@keyframes fingerTap{0%,100%{margin-top:0}18%{margin-top:-7px}30%{margin-top:1px}42%{margin-top:-7px}54%{margin-top:1px}64%{margin-top:0}}   /* two soft taps, then a long rest */
 
 /* ===== seats with a fan of face-down cards, all players around the table ===== */
 :root{--back:url("cards/card-back-s.jpg")}
@@ -713,7 +713,7 @@ body.tw .bottom .log{background:#fff8e8cc}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.24</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.24-a</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
