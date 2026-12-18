@@ -713,7 +713,7 @@ body.tw .bottom .log{background:#fff8e8cc}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.24-a</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.24-b</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1338,7 +1338,7 @@ function layoutHand(){
   let cs=getComputedStyle(el),W=el.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
   let cw=cards[0].getBoundingClientRect().width,n=cards.length,gap=10;
   let full=cw+gap,step=n>1?Math.min(full,(W-cw)/(n-1)):cw;
-  let minStep=cw*(document.body.classList.contains('tw')?0.38:0.65);   // at least 65% of every card stays visible (words readable); when the cards do not fit, the row is swiped with a finger
+  let minStep=cw*0.65;   // at least 65% of every card stays visible (words readable); when the cards do not fit, the row is swiped with a finger
   let steps=cards.map(()=>Math.max(step,minStep));
   // the chosen card opens up fully (the card after it moves aside), the others squeeze together
   let sel=cards.findIndex(c=>Number(c.dataset.page)===selPage);
