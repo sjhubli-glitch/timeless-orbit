@@ -369,6 +369,10 @@ body.tw .bottom .log{background:#fff8e8cc}
   body.tw #reader{display:none}   /* no room for it here; it also moved the cards under the finger, so taps were lost */
 }
 @media (min-width:761px){body.tw #game{height:calc(100vh - var(--hdr) - 18px);height:calc(100dvh - var(--hdr) - 18px)}body.tw .bottom{flex:0 0 auto}body.tw .bottom .log{max-height:40px}}
+#hitBanner{position:fixed;left:50%;top:24%;transform:translate(-50%,-50%);z-index:2550;display:none;pointer-events:none;text-align:center;
+  background:#fff;color:#4a1d12;border:4px solid #d1453b;border-radius:22px;padding:14px 24px;font-size:clamp(19px,5vw,26px);line-height:1.35;box-shadow:0 12px 40px #0009;max-width:86vw}
+#hitBanner .big{font-size:clamp(34px,10vw,52px);font-weight:900;color:#d1453b;line-height:1.1}
+#hitBanner.pop{animation:land .35s ease-out}
 #winBanner{position:fixed;left:50%;top:21%;transform:translate(-50%,-50%);z-index:2600;display:none;pointer-events:none;text-align:center;
   background:linear-gradient(180deg,#fff7dc,#f3d58a);color:#3a2410;border:4px solid #b8862b;border-radius:22px;padding:18px 26px;
   font-size:clamp(22px,6vw,34px);box-shadow:0 12px 40px #000a;animation:land .35s ease-out;max-width:88vw}
@@ -704,7 +708,7 @@ body.tw .bottom .log{background:#fff8e8cc}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.20</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.21</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1448,6 +1452,7 @@ function playCardLocal(i){
   if(!G||G.over)return;
   if(G.needReveal){$('handover').classList.remove('hidden');return}
   if(G.pending){notice('Choose a colour first.');return}
+  if(G.holdUntil&&Date.now()<G.holdUntil)return;
   let p=current(),c=p.hand[i];if(!c)return;
   if(G.drawn&&i!==p.hand.length-1){sound('error');notice('Card uthane ke baad sirf wahi naya card chal sakte hain — ya Pass dabaiye.');return}
   if(!legal(c)){sound('error');notice('Ye card match nahi karta — same colour, same topic ya same action chahiye.');return}
@@ -1463,7 +1468,7 @@ function playCardLocal(i){
 function applyEffect(c){
   let n=G.players.length;
   if(c.v==='REV'){G.dir*=-1;nextTurn()} // official: the player before you plays next
-  else if(c.v==='SKIP'){let s=G.players[(G.turn+G.dir+n)%n];G.log.push(s.name+' की बारी छूटी (Skip)');nextTurn(1)}
+  else if(c.v==='SKIP'){let s=G.players[(G.turn+G.dir+n)%n];G.log.push(s.name+' की बारी छूटी (Skip)');nextTurn(1);localHold('SKIP',s.name,0)}
   else if(c.v==='+2'){penalty(2)}
   else nextTurn();
   renderGame();
@@ -1471,8 +1476,16 @@ function applyEffect(c){
 function penalty(k){ // next player draws k and loses the turn
   let n=G.players.length,t=G.players[(G.turn+G.dir+n)%n];
   for(let j=0;j<k;j++){let d=drawOne();if(d)t.hand.push(d)}
-  G.log.push(t.name+' ने '+k+' कार्ड उठाए, बारी छूटी');nextTurn(1);
+  G.log.push(t.name+' ने '+k+' कार्ड उठाए, बारी छूटी');nextTurn(1);localHold(k===4?'+4':'+2',t.name,k);
 }
+function localHold(kind,name,k){showHit(kind,name,k,false);if(G.needReveal)return;
+  G.holdUntil=Date.now()+HOLD_MS;stopTurnClock();turnSeconds=TURN_SECONDS;paintClock();
+  let g0=G;setTimeout(()=>{if(G===g0&&!G.over){G.holdUntil=0;resetTurnClock();renderGame()}},HOLD_MS)}
+/* big message: who drew cards / lost the turn — shown for a few seconds */
+function showHit(kind,name,k,me){let b=$('hitBanner');if(!b){b=document.createElement('div');b.id='hitBanner';document.body.appendChild(b)}
+  let big=kind==='SKIP'?'⏭ Skip':'✋ '+kind;
+  b.innerHTML=`<div class="big">${big}</div>`+(me?(kind==='SKIP'?'आपकी बारी छूटी':`आपको <b>${k} कार्ड</b> उठाने पड़े<br>आपकी बारी छूटी`):(kind==='SKIP'?`<b>${esc(name)}</b> की बारी छूटी`:`<b>${esc(name)}</b> ने ${k} कार्ड उठाए<br>बारी छूटी`));
+  b.style.display='block';b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');clearTimeout(showHit._t);showHit._t=setTimeout(()=>b.style.display='none',HOLD_MS-300)}
 function chooseColor(c){if(lan)return chooseLanColor(c);chooseLocalColor(c)}
 function chooseLocalColor(c){
   if(!G||!G.pending)return;
@@ -1496,7 +1509,7 @@ let lastDrawAt=0;
 function drawCard(){ // ignore a second tap within 1.2 s (double tap on phones)
   let now=Date.now();if(now-lastDrawAt<1200)return;lastDrawAt=now;
   if(lan)return drawLan();drawLocal()}
-function drawLocal(){
+function drawLocal(){if(G&&G.holdUntil&&Date.now()<G.holdUntil)return;
   if(!G||G.over||G.pending)return;
   if(G.needReveal){$('handover').classList.remove('hidden');return}
   let p=current();
@@ -1646,7 +1659,9 @@ function renderLanGame(s,force){
     renderLanGame._bt=Date.now();api('botmove',{code:room,player_id:pid,expect:s.turn_at}).then(r=>r&&r.state&&renderLanGame(r.state,true)).catch(()=>{})}
   show('game');
   let n=s.players.length,myIdx=Math.max(0,s.players.findIndex(x=>x.id===s.you.id));
-  let myTurn=s.status==='playing'&&s.current_id===s.you.id;
+  if(s.fx&&s.fx.at&&renderLanGame._fx!==s.fx.at){renderLanGame._fx=s.fx.at;if(sNow()-s.fx.at<HOLD_MS)showHit(s.fx.kind,s.fx.name,s.fx.k,s.fx.id===pid)}
+  let held=s.status==='playing'&&(s.turn_at||0)>sNow();if(held)setTimeout(()=>{try{refreshLan()}catch(e){}},s.turn_at-sNow()+150);
+  let myTurn=s.status==='playing'&&s.current_id===s.you.id&&!held;
   $('roomInfo').textContent=(net==='online'?'🌐 ':'')+(s.title?'🛕 '+s.title:'ROOM '+room);$('hideBtn').classList.add('hidden');
   $('turnInfo').textContent=myTurn?(window.matchMedia('(max-width:760px)').matches?'आपकी बारी':'YOUR TURN'):(window.matchMedia('(max-width:760px)').matches?'बारी: ':'TURN: ')+s.current_name;
   $('youInfo').textContent=s.you.name;
@@ -1809,11 +1824,14 @@ function oRecord(g){
   g.score_rows=rows;
 }
 function oEnd2(g){g.status='finished';g.winner=g.players[0]?g.players[0].name:null;g.message='खेल खत्म: दो से कम खिलाड़ी बचे।';g.score_rows=[];if(g.match)g.match.over=true}
+const HOLD_MS=3500;   // after +2 / +4 / Skip the game waits a moment so everybody sees who drew and lost the turn
+function oHit(g,kind,t,k){g.fx={kind,id:t.id,name:t.name,k,at:sNow()};g.turn_at=sNow()+HOLD_MS}
+function oPlus4(g){oAdvance(g);let t=g.players[g.turn];for(let i=0;i<4;i++){let d=oDraw(g);if(d)t.hand.push(d)}g.log.push(t.name+' ने 4 कार्ड उठाए, बारी छूटी');oAdvance(g);oHit(g,'+4',t,4)}
 function oEffect(g,c){
   let n=g.players.length;
   if(c.v==='REV'){g.direction*=-1;oAdvance(g,1)}   // official rule: the player before you plays next
-  else if(c.v==='SKIP'){g.log.push(g.players[(g.turn+g.direction+n)%n].name+' की बारी छूटी (Skip)');oAdvance(g,2)}
-  else if(c.v==='+2'){oAdvance(g);let t=g.players[g.turn];for(let i=0;i<2;i++){let d=oDraw(g);if(d)t.hand.push(d)}g.log.push(t.name+' ने 2 कार्ड उठाए, बारी छूटी');oAdvance(g)}
+  else if(c.v==='SKIP'){let t=g.players[(g.turn+g.direction+n)%n];g.log.push(t.name+' की बारी छूटी (Skip)');oAdvance(g,2);oHit(g,'SKIP',t,0)}
+  else if(c.v==='+2'){oAdvance(g);let t=g.players[g.turn];for(let i=0;i<2;i++){let d=oDraw(g);if(d)t.hand.push(d)}g.log.push(t.name+' ने 2 कार्ड उठाए, बारी छूटी');oAdvance(g);oHit(g,'+2',t,2)}
   else oAdvance(g);
 }
 function oPlay(g,p,idx){
@@ -1846,7 +1864,7 @@ function oState(g,me){
     leaderboard:lb,match:g.match?{id:g.match.id||'',ev:!!g.match.ev,target:g.match.target,kp:g.match.kp,round:g.match.round,over:!!g.match.over,totals}:null,
     needs_color:!!(g.pending&&g.pending.player===me),drawn:g.drawn===me&&!!you,
     uno_open:g.uno_pending?byId(g.uno_pending):null,uno_open_me:g.uno_pending===me,
-    started_at:g.started_at||0,ended_at:g.ended_at||0,turn_at:g.turn_at||0,turn_left:Math.max(0,Math.round(TURN_SECONDS-(sNow()-(g.turn_at||sNow()))/1000))});
+    started_at:g.started_at||0,ended_at:g.ended_at||0,turn_at:g.turn_at||0,fx:g.fx||null,turn_left:Math.min(TURN_SECONDS,Math.max(0,Math.round(TURN_SECONDS-(sNow()-(g.turn_at||sNow()))/1000)))});
 }
 /* run one change as a Firebase transaction; fn may throw a message for the player */
 async function oTx(code,fn){
@@ -2053,7 +2071,7 @@ async function onlineApi(path,data){
       if(g.status!=='playing'||g.turn_at!==data.expect||sNow()-g.turn_at<TURN_SECONDS*1000)return;
       let c=g.players[g.turn],pend=g.pending;
       if(pend&&pend.player===c.id){let col=bestColorOf(c.hand);g.color=col;delete g.pending;
-        if(pend.value==='+4'){oAdvance(g);let t=g.players[g.turn];for(let i=0;i<4;i++){let d=oDraw(g);if(d)t.hand.push(d)}g.log.push(t.name+' ने 4 कार्ड उठाए, बारी छूटी');oAdvance(g)}else oAdvance(g);
+        if(pend.value==='+4')oPlus4(g);else oAdvance(g);
         g.message='समय खत्म — '+c.name+' के लिए आरा चुना: '+ARA_NAME[colors.indexOf(col)]}
       else if(g.drawn===c.id){g.message='समय खत्म — '+c.name+' की बारी आगे';oAdvance(g)}
       else{let d=oDraw(g);if(d)c.hand.push(d);if(g.uno_pending===c.id&&c.hand.length!==1)delete g.uno_pending;g.message='समय खत्म — '+c.name+' ने 1 कार्ड उठाया, बारी आगे';oAdvance(g)}
@@ -2081,7 +2099,7 @@ async function onlineApi(path,data){
       // 2 cards and one can be played: first say जय जिनेन्द्र as its own step (everyone sees and hears it), play on the next step
       if(c.hand.length===2&&g.uno_said!==c.id){g.uno_said=c.id;g.message=c.name+' ने जय जिनेन्द्र बोला!';g.log.push(g.message);return}
       if(oPlay(g,c,ok[0])){let pend=g.pending,col=bestColorOf(c.hand);g.color=col;delete g.pending;
-        if(pend.value==='+4'){oAdvance(g);let t=g.players[g.turn];for(let i=0;i<4;i++){let d=oDraw(g);if(d)t.hand.push(d)}g.log.push(t.name+' ने 4 कार्ड उठाए, बारी छूटी');oAdvance(g)}else oAdvance(g);
+        if(pend.value==='+4')oPlus4(g);else oAdvance(g);
         g.message=c.name+' ने आरा बदला: '+ARA_NAME[colors.indexOf(col)];g.log.push(g.message)}
       if(c.hand.length===1)delete g.uno_pending;   // the computer always says जय जिनेन्द्र
       return;
@@ -2089,6 +2107,7 @@ async function onlineApi(path,data){
     if(path!=='action')throw Error('Unknown action.');
     if(g.status!=='playing')throw Error('Game abhi chal nahi raha.');
     let a=data.action;
+    if(['play','draw','pass'].includes(a)&&sNow()<(g.turn_at||0))throw Error('⏳ एक पल रुकिए…');
     if(a==='play'){
       if(g.pending)throw Error('Pehle aara (rang) chuniye.');
       if(g.uno_pending&&g.uno_pending!==me)delete g.uno_pending;
@@ -2115,7 +2134,7 @@ async function onlineApi(path,data){
       let pend=g.pending;if(!pend||pend.player!==me)throw Error('Abhi aara chunne ki zarurat nahi.');
       if(!colors.includes(data.color))throw Error('Galat rang.');
       g.color=data.color;delete g.pending;
-      if(pend.value==='+4'){oAdvance(g);let t=g.players[g.turn];for(let i=0;i<4;i++){let d=oDraw(g);if(d)t.hand.push(d)}g.log.push(t.name+' ने 4 कार्ड उठाए, बारी छूटी');oAdvance(g)}
+      if(pend.value==='+4')oPlus4(g)
       else oAdvance(g);
       g.message=p.name+' ने आरा बदला: '+ARA_NAME[colors.indexOf(data.color)];g.log.push(g.message);return;
     }
