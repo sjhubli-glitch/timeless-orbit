@@ -738,7 +738,7 @@ body.tw .bottom .log{background:#fff8e8cc}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.25</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.25-a</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -2350,6 +2350,8 @@ async function exOffer(){let slots=['examSlot','examRow'].map(x=>$(x)).filter(Bo
   let p=exPass();if(!p||!p.mobile){put('');return}
   let c=await exCfg();if(!c||!c.id||!c.open){put('');return}
   let mk=await exMark(c.id,p.mh);
+  let sb=$('scoreBtns'),only=!(mk&&mk.done);   // game just finished and exam not given yet → only the exam button in the result popup
+  if(sb&&$('examSlot'))[...sb.children].forEach(el=>{if(el.id!=='examSlot')el.classList.toggle('hidden',only)});
   put(mk&&mk.done?`<button class="btn light" style="width:100%" onclick="examOpen()">📝 परीक्षा का नतीजा देखें (${esc(p.name||'')})</button>`
     :`<button class="btn exam-go" style="width:100%" onclick="examOpen()">📝 परीक्षा दें — ${esc(c.title||'')} (${esc(p.name||'')})</button>`)}
 async function examOpen(){let p=exPass();if(!p)return;
@@ -2382,8 +2384,7 @@ function exDraw(){let qs=EX.paper.qs,i=EX.i,q=qs[i],a=EX.ans[i];
   $('exBody').innerHTML=`<div class="ex-q">${esc(q.q)}<span class="ex-m">(${q.m||1} अंक)${q.t==='tf'?' · सही या गलत':q.t==='word'?' · एक शब्द':''}</span></div>${body}
     <div class="ex-nav"><button class="btn light" onclick="exGo(-1)" ${i?'':'disabled'}>◀ पिछला</button>${i<qs.length-1?`<button class="btn" onclick="exGo(1)">अगला ▶</button>`:`<button class="btn" onclick="examSubmit(false)">✅ जमा करें</button>`}</div>
     <div class="ex-dots">${qs.map((_,j)=>`<button class="ex-dot${exAnswered(j)?' done':''}${j===i?' cur':''}" onclick="exGo(${j-i})">${j+1}</button>`).join('')}</div>
-    <div class="row"><button class="btn light" style="width:100%" onclick="examSubmit(false)">✅ परीक्षा जमा करें (Submit)</button></div>
-    <div class="muted" style="text-align:center">हरा गोला = उत्तर दिया · समय खत्म होते ही परीक्षा अपने आप जमा हो जाएगी।</div>`}
+    <div class="muted" style="text-align:center">हरा गोला = उत्तर दिया · आखिरी प्रश्न पर "✅ जमा करें" · समय खत्म होते ही परीक्षा अपने आप जमा हो जाएगी।</div>`}
 function exPick(i,v){EX.ans[i]=v;try{localStorage.setItem(EX.lk,JSON.stringify(EX.ans))}catch(e){}
   if(EX.paper.qs[i].t==='word'){let d=document.querySelectorAll('.ex-dot')[i];if(d)d.classList.toggle('done',exAnswered(i));return}
   exDraw()}
