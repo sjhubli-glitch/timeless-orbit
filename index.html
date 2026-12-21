@@ -738,7 +738,7 @@ body.tw .bottom .log{background:#fff8e8cc}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.25-a</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.25-b</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -1625,7 +1625,7 @@ function renderScores(winner,rows,stats,m,isHost){
     list0.map(r=>`<tr class="${r.won?'won':''}"><td>${r.won?'🏆 ':''}${esc(r.name)}</td><td>${r.won?'—':r.remaining}</td><td>${r.won?'+'+(r.earned||0):'0'}</td><td class="tot">${r.total??0}</td></tr>`).join('')+'</table>':'<div class="muted">No score for this match.</div>';
   let home=`<button class="btn light" onclick="exitGame()">🏠 Home</button>`;
   let btns=m.over&&net==='online'&&ONLINE.ron?`<div id="examSlot" class="hidden" style="width:100%"></div><button class="btn" onclick="openLeaders()">🏆 Leaderboard</button>`+home+`<div class="muted" style="width:100%;margin-top:6px">🙏 धन्यवाद! हर student सिर्फ़ एक बार खेल सकता है।</div>`
-    :m.over?(lan?`<button class="btn" onclick="rematch()">🔁 इसी Room में फिर खेलें</button>`+(net==='online'?`<button class="btn" onclick="newRoomQuick()">🆕 नए Room में खेलें</button>`:'')+home
+    :m.over?(lan?(net==='online'?`<div id="examSlot" class="hidden" style="width:100%"></div>`:'')+`<button class="btn" onclick="rematch()">🔁 इसी Room में फिर खेलें</button>`+(net==='online'?`<button class="btn" onclick="newRoomQuick()">🆕 नए Room में खेलें</button>`:'')+home
       :`<button class="btn" onclick="newGame()">🔁 फिर खेलें (यही खिलाड़ी)</button>`+home)+`<div class="muted" style="width:100%;margin-top:6px">${lan?'“इसी Room” = यही साथी, नया Match · '+(net==='online'?'“नए Room” = नए खिलाड़ियों के साथ · ':'')+'Home = खेल से बाहर':'Home = खेल से बाहर'}</div>`:
     (isHost?`<button class="btn" onclick="nextRound()">▶ अगला Round (${m.round+1})</button>`:`<div class="muted">Host अगला Round शुरू करेगा…</div>`)+home;
   if($('scoreBtns')._h!==btns){$('scoreBtns').innerHTML=btns;$('scoreBtns')._h=btns;if(btns.includes('examSlot'))exOffer()}
