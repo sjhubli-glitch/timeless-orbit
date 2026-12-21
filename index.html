@@ -586,6 +586,30 @@ body.tw .bottom .log{background:#fff8e8cc}
   #catchBtn{bottom:auto;top:calc(100% + 4px);right:0}
 }
 
+/* ---- परीक्षा (exam) ---- */
+#exam{max-width:720px;margin:0 auto}
+.ex-top{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:#1f5a43;color:#fff;margin-bottom:10px}
+.ex-top .ex-t{flex:1;min-width:0;font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex-top .ex-clock{flex:none;min-width:78px;text-align:center;padding:4px 10px;border-radius:20px;background:#fff;color:#1f5a43;font-weight:800;font-size:18px}
+.ex-top .ex-clock.low{background:#c0392b;color:#fff}
+.ex-count{flex:none;font-size:15px;font-weight:700}
+.ex-q{min-height:120px;padding:14px;border-radius:14px;background:#fffdf7;border:1.5px solid #e3d4b3;font-size:20px;line-height:1.45;font-weight:700;color:#2b2118}
+.ex-q .ex-m{display:block;font-size:14px;font-weight:600;color:#8a5a12;margin-top:6px}
+.ex-opts{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.ex-opt{display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 12px;border-radius:12px;border:2px solid #d9c7a3;background:#fff;font:inherit;font-size:18px;text-align:left;cursor:pointer;color:#2b2118}
+.ex-opt .ex-l{flex:none;width:34px;height:34px;border-radius:50%;background:#efe5cf;display:flex;align-items:center;justify-content:center;font-weight:800}
+.ex-opt.on{border-color:#1f5a43;background:#e6f2ec;box-shadow:0 0 0 2px #1f5a4355}.ex-opt.on .ex-l{background:#1f5a43;color:#fff}
+.ex-word{width:100%;min-height:54px;font-size:20px;padding:10px 12px;border-radius:12px;border:2px solid #d9c7a3;margin:10px 0}
+.ex-nav{display:flex;gap:8px}.ex-nav .btn{flex:1;min-height:50px}
+.ex-dots{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.ex-dot{width:38px;height:38px;border-radius:50%;border:2px solid #d9c7a3;background:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer;color:#5b4a3a}
+.ex-dot.done{background:#cfe9da;border-color:#5aa07b}.ex-dot.cur{outline:3px solid #e0a03a;outline-offset:1px}
+.ex-big{text-align:center;padding:16px;border-radius:16px;background:#fff6dd;border:2px solid #e8c766;margin-bottom:12px}
+.ex-big b{display:block;font-size:44px;color:#1f5a43;line-height:1.1}
+.ex-rv{padding:10px 12px;border-radius:12px;border:1.5px solid #e3d4b3;background:#fff;margin-bottom:8px;font-size:16px;line-height:1.4}
+.ex-rv.ok{border-color:#5aa07b;background:#f0f9f3}.ex-rv.no{border-color:#d08a80;background:#fdf2f0}
+.ex-rv .q{font-weight:800}.ex-rv .a{margin-top:4px}
+.btn.exam-go{background:linear-gradient(180deg,#d97b1f,#b85d0c);border-color:#a3520b;color:#fff;min-height:54px;font-size:18px}
 </style>
 <!-- Online mode (internet): Firebase. Loaded with defer, so the offline modes work without internet. -->
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -635,6 +659,7 @@ body.tw .bottom .log{background:#fff8e8cc}
   <div class="row" id="privRow"><button class="btn" id="createBtn" onclick="createRoom()">Create room</button><button class="btn light" id="joinBtn" onclick="joinRoom()">Join room</button></div>
   <div id="lanMessage" class="status">Start the host on the Windows computer first. All devices must use the same Wi-Fi/hotspot.</div>
   <div class="muted" id="lanHelp">On the host computer open <b>http://localhost:8765</b>. On phones open <b>http://HOST-IP:8765</b> (shown in the black host window).</div>
+  <div class="row hidden" id="examRow"></div>
   <div class="row" id="homeExtra"><button class="btn light" onclick="openLeaders()">🏆 Leaderboard</button><button class="btn light" onclick="openRules()">📜 खेल के नियम</button></div>
   <div class="row" id="installRow"><button class="btn light" onclick="installApp()">📲 App install करें (Home screen पर)</button></div>
   <div id="installHelp" class="status hidden" style="font-size:16px;text-align:left"></div>
@@ -713,7 +738,7 @@ body.tw .bottom .log{background:#fff8e8cc}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.24-c</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.25</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -831,6 +856,11 @@ body.tw .bottom .log{background:#fff8e8cc}
 </div>
 
 <!-- end of match -->
+<section id="exam" class="panel hidden">
+  <div class="ex-top"><div class="ex-t" id="exTitleBar">📝 परीक्षा</div><div class="ex-count" id="exCount"></div><div class="ex-clock" id="exClock">--:--</div></div>
+  <div id="exBody"></div>
+</section>
+
 <section id="admin" class="panel hidden adm">
   <h2>🏆 Admin — विजेता और अंक</h2>
   <div id="admLogin" class="hidden">
@@ -873,7 +903,24 @@ body.tw .bottom .log{background:#fff8e8cc}
       <div style="margin-top:8px;font-size:16px">📅 <b>Event चुनें:</b> <select id="admEvPick" onchange="adminRender()" style="font-size:16px;padding:6px 8px;border-radius:10px;max-width:100%"></select>
         <div class="muted" style="font-size:13px">पुराने दिनों के Event के नतीजे भी यहीं से देखिए — हर Event के नतीजे हमेशा रखे रहते हैं।</div></div>
     </div>
-    <h3>⭐ Leaderboard — Top 10 (नाम · मोबाइल · Score)</h3><div id="admBoard" class="tbl"></div>
+    <div id="admExam" style="background:#eef2fb;border:2px solid #9fb2dd;border-radius:14px;padding:10px 12px;margin:8px 0">
+      <h3 style="margin-top:0">📝 परीक्षा (Game के बाद)</h3>
+      <label style="font-size:17px;display:block"><input type="checkbox" id="exOpen" onchange="exOpenSave()"> <b>परीक्षा खुली है</b> — game पूरा करने वाले students को "📝 परीक्षा दें" दिखेगा</label>
+      <div id="exNow" class="muted" style="margin:4px 0 8px"></div>
+      <details><summary style="font-size:17px;cursor:pointer"><b>✏️ नया Paper बनाइए</b> (Excel / Google Sheet से)</summary>
+        <div class="tools" style="margin-top:8px">Paper का नाम <input id="exTitle" placeholder="जैसे: आरों की परीक्षा"> समय <input id="exMin" type="number" min="1" max="180" value="10" style="width:76px"> मिनट</div>
+        <div class="muted" style="font-size:14px;line-height:1.5">Excel में <b>7 column</b> रखिए: <b>प्रश्न · A · B · C · D · उत्तर · अंक</b> — पूरी table select करके Copy कीजिए और नीचे Paste कीजिए।
+          <a href="#" onclick="exTemplate();return false">⬇ नमूना (Excel) डाउनलोड</a><br>
+          • <b>4 विकल्प:</b> A–D भरिए, उत्तर में <b>A / B / C / D</b> &nbsp;• <b>सही / गलत:</b> A–D खाली, उत्तर में <b>सही</b> या <b>गलत</b> &nbsp;• <b>एक शब्द:</b> A–D खाली, उत्तर में शब्द (कई सही हों तो <b>/</b> से: महावीर/वर्धमान) &nbsp;• अंक खाली = 1</div>
+        <textarea id="exPaste" rows="6" style="width:100%;font-size:15px;padding:10px;border:1px solid #9fb2dd;border-radius:10px;margin-top:6px" placeholder="यहाँ Excel से Paste कीजिए"></textarea>
+        <div class="tools"><button class="btn light" onclick="exCheck()">🔍 जाँचें</button><button class="btn" onclick="exSave()">💾 Paper सेव करें</button><span id="exMsg2" class="muted"></span></div>
+        <div id="exPreview" class="tbl"></div>
+      </details>
+      <h4 style="margin:10px 0 4px">📊 परीक्षा के नतीजे</h4>
+      <div class="tools">Paper <select id="exPick" onchange="exAdminRender()" style="font-size:16px;padding:6px 8px;border-radius:10px;max-width:100%"></select><button class="btn light" onclick="exCsv()">⬇ Excel (CSV)</button></div>
+      <div id="exResults" class="tbl"></div>
+    </div>
+    <h3>⭐ Leaderboard — Top 10 (Game + परीक्षा)</h3><div id="admBoard" class="tbl"></div>
     <h3>🏆 Match विजेता</h3><div id="admWinners" class="cards"></div>
     <h3>📋 हर Round का हिसाब</h3><div id="admRounds" class="tbl"></div>
     <div id="admRoster">
@@ -1134,7 +1181,7 @@ function paintClock(){let el=$('turnClock');if(el){el.textContent=turnSeconds+'s
 document.addEventListener('pointerdown',()=>{unlockAudio()},{once:true});
 
 /* ---------- screens ---------- */
-function show(id){['home','passSetup','lanSetup','lobby','game'].forEach(x=>$(x).classList.toggle('hidden',x!==id));
+function show(id){['home','passSetup','lanSetup','lobby','game','exam'].forEach(x=>$(x).classList.toggle('hidden',x!==id));
   document.body.classList.toggle('in-game',id==='game');fitHeader()}
 function fitHeader(){document.documentElement.style.setProperty('--hdr',document.querySelector('.brand').offsetHeight+'px')}
 function showMode(m){mode=m;show(m==='pass'?'passSetup':'lanSetup');if(m==='pass')renderNames();
@@ -1155,14 +1202,14 @@ function filterColors(hand){let cnt={};(hand||[]).map(cardColor).filter(c=>color
     let k=b.querySelector('.cnt');if(!k){k=document.createElement('span');k.className='cnt';b.appendChild(k)}let n=cnt[c]||0;k.textContent=n+' कार्ड';k.classList.toggle('hidden',!any)})}
 function closeOverlays(){['colorPick','handover','scorePanel'].forEach(x=>$(x).classList.add('hidden'))}
 /* ---- Browser "Back" is blocked while a game or lobby is on screen; only Exit / Home leaves ---- */
-function inPlay(){return !$('game').classList.contains('hidden')||!$('lobby').classList.contains('hidden')}
+function inPlay(){return !$('game').classList.contains('hidden')||!$('lobby').classList.contains('hidden')||(!$('exam').classList.contains('hidden')&&!!EX.paper&&!EX.done)}
 let backGuard=false;
 function guardBack(){if(backGuard)return;try{history.pushState({toGuard:1},'',location.href);backGuard=true}catch(e){}}
 function backToast(t){let el=$('backToast');if(!el){el=document.createElement('div');el.id='backToast';
     el.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9999;max-width:92vw;padding:12px 16px;border-radius:14px;background:#7a1f2b;color:#fff;font-size:16px;font-weight:700;text-align:center;box-shadow:0 6px 20px #0005;transition:opacity .3s';document.body.appendChild(el)}
   el.textContent=t;el.style.opacity='1';clearTimeout(backToast._t);backToast._t=setTimeout(()=>el.style.opacity='0',2600)}
 window.addEventListener('popstate',()=>{backGuard=false;
-  if(inPlay()){guardBack();backToast('⛔ Game के समय Back बंद है — छोड़ना हो तो नीचे "Exit" दबाइए।')}});
+  if(inPlay()){guardBack();backToast(!$('exam').classList.contains('hidden')?'⛔ परीक्षा के समय Back बंद है — पूरी होने पर "✅ परीक्षा जमा करें" दबाइए।':'⛔ Game के समय Back बंद है — छोड़ना हो तो नीचे "Exit" दबाइए।')}});
 // every tap during play makes sure the guard is in place (browsers only keep it when it follows a tap)
 document.addEventListener('pointerdown',()=>{if(inPlay())guardBack()},true);
 // closing or reloading the tab during play asks first
@@ -1577,11 +1624,11 @@ function renderScores(winner,rows,stats,m,isHost){
   $('scoreRows').innerHTML=list0.length?`<table class="score-table"><tr><th>खिलाड़ी</th><th>हाथ में बचे अंक</th><th>इस Round</th><th>कुल अंक</th></tr>`+
     list0.map(r=>`<tr class="${r.won?'won':''}"><td>${r.won?'🏆 ':''}${esc(r.name)}</td><td>${r.won?'—':r.remaining}</td><td>${r.won?'+'+(r.earned||0):'0'}</td><td class="tot">${r.total??0}</td></tr>`).join('')+'</table>':'<div class="muted">No score for this match.</div>';
   let home=`<button class="btn light" onclick="exitGame()">🏠 Home</button>`;
-  let btns=m.over&&net==='online'&&ONLINE.ron?`<button class="btn" onclick="openLeaders()">🏆 Leaderboard</button>`+home+`<div class="muted" style="width:100%;margin-top:6px">🙏 धन्यवाद! हर student सिर्फ़ एक बार खेल सकता है।</div>`
+  let btns=m.over&&net==='online'&&ONLINE.ron?`<div id="examSlot" class="hidden" style="width:100%"></div><button class="btn" onclick="openLeaders()">🏆 Leaderboard</button>`+home+`<div class="muted" style="width:100%;margin-top:6px">🙏 धन्यवाद! हर student सिर्फ़ एक बार खेल सकता है।</div>`
     :m.over?(lan?`<button class="btn" onclick="rematch()">🔁 इसी Room में फिर खेलें</button>`+(net==='online'?`<button class="btn" onclick="newRoomQuick()">🆕 नए Room में खेलें</button>`:'')+home
       :`<button class="btn" onclick="newGame()">🔁 फिर खेलें (यही खिलाड़ी)</button>`+home)+`<div class="muted" style="width:100%;margin-top:6px">${lan?'“इसी Room” = यही साथी, नया Match · '+(net==='online'?'“नए Room” = नए खिलाड़ियों के साथ · ':'')+'Home = खेल से बाहर':'Home = खेल से बाहर'}</div>`:
     (isHost?`<button class="btn" onclick="nextRound()">▶ अगला Round (${m.round+1})</button>`:`<div class="muted">Host अगला Round शुरू करेगा…</div>`)+home;
-  if($('scoreBtns')._h!==btns){$('scoreBtns').innerHTML=btns;$('scoreBtns')._h=btns}
+  if($('scoreBtns')._h!==btns){$('scoreBtns').innerHTML=btns;$('scoreBtns')._h=btns;if(btns.includes('examSlot'))exOffer()}
   let list=Object.entries(stats||{}).sort((a,b)=>b[1].wins-a[1].wins||b[1].totalPoints-a[1].totalPoints);
   $('statRows').innerHTML=list.map(([n,s])=>`<div class="score-row"><b>${esc(n)}</b><span>${s.games} games · ${s.wins} wins · ${s.totalPoints} points · ${s.highest} best</span></div>`).join('')||'<div class="muted">No completed matches yet</div>';
   $('leaderRows').innerHTML=list.map(([n,s],i)=>`<div class="score-row"><b>${i+1}. ${esc(n)}</b><span>${s.wins} wins · ${s.totalPoints} pts</span></div>`).join('')||'<div class="muted">Leaderboard will appear after the first match</div>';
@@ -1740,7 +1787,10 @@ function oSaveResult(s){
   let gp=Object.values((ONLINE.cache&&ONLINE.cache.g&&ONLINE.cache.g.players)||{}).find(x=>x&&x.id===pid),el=!gp||gp.el!==false,ev=ONLINE.ev||'open';
   let base=ONLINE.db.ref('results/'+key);
   base.child('info').set({ev,quick:!!s.quick,title:s.title||'',room,round:s.match.round,over:!!s.match.over,target:s.match.target||0,winner:s.winner||'',at:sNow()}).catch(()=>{});
-  if(ONLINE.mh&&el)ONLINE.db.ref('leaders/'+ev+'/'+ONLINE.mh).transaction(v=>(!v||(me.total||0)>=(v.score||0))?{name:me.name,mob:maskMob(ONLINE.mobile),score:me.total||0,at:sNow()}:undefined).catch(()=>{});
+  // leaderboard: g = game score, x = exam marks, score = g + x (both together)
+  if(ONLINE.mh&&el)ONLINE.db.ref('leaders/'+ev+'/'+ONLINE.mh).transaction(v=>{let g0=v?(v.g??v.score??0):-1;if(v&&(me.total||0)<g0)return;let x=v&&v.x!=null?v.x:null;
+    let o={name:me.name,mob:maskMob(ONLINE.mobile),g:me.total||0,score:(me.total||0)+(x||0),at:sNow()};if(x!=null)o.x=x;return o}).catch(()=>{});
+  if(s.match.over&&ONLINE.mobile){try{localStorage.setItem('toExamOk',JSON.stringify({mobile:ONLINE.mobile,name:me.name,mh:ONLINE.mh,ev,el,at:Date.now()}))}catch(e){}setTimeout(exOffer,300)}
   let secs=s.started_at&&s.ended_at?Math.max(0,Math.round((s.ended_at-s.started_at)/1000)):0,bot=(s.players||[]).some(x=>x.bot);
   base.child('pl/'+pid).set({el,name:me.name,mobile:ONLINE.mobile||'',won:!!me.won,earned:me.earned||0,left:me.remaining||0,total:me.total||0,secs,bot}).catch(()=>{});
 }
@@ -1778,7 +1828,8 @@ function maskMob(m){m=String(m||'');return m.length===10?m.slice(0,2)+'•••
 async function openLeaders(){let box=$('leadBox');box.classList.remove('hidden');$('leadList').innerHTML='<div class="muted">लोड हो रहा है…</div>';
   try{await fbInit();let ev=await getEvent();let v=(await ONLINE.db.ref('leaders/'+(ev&&ev.id||'open')).orderByChild('score').limitToLast(10).once('value')).val()||{};
     let rows=Object.values(v).filter(r=>(r.score||0)>0).sort((a,b)=>(b.score||0)-(a.score||0)||(a.at||0)-(b.at||0)).slice(0,10);
-    $('leadList').innerHTML=rows.length?'<table class="score-table"><tr><th>#</th><th>नाम</th><th>मोबाइल</th><th>Score</th></tr>'+rows.map((r,i)=>`<tr class="${i<3?'won':''}"><td>${['🥇','🥈','🥉'][i]||i+1}</td><td style="text-align:left">${esc(r.name)}</td><td>${esc(r.mob||'')}</td><td><b>${r.score||0}</b></td></tr>`).join('')+'</table>':'<div class="muted">अभी कोई score नहीं — पहला match पूरा होते ही यहाँ दिखेगा।</div>'}
+    let hasX=rows.some(r=>r.x!=null);
+    $('leadList').innerHTML=rows.length?'<table class="score-table"><tr><th>#</th><th>नाम</th><th>मोबाइल</th>'+(hasX?'<th>Game</th><th>परीक्षा</th><th>कुल</th>':'<th>Score</th>')+'</tr>'+rows.map((r,i)=>`<tr class="${i<3?'won':''}"><td>${['🥇','🥈','🥉'][i]||i+1}</td><td style="text-align:left">${esc(r.name)}</td><td>${esc(r.mob||'')}</td>${hasX?`<td>${r.g??r.score??0}</td><td>${r.x??'—'}</td>`:''}<td><b>${r.score||0}</b></td></tr>`).join('')+'</table>':'<div class="muted">अभी कोई score नहीं — पहला match पूरा होते ही यहाँ दिखेगा।</div>'}
   catch(e){$('leadList').innerHTML='<div class="muted">Leaderboard अभी नहीं खुल सका।</div>'}}
 let COMPON={v:null,t:0};
 async function compOn(){if(COMPON.v===null||Date.now()-COMPON.t>20000){try{let v=(await ONLINE.db.ref('settings/comp').once('value')).val();COMPON.v=v!==false}catch(e){COMPON.v=true}COMPON.t=Date.now()}return COMPON.v}
@@ -2195,11 +2246,12 @@ async function adminOpen(){
 async function adminLogin(){let pin=$('admPin').value.trim();if(!pin){$('admMsg').textContent='PIN लिखिए';return}
   try{await ONLINE.db.ref('admins/'+firebase.auth().currentUser.uid).set(pin);$('admLogin').classList.add('hidden');adminListen()}
   catch(e){$('admMsg').textContent='PIN गलत है (या Firebase Rules अभी नहीं बदले — ADMIN-RESULTS.txt देखिए)।'}}
-function adminListen(){ADM.src='online';liveLoad();if(!ADM.liveT)ADM.liveT=setInterval(liveLoad,10000);rosterListen();eventListen();modesListen();tableListen();$('admMsg').textContent='Online नतीजे — अपने आप ताज़ा होते रहते हैं।';$('admBody').classList.remove('hidden');
+function adminListen(){ADM.src='online';exListen();liveLoad();if(!ADM.liveT)ADM.liveT=setInterval(liveLoad,10000);rosterListen();eventListen();modesListen();tableListen();$('admMsg').textContent='Online नतीजे — अपने आप ताज़ा होते रहते हैं।';$('admBody').classList.remove('hidden');
   ONLINE.db.ref('results').on('value',snap=>{let all=snap.val()||{},rows=[];
-    Object.entries(all).forEach(([k,v])=>{let i=v.info||{};Object.values(v.pl||{}).forEach(p=>rows.push({key:k,ev:i.ev||'open',el:p.el!==false,quick:i.quick!==false,at:i.at||0,room:i.room||k.split('_')[0],title:i.title||'',round:i.round||1,over:!!i.over,target:i.target||0,
+    EXA.subs=[];Object.entries(all).forEach(([k,v])=>{if(k.startsWith('exam_')){Object.values(v.pl||{}).forEach(x=>EXA.subs.push(Object.assign({pid:k.slice(5)},x)));return}});
+    Object.entries(all).forEach(([k,v])=>{if(k.startsWith('exam_'))return;let i=v.info||{};Object.values(v.pl||{}).forEach(p=>rows.push({key:k,ev:i.ev||'open',el:p.el!==false,quick:i.quick!==false,at:i.at||0,room:i.room||k.split('_')[0],title:i.title||'',round:i.round||1,over:!!i.over,target:i.target||0,
       name:p.name,mobile:p.mobile,won:!!p.won,earned:p.earned||0,left:p.left||0,total:p.total||0,secs:p.secs||0,bot:!!p.bot}))});
-    ADM.rows=rows;adminRender()},e=>{$('admMsg').textContent='नतीजे पढ़ने की अनुमति नहीं — Firebase Rules देखिए (ADMIN-RESULTS.txt)।'})}
+    ADM.rows=rows;adminRender();exAdminRender()},e=>{$('admMsg').textContent='नतीजे पढ़ने की अनुमति नहीं — Firebase Rules देखिए (ADMIN-RESULTS.txt)।'})}
 /* ---- Live rooms (admin): which rooms are open right now and who is in them; refreshed every 10 s ---- */
 async function liveLoad(){let el=$('admLive');if(!el)return;
   let all;try{all=(await ONLINE.db.ref('rooms').once('value')).val()||{}}
@@ -2259,9 +2311,13 @@ function adminRender(){let rows=adminFiltered();
   let wins=rows.filter(r=>r.over&&r.won);
   $('admWinners').innerHTML=wins.map(r=>`<div class="wcard"><b>🏆 ${esc(r.name)}</b><div class="mob">📱 ${esc(r.mobile||'—')}</div><div>कुल अंक: <b>${r.total}</b> · Round ${r.round}</div><div class="meta">🛕 ${esc(r.title||r.room)} · ${admTime(r.at)}</div></div>`).join('')||'<div class="muted">अभी कोई Match पूरा नहीं हुआ।</div>';
   let by={};rows.forEach(r=>{let k=r.mobile||r.name;let b=by[k]||(by[k]={name:r.name,mobile:r.mobile,score:0,mwins:0,at:r.at,secs:0,bot:false});if(r.total>b.score||(r.total===b.score&&r.secs&&(!b.secs||r.secs<b.secs))){b.score=r.total;b.at=r.at;b.secs=r.secs||0;b.bot=r.bot}if(r.won&&r.over)b.mwins++});
-  let bl=Object.values(by).filter(b=>b.score>0).sort((a,b)=>b.score-a.score||(a.secs||1e9)-(b.secs||1e9)||b.mwins-a.mwins||a.at-b.at).slice(0,10);
-  $('admBoard').innerHTML=bl.length?`<table class="score-table"><tr><th>#</th><th>नाम</th><th>मोबाइल</th><th>Score</th><th>खेल का समय</th><th>Match जीते</th></tr>`+
-    bl.map((b,i)=>`<tr class="${i<3?'won':''}"><td>${['🥇','🥈','🥉'][i]||i+1}</td><td style="text-align:left">${esc(b.name)}${b.bot?' <span class="muted">(🤖 के साथ)</span>':''}</td><td>${esc(b.mobile||'—')}</td><td><b>${b.score}</b></td><td>${mmss(b.secs)}</td><td>${b.mwins}</td></tr>`).join('')+'</table><div class="muted" style="font-size:13px">बराबर Score हो तो कम समय वाला ऊपर।</div>':'<div class="muted">अभी कोई नतीजा नहीं।</div>';
+  let pk=admEvFill(),evOnly=$('admEvOnly').checked&&pk&&ADM.src!=='lan';
+  (EXA.subs||[]).forEach(x=>{if(evOnly&&(x.ev!==pk||x.el===false))return;let b=by[x.mobile||x.name];if(!b)return;let sc=exAdminScore(x);if(b.x==null||sc>b.x)b.x=sc});
+  Object.values(by).forEach(b=>b.sum=b.score+(b.x||0));
+  let hasX=Object.values(by).some(b=>b.x!=null);
+  let bl=Object.values(by).filter(b=>b.sum>0).sort((a,b)=>b.sum-a.sum||(a.secs||1e9)-(b.secs||1e9)||b.mwins-a.mwins||a.at-b.at).slice(0,10);
+  $('admBoard').innerHTML=bl.length?`<table class="score-table"><tr><th>#</th><th>नाम</th><th>मोबाइल</th>${hasX?'<th>Game</th><th>परीक्षा</th><th>कुल</th>':'<th>Score</th>'}<th>खेल का समय</th><th>Match जीते</th></tr>`+
+    bl.map((b,i)=>`<tr class="${i<3?'won':''}"><td>${['🥇','🥈','🥉'][i]||i+1}</td><td style="text-align:left">${esc(b.name)}${b.bot?' <span class="muted">(🤖 के साथ)</span>':''}</td><td>${esc(b.mobile||'—')}</td>${hasX?`<td>${b.score}</td><td>${b.x??'—'}</td><td><b>${b.sum}</b></td>`:`<td><b>${b.score}</b></td>`}<td>${mmss(b.secs)}</td><td>${b.mwins}</td></tr>`).join('')+'</table><div class="muted" style="font-size:13px">बराबर Score हो तो कम समय वाला ऊपर।</div>':'<div class="muted">अभी कोई नतीजा नहीं।</div>';
   $('admRounds').innerHTML=rows.length?`<table class="score-table"><tr><th>समय</th><th>Room</th><th>Round</th><th>नाम</th><th>मोबाइल</th><th>इस Round</th><th>कुल अंक</th><th>खेल का समय</th><th>Match</th></tr>`+
     rows.map(r=>`<tr class="${r.won?'won':''}"><td>${admTime(r.at)}</td><td>${r.quick||ADM.src==='lan'?'':'🔒 '}${esc(r.title||r.room)}</td><td>${r.round}</td><td style="text-align:left">${r.won?'🏆 ':''}${esc(r.name)}${r.el===false?' <span style="color:#a33">⏰ देर से</span>':''}</td><td>${esc(r.mobile||'—')}</td><td>${r.won?'+'+r.earned:'0'}</td><td>${r.total}</td><td>${mmss(r.secs)}${r.bot?' 🤖':''}</td><td>${r.over?(r.won?'विजेता':'पूरा'):'चल रहा'}</td></tr>`).join('')+'</table>':'';
 }
@@ -2270,6 +2326,157 @@ function adminCsv(){let rows=adminFiltered(),q=v=>'"'+String(v??'').replace(/"/g
     rows.map(r=>[admTime(r.at),r.title?r.title+' ('+r.room+')':r.room,r.round,r.name,"'"+(r.mobile||''),r.won?r.earned:0,r.total,r.won?'हाँ':'',r.over?'हाँ':'',r.el===false?'नहीं — देर से':'हाँ',mmss(r.secs),r.bot?'हाँ':''].map(q).join(',')).join('\n');
   let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='timeless-orbit-results.csv';a.click()}
 if(/[?&]admin(=|&|$)/.test(location.search))window.addEventListener('load',adminOpen);
+
+/* ================= परीक्षा — objective exam after the game =================
+   Paper (questions) : settings/exam_papers/<id>   (only the admin can write; answers kept in a scrambled form)
+   Which paper is on : settings/exam  {id,title,minutes,open,n,total}
+   A student's answer: results/exam_<id>/pl/<mobile>   (can be written only once — one attempt per mobile; only the admin reads it)
+   Started / done    : leaders/exam_<id>/<mobile-hash>  {start, done, score}
+   Leaderboard       : leaders/<event>/<mobile-hash>  g = game, x = exam, score = g + x                                        */
+const EX={cfg:null,paper:null,key:null,id:null,ans:{},i:0,deadline:0,timer:null,me:null,busy:false,done:false};
+const EX_LET=['A','B','C','D'];
+function exPack(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).split('').reverse().join('')}
+function exUnpack(t){try{return JSON.parse(decodeURIComponent(escape(atob(String(t||'').split('').reverse().join('')))))}catch(e){return null}}
+function exNorm(v){return String(v??'').normalize('NFC').toLowerCase().replace(/[\u200b-\u200d\u093c]/g,'').replace(/\u0901/g,'\u0902').replace(/[\s.,;:!?'"()\[\]\-–—।]/g,'')}
+function exRight(q,k,a){if(a==null||a==='')return false;return q.t==='word'?(k.w||[]).some(w=>exNorm(w)===exNorm(a)):Number(a)===k.a}
+function exScore(paper,key,ans){let sc=0;(paper.qs||[]).forEach((q,i)=>{if(key&&key[i]&&exRight(q,key[i],ans[i]))sc+=q.m||1});return sc}
+function exTotal(paper){return (paper.qs||[]).reduce((t,q)=>t+(q.m||1),0)}
+function exPass(){try{return JSON.parse(localStorage.getItem('toExamOk')||'null')}catch(e){return null}}
+async function exCfg(){try{await fbInit();return (await ONLINE.db.ref('settings/exam').once('value')).val()}catch(e){return null}}
+async function exMark(id,mh){try{return (await ONLINE.db.ref('leaders/exam_'+id+'/'+mh).once('value')).val()}catch(e){return null}}
+// shows the "📝 परीक्षा दें" button (result popup + home) only to a student who has finished a game, while the admin keeps the exam open
+async function exOffer(){let slots=['examSlot','examRow'].map(x=>$(x)).filter(Boolean);
+  const put=h=>slots.forEach(el=>{el.innerHTML=h;el.classList.toggle('hidden',!h)});
+  let p=exPass();if(!p||!p.mobile){put('');return}
+  let c=await exCfg();if(!c||!c.id||!c.open){put('');return}
+  let mk=await exMark(c.id,p.mh);
+  put(mk&&mk.done?`<button class="btn light" style="width:100%" onclick="examOpen()">📝 परीक्षा का नतीजा देखें (${esc(p.name||'')})</button>`
+    :`<button class="btn exam-go" style="width:100%" onclick="examOpen()">📝 परीक्षा दें — ${esc(c.title||'')} (${esc(p.name||'')})</button>`)}
+async function examOpen(){let p=exPass();if(!p)return;
+  if(room||G){try{if(lan)await leaveRoom();else exitGame()}catch(e){}}
+  closeOverlays();$('leadBox').classList.add('hidden');show('exam');
+  EX.done=false;EX.paper=null;clearInterval(EX.timer);$('exClock').textContent='--:--';$('exClock').classList.remove('low');$('exCount').textContent='';
+  $('exBody').innerHTML='<div class="muted" style="padding:20px;text-align:center">⏳ परीक्षा खुल रही है…</div>';
+  let c=await exCfg();if(!c||!c.id){exMsg('अभी कोई परीक्षा नहीं है।');return}
+  let paper=null;try{paper=(await ONLINE.db.ref('settings/exam_papers/'+c.id).once('value')).val()}catch(e){}
+  if(!paper||!paper.qs){exMsg('परीक्षा का paper नहीं मिला। Admin से संपर्क कीजिए।');return}
+  EX.cfg=c;EX.id=c.id;EX.paper=paper;EX.key=exUnpack(paper.k);EX.me=p;$('exTitleBar').textContent='📝 '+(paper.title||c.title||'परीक्षा');
+  let lk='toExamAns_'+c.id+'_'+p.mobile;EX.lk=lk;try{EX.ans=JSON.parse(localStorage.getItem(lk)||'{}')}catch(e){EX.ans={}}
+  let mk=await exMark(c.id,p.mh);
+  if(mk&&mk.done){exResult(mk.score,true);return}
+  if(!c.open){exMsg('परीक्षा अभी बंद है।');return}
+  let start=mk&&mk.start;
+  if(!start){start=sNow();try{await ONLINE.db.ref('leaders/exam_'+c.id+'/'+p.mh).transaction(v=>v&&v.start?undefined:{start,name:p.name})}catch(e){}
+    let m2=await exMark(c.id,p.mh);if(m2&&m2.start)start=m2.start}
+  EX.start=start;EX.deadline=start+(paper.minutes||c.minutes||10)*60000;EX.i=0;
+  if(sNow()>=EX.deadline){examSubmit(true);return}
+  exTick();EX.timer=setInterval(exTick,1000);exDraw()}
+function exMsg(t){$('exBody').innerHTML=`<div class="status" style="font-size:18px;padding:16px">${t}</div><div class="row"><button class="btn light" onclick="examClose()">🏠 Home</button></div>`}
+function exTick(){let left=Math.max(0,Math.round((EX.deadline-sNow())/1000));$('exClock').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  $('exClock').classList.toggle('low',left<=60);if(left<=0&&!EX.busy&&!EX.done){clearInterval(EX.timer);examSubmit(true)}}
+function exAnswered(i){let a=EX.ans[i];return a!=null&&a!==''}
+function exDraw(){let qs=EX.paper.qs,i=EX.i,q=qs[i],a=EX.ans[i];
+  $('exCount').textContent=`प्रश्न ${i+1} / ${qs.length}`;
+  let body=q.t==='word'?`<input class="ex-word" id="exWord" placeholder="✍️ एक शब्द में उत्तर लिखिए" value="${esc(a??'')}" oninput="exPick(${i},this.value)" autocomplete="off">`
+    :`<div class="ex-opts">${(q.o||[]).map((o,j)=>`<button class="ex-opt${Number(a)===j&&a!==''&&a!=null?' on':''}" onclick="exPick(${i},${j})"><span class="ex-l">${q.t==='tf'?(j?'✗':'✓'):EX_LET[j]}</span><span>${esc(o)}</span></button>`).join('')}</div>`;
+  $('exBody').innerHTML=`<div class="ex-q">${esc(q.q)}<span class="ex-m">(${q.m||1} अंक)${q.t==='tf'?' · सही या गलत':q.t==='word'?' · एक शब्द':''}</span></div>${body}
+    <div class="ex-nav"><button class="btn light" onclick="exGo(-1)" ${i?'':'disabled'}>◀ पिछला</button>${i<qs.length-1?`<button class="btn" onclick="exGo(1)">अगला ▶</button>`:`<button class="btn" onclick="examSubmit(false)">✅ जमा करें</button>`}</div>
+    <div class="ex-dots">${qs.map((_,j)=>`<button class="ex-dot${exAnswered(j)?' done':''}${j===i?' cur':''}" onclick="exGo(${j-i})">${j+1}</button>`).join('')}</div>
+    <div class="row"><button class="btn light" style="width:100%" onclick="examSubmit(false)">✅ परीक्षा जमा करें (Submit)</button></div>
+    <div class="muted" style="text-align:center">हरा गोला = उत्तर दिया · समय खत्म होते ही परीक्षा अपने आप जमा हो जाएगी।</div>`}
+function exPick(i,v){EX.ans[i]=v;try{localStorage.setItem(EX.lk,JSON.stringify(EX.ans))}catch(e){}
+  if(EX.paper.qs[i].t==='word'){let d=document.querySelectorAll('.ex-dot')[i];if(d)d.classList.toggle('done',exAnswered(i));return}
+  exDraw()}
+function exGo(d){let n=EX.paper.qs.length;EX.i=Math.max(0,Math.min(n-1,EX.i+d));exDraw()}
+async function examSubmit(auto){if(EX.busy||EX.done||!EX.paper)return;
+  if(!auto){let un=EX.paper.qs.filter((q,i)=>!exAnswered(i)).length;
+    if(!confirm((un?`⚠️ ${un} प्रश्न के उत्तर नहीं दिए।\n\n`:'')+'परीक्षा जमा करें? जमा करने के बाद उत्तर बदल नहीं सकते।'))return}
+  EX.busy=true;clearInterval(EX.timer);$('exBody').innerHTML='<div class="muted" style="padding:20px;text-align:center">⏳ जमा हो रही है…</div>';
+  let p=EX.me,id=EX.id,ans={};EX.paper.qs.forEach((q,i)=>{if(exAnswered(i))ans[i]=EX.ans[i]});
+  let score=exScore(EX.paper,EX.key,ans),total=exTotal(EX.paper),secs=Math.max(0,Math.round((Math.min(sNow(),EX.deadline)-EX.start)/1000));
+  let first=true;
+  try{await ONLINE.db.ref('results/exam_'+id+'/info').set({exam:true,id,title:EX.paper.title||'',at:sNow()})}catch(e){}
+  try{await ONLINE.db.ref('results/exam_'+id+'/pl/'+p.mobile).set({name:p.name||'',mobile:p.mobile,ev:p.ev||'open',el:p.el!==false,ans,score,total,secs,auto:!!auto,at:sNow()})}catch(e){first=false}
+  let mk=await exMark(id,p.mh);
+  if(!first&&mk&&mk.done){EX.busy=false;exResult(mk.score,true);return}   // this mobile had already sent its answers (another phone)
+  try{await ONLINE.db.ref('leaders/exam_'+id+'/'+p.mh).set({start:EX.start,name:p.name||'',done:true,score,at:sNow()})}catch(e){}
+  if(p.el!==false&&p.mh)try{await ONLINE.db.ref('leaders/'+(p.ev||'open')+'/'+p.mh).transaction(v=>{v=v||{name:p.name||'',mob:maskMob(p.mobile),g:0,at:sNow()};if(v.x!=null)return;let g=v.g??v.score??0;
+      return Object.assign({},v,{g,x:score,score:g+score})})}catch(e){}
+  try{localStorage.removeItem(EX.lk)}catch(e){}
+  EX.busy=false;EX.ans=ans;exResult(score,false)}
+function exResult(score,again){EX.done=true;clearInterval(EX.timer);$('exClock').textContent='✅';$('exClock').classList.remove('low');$('exCount').textContent='';
+  let P=EX.paper,K=EX.key||[],total=exTotal(P),ans=EX.ans||{};
+  let show=a=>a==null||a===''?'<i class="muted">उत्तर नहीं दिया</i>':esc(String(a));
+  let rv=again&&!Object.keys(ans).length?'<div class="muted">आप यह परीक्षा पहले ही दे चुके हैं।</div>':P.qs.map((q,i)=>{let k=K[i]||{},a=ans[i],ok=exRight(q,k,a);
+    let your=q.t==='word'?show(a):(a==null||a===''?show(a):esc((q.t==='tf'?'':EX_LET[a]+'. ')+(q.o||[])[a]));
+    let right=q.t==='word'?esc((k.w||[]).join(' / ')):esc((q.t==='tf'?'':EX_LET[k.a]+'. ')+(q.o||[])[k.a]);
+    return `<div class="ex-rv ${ok?'ok':'no'}"><div class="q">${i+1}. ${esc(q.q)} <span class="muted">(${q.m||1} अंक)</span></div>
+      <div class="a">${ok?'✅':'❌'} आपका उत्तर: <b>${your}</b></div>${ok?'':`<div class="a">✔️ सही उत्तर: <b>${right}</b></div>`}</div>`}).join('');
+  $('exBody').innerHTML=`<div class="ex-big">${again?'📝 आपकी परीक्षा':'✅ परीक्षा जमा हो गई'}<b>${score??'—'} / ${total}</b>अंक</div>${rv}
+    <div class="row"><button class="btn" onclick="openLeaders()">🏆 Leaderboard</button><button class="btn light" onclick="examClose()">🏠 Home</button></div>`;
+  try{window.scrollTo(0,0)}catch(e){}}
+function examClose(){clearInterval(EX.timer);EX.paper=null;$('exam').classList.add('hidden');showHome();setTimeout(exOffer,300)}
+
+/* ---- admin: make a paper by pasting from Excel / Google Sheet ---- */
+const EXA={papers:{},subs:[],cfg:null,parsed:null};
+// columns: प्रश्न | A | B | C | D | उत्तर | अंक   (MCQ: A-D filled, उत्तर A/B/C/D · सही/गलत: A-D empty, उत्तर सही/गलत · एक शब्द: A-D empty, उत्तर = word, more right words with /)
+function exParse(text){let lines=String(text||'').replace(/\r/g,'').split('\n').filter(l=>l.trim()),qs=[],key=[],errs=[];
+  const TRUE=['सही','sahi','true','t','हाँ','हां','yes','right','✓'],FALSE=['गलत','galat','false','f','नहीं','no','wrong','✗'];
+  lines.forEach((l,n)=>{let c=(l.includes('\t')?l.split('\t'):l.split('|')).map(x=>x.trim());
+    while(c.length<7)c.push('');
+    let [q,A,B,C,D,ans,mk]=c,opts=[A,B,C,D],filled=opts.filter(Boolean).length,an=ans.toLowerCase();
+    if(n===0&&/^(प्रश्न|सवाल|question|q\.?|no\.?)$/i.test(q)&&/(उत्तर|answer|ans)/i.test(ans))return;   // header row
+    let m=parseFloat(mk);if(!(m>0))m=1;
+    if(!q){errs.push(`Line ${n+1}: प्रश्न खाली है`);return}
+    if(filled>=2){let L=an.replace(/[\s.)(]/g,''),ix=L.length===1?'abcd'.indexOf(L):-1;if(ix<0&&/^[1-4]$/.test(L))ix=+L-1;
+      let o=opts.slice();while(o.length&&!o[o.length-1])o.pop();
+      if(o.some(x=>!x)){errs.push(`Line ${n+1}: विकल्प बीच में खाली है (${q.slice(0,30)})`);return}
+      if(ix<0||ix>=o.length){errs.push(`Line ${n+1}: उत्तर में A/B/C/D लिखिए — "${ans}" समझ नहीं आया (${q.slice(0,30)})`);return}
+      qs.push({t:'mcq',q,o,m});key.push({a:ix});return}
+    if(!ans){errs.push(`Line ${n+1}: उत्तर खाली है (${q.slice(0,30)})`);return}
+    if(TRUE.includes(an)||FALSE.includes(an)){qs.push({t:'tf',q,o:['सही','गलत'],m});key.push({a:TRUE.includes(an)?0:1});return}
+    qs.push({t:'word',q,m});key.push({w:ans.split('/').map(x=>x.trim()).filter(Boolean)})});
+  return {qs,key,errs}}
+function exCheck(){let r=exParse($('exPaste').value);EXA.parsed=r;
+  let T={mcq:'4 विकल्प',tf:'सही/गलत',word:'एक शब्द'};
+  $('exPreview').innerHTML=(r.errs.length?`<div style="color:#a33;font-weight:700">⚠️ ${r.errs.length} गलती — ठीक करके फिर जाँचिए:<br>${r.errs.map(esc).join('<br>')}</div>`:'')+
+    (r.qs.length?`<div style="margin:6px 0"><b>✅ ${r.qs.length} प्रश्न · कुल ${r.qs.reduce((t,q)=>t+q.m,0)} अंक</b></div><table class="score-table"><tr><th>#</th><th>प्रकार</th><th>प्रश्न</th><th>विकल्प</th><th>सही उत्तर</th><th>अंक</th></tr>`+
+      r.qs.map((q,i)=>`<tr><td>${i+1}</td><td>${T[q.t]}</td><td style="text-align:left">${esc(q.q)}</td><td style="text-align:left">${q.o?q.o.map((o,j)=>(q.t==='tf'?'':EX_LET[j]+'. ')+esc(o)).join('<br>'):'—'}</td><td><b>${q.t==='word'?esc(r.key[i].w.join(' / ')):(q.t==='tf'?'':EX_LET[r.key[i].a]+'. ')+esc(q.o[r.key[i].a])}</b></td><td>${q.m}</td></tr>`).join('')+'</table>':'<div class="muted">अभी कोई प्रश्न नहीं मिला।</div>');
+  return r}
+async function exSave(){let r=exCheck();if(!r.qs.length){alert('पहले प्रश्न paste कीजिए।');return}if(r.errs.length){alert('पहले गलतियाँ ठीक कीजिए (लाल रंग में लिखी हैं)।');return}
+  let title=$('exTitle').value.trim()||'परीक्षा',minutes=Math.max(1,Math.min(180,parseInt($('exMin').value)||10)),id='p'+Date.now(),total=r.qs.reduce((t,q)=>t+q.m,0);
+  if(!confirm(`"${title}" — ${r.qs.length} प्रश्न, ${total} अंक, ${minutes} मिनट।\n\nयह Paper सेव होते ही अभी वाला Paper बदल जाएगा। सेव करें?`))return;
+  try{await ONLINE.db.ref('settings/exam_papers/'+id).set({title,minutes,at:sNow(),qs:r.qs,k:exPack(r.key)});
+    await ONLINE.db.ref('settings/exam').set({id,title,minutes,n:r.qs.length,total,open:!!$('exOpen').checked,at:sNow()});
+    $('exMsg2').textContent='✅ Paper सेव हो गया: '+title;$('exPaste').value='';$('exPreview').innerHTML=''}
+  catch(e){alert('सेव नहीं हुआ: '+e.message)}}
+async function exOpenSave(){let on=$('exOpen').checked;
+  if(!EXA.cfg||!EXA.cfg.id){$('exOpen').checked=false;alert('पहले Paper बनाइए।');return}
+  try{await ONLINE.db.ref('settings/exam/open').set(on)}catch(e){alert(e.message)}}
+function exTemplate(){let rows=[['प्रश्न','A','B','C','D','उत्तर','अंक'],['अवसर्पिणी काल में कितने आरे होते हैं?','4','5','6','8','C','1'],
+    ['पहले आरे में मनुष्य की आयु ३ पल्योपम होती है।','','','','','सही','1'],['चौबीसवें तीर्थंकर का नाम क्या है?','','','','','महावीर/वर्धमान','2']];
+  let q=v=>'"'+String(v).replace(/"/g,'""')+'"',csv='\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n');
+  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='pariksha-namoona.csv';a.click()}
+function exAdminScore(sb){let P=EXA.papers[sb.pid];if(!P)return sb.score||0;let K=exUnpack(P.k);return K?exScore(P,K,sb.ans||{}):(sb.score||0)}
+function exListen(){
+  ONLINE.db.ref('settings/exam').on('value',sn=>{let c=sn.val();EXA.cfg=c;$('exOpen').checked=!!(c&&c.open);
+    $('exNow').innerHTML=c&&c.id?`अभी का Paper: <b>${esc(c.title||'')}</b> · ${c.n} प्रश्न · ${c.total} अंक · ${c.minutes} मिनट · ${c.open?'<b style="color:#1f7a4d">🟢 खुली</b>':'<b style="color:#a33">🔴 बंद</b>'}`:'अभी कोई Paper नहीं बना।';exAdminRender()});
+  ONLINE.db.ref('settings/exam_papers').on('value',sn=>{EXA.papers=sn.val()||{};exAdminRender();adminRender()});
+}
+function exAdminRender(){let sel=$('exPick');if(!sel)return;
+  let ids=Object.entries(EXA.papers).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
+  let h=ids.map(([id,P])=>`<option value="${id}">${esc(P.title||id)} · ${new Date(P.at||0).toLocaleDateString('en-IN',{day:'2-digit',month:'short'})}${EXA.cfg&&EXA.cfg.id===id?' (अभी का)':''}</option>`).join('');
+  let cur=sel.value||(EXA.cfg&&EXA.cfg.id)||'';if(sel._h!==h){sel.innerHTML=h;sel._h=h;if(cur)sel.value=cur}
+  if(EXA.cfg&&sel._cfg!==EXA.cfg.id){sel._cfg=EXA.cfg.id;sel.value=EXA.cfg.id}
+  let pid=sel.value,P=EXA.papers[pid],list=EXA.subs.filter(x=>x.pid===pid).map(x=>Object.assign({},x,{sc:exAdminScore(x)})).sort((a,b)=>b.sc-a.sc||a.secs-b.secs);
+  $('exResults').innerHTML=!P?'<div class="muted">अभी कोई Paper नहीं।</div>':list.length?`<div class="muted">${list.length} students ने परीक्षा दी · कुल ${exTotal(P)} अंक</div><table class="score-table"><tr><th>#</th><th>नाम</th><th>मोबाइल</th><th>अंक</th><th>समय लगा</th><th>जमा</th></tr>`+
+    list.map((x,i)=>`<tr class="${i<3?'won':''}"><td>${['🥇','🥈','🥉'][i]||i+1}</td><td style="text-align:left">${esc(x.name)}</td><td>${esc(x.mobile)}</td><td><b>${x.sc}</b> / ${exTotal(P)}</td><td>${mmss(x.secs)}</td><td>${admTime(x.at)}${x.auto?' <span class="muted">(समय खत्म)</span>':''}</td></tr>`).join('')+'</table>':'<div class="muted">अभी किसी ने यह परीक्षा नहीं दी।</div>'}
+function exCsv(){let pid=$('exPick').value,P=EXA.papers[pid];if(!P)return;let q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  let K=exUnpack(P.k)||[],list=EXA.subs.filter(x=>x.pid===pid);
+  let head=['नाम','मोबाइल','अंक','कुल अंक','समय (मिनट:सेकंड)','जमा का समय'].concat(P.qs.map((_,i)=>'प्र'+(i+1)));
+  let csv='\ufeff'+head.map(q).join(',')+'\n'+list.map(x=>[x.name,"'"+x.mobile,exAdminScore(x),exTotal(P),mmss(x.secs),admTime(x.at)].concat(P.qs.map((qq,i)=>{let a=(x.ans||{})[i];
+      return a==null||a===''?'':(qq.t==='word'?a:(qq.t==='tf'?qq.o[a]:EX_LET[a]))+(exRight(qq,K[i]||{},a)?' ✓':' ✗')})).map(q).join(',')).join('\n');
+  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='pariksha-results.csv';a.click()}
 
 /* ---- installable app (PWA) ---- */
 let installEvt=null;
@@ -2303,7 +2510,7 @@ function showHome(){
   show('home')}
 (function(){if(/[?&]admin(=|&|$)/.test(location.search))return;
   ['home','lanSetup','passSetup'].forEach(x=>$(x).classList.add('hidden'));$('bootMsg').classList.remove('hidden');   // wait for the admin's choice, then show one screen
-  loadModes().then(()=>{$('bootMsg').classList.add('hidden');if(!room&&!G)showHome()});setTimeout(showEventLine,900);setInterval(()=>{if(!$('lanSetup').classList.contains('hidden'))showEventLine()},20000);if(localStorage.getItem('toMobile'))setTimeout(rosterLookup,1200)})();
+  loadModes().then(()=>{$('bootMsg').classList.add('hidden');if(!room&&!G)showHome()});setTimeout(showEventLine,900);setTimeout(exOffer,1500);setInterval(()=>{if(!$('lanSetup').classList.contains('hidden'))exOffer()},30000);setInterval(()=>{if(!$('lanSetup').classList.contains('hidden'))showEventLine()},20000);if(localStorage.getItem('toMobile'))setTimeout(rosterLookup,1200)})();
 </script>
 </body>
 </html>
