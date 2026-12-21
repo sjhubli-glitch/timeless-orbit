@@ -738,7 +738,7 @@ body.tw .bottom .log{background:#fff8e8cc}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.25-b</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.25-c</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -2357,7 +2357,7 @@ async function exOffer(){let slots=['examSlot','examRow'].map(x=>$(x)).filter(Bo
 async function examOpen(){let p=exPass();if(!p)return;
   if(room||G){try{if(lan)await leaveRoom();else exitGame()}catch(e){}}
   closeOverlays();$('leadBox').classList.add('hidden');show('exam');
-  EX.done=false;EX.paper=null;clearInterval(EX.timer);$('exClock').textContent='--:--';$('exClock').classList.remove('low');$('exCount').textContent='';
+  EX.done=false;EX.paper=null;EX.qord=null;EX.oord=null;clearInterval(EX.timer);$('exClock').textContent='--:--';$('exClock').classList.remove('low');$('exCount').textContent='';
   $('exBody').innerHTML='<div class="muted" style="padding:20px;text-align:center">⏳ परीक्षा खुल रही है…</div>';
   let c=await exCfg();if(!c||!c.id){exMsg('अभी कोई परीक्षा नहीं है।');return}
   let paper=null;try{paper=(await ONLINE.db.ref('settings/exam_papers/'+c.id).once('value')).val()}catch(e){}
@@ -2370,23 +2370,30 @@ async function examOpen(){let p=exPass();if(!p)return;
   let start=mk&&mk.start;
   if(!start){start=sNow();try{await ONLINE.db.ref('leaders/exam_'+c.id+'/'+p.mh).transaction(v=>v&&v.start?undefined:{start,name:p.name})}catch(e){}
     let m2=await exMark(c.id,p.mh);if(m2&&m2.start)start=m2.start}
-  EX.start=start;EX.deadline=start+(paper.minutes||c.minutes||10)*60000;EX.i=0;
+  EX.start=start;EX.deadline=start+(paper.minutes||c.minutes||10)*60000;EX.i=0;exOrder(c.id+'|'+p.mobile);
   if(sNow()>=EX.deadline){examSubmit(true);return}
   exTick();EX.timer=setInterval(exTick,1000);exDraw()}
 function exMsg(t){$('exBody').innerHTML=`<div class="status" style="font-size:18px;padding:16px">${t}</div><div class="row"><button class="btn light" onclick="examClose()">🏠 Home</button></div>`}
 function exTick(){let left=Math.max(0,Math.round((EX.deadline-sNow())/1000));$('exClock').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
   $('exClock').classList.toggle('low',left<=60);if(left<=0&&!EX.busy&&!EX.done){clearInterval(EX.timer);examSubmit(true)}}
 function exAnswered(i){let a=EX.ans[i];return a!=null&&a!==''}
-function exDraw(){let qs=EX.paper.qs,i=EX.i,q=qs[i],a=EX.ans[i];
+// every student gets his own order of questions and of A–D options (fixed for him: refresh keeps the same order)
+function exRng(seed){let h=2166136261;for(const ch of seed){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+function exShuffle(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function exOrder(seed){let r=exRng(seed),qs=EX.paper.qs;EX.qord=exShuffle(qs.map((_,i)=>i),r);
+  EX.oord=qs.map(q=>q.t==='mcq'?exShuffle((q.o||[]).map((_,j)=>j),r):(q.o||[]).map((_,j)=>j))}   // सही/गलत stays सही, गलत
+function exQ(pos){return EX.qord?EX.qord[pos]:pos}
+function exLetter(qi,orig){let o=EX.oord&&EX.oord[qi];let d=o?o.indexOf(orig):orig;return EX_LET[d<0?orig:d]}
+function exDraw(){let qs=EX.paper.qs,i=EX.i,qi=exQ(i),q=qs[qi],a=EX.ans[qi],oo=(EX.oord&&EX.oord[qi])||(q.o||[]).map((_,j)=>j);
   $('exCount').textContent=`प्रश्न ${i+1} / ${qs.length}`;
-  let body=q.t==='word'?`<input class="ex-word" id="exWord" placeholder="✍️ एक शब्द में उत्तर लिखिए" value="${esc(a??'')}" oninput="exPick(${i},this.value)" autocomplete="off">`
-    :`<div class="ex-opts">${(q.o||[]).map((o,j)=>`<button class="ex-opt${Number(a)===j&&a!==''&&a!=null?' on':''}" onclick="exPick(${i},${j})"><span class="ex-l">${q.t==='tf'?(j?'✗':'✓'):EX_LET[j]}</span><span>${esc(o)}</span></button>`).join('')}</div>`;
+  let body=q.t==='word'?`<input class="ex-word" id="exWord" placeholder="✍️ एक शब्द में उत्तर लिखिए" value="${esc(a??'')}" oninput="exPick(${qi},this.value)" autocomplete="off">`
+    :`<div class="ex-opts">${oo.map((j,d)=>`<button class="ex-opt${Number(a)===j&&a!==''&&a!=null?' on':''}" onclick="exPick(${qi},${j})"><span class="ex-l">${q.t==='tf'?(j?'✗':'✓'):EX_LET[d]}</span><span>${esc(q.o[j])}</span></button>`).join('')}</div>`;
   $('exBody').innerHTML=`<div class="ex-q">${esc(q.q)}<span class="ex-m">(${q.m||1} अंक)${q.t==='tf'?' · सही या गलत':q.t==='word'?' · एक शब्द':''}</span></div>${body}
     <div class="ex-nav"><button class="btn light" onclick="exGo(-1)" ${i?'':'disabled'}>◀ पिछला</button>${i<qs.length-1?`<button class="btn" onclick="exGo(1)">अगला ▶</button>`:`<button class="btn" onclick="examSubmit(false)">✅ जमा करें</button>`}</div>
-    <div class="ex-dots">${qs.map((_,j)=>`<button class="ex-dot${exAnswered(j)?' done':''}${j===i?' cur':''}" onclick="exGo(${j-i})">${j+1}</button>`).join('')}</div>
+    <div class="ex-dots">${qs.map((_,j)=>`<button class="ex-dot${exAnswered(exQ(j))?' done':''}${j===i?' cur':''}" onclick="exGo(${j-i})">${j+1}</button>`).join('')}</div>
     <div class="muted" style="text-align:center">हरा गोला = उत्तर दिया · आखिरी प्रश्न पर "✅ जमा करें" · समय खत्म होते ही परीक्षा अपने आप जमा हो जाएगी।</div>`}
 function exPick(i,v){EX.ans[i]=v;try{localStorage.setItem(EX.lk,JSON.stringify(EX.ans))}catch(e){}
-  if(EX.paper.qs[i].t==='word'){let d=document.querySelectorAll('.ex-dot')[i];if(d)d.classList.toggle('done',exAnswered(i));return}
+  if(EX.paper.qs[i].t==='word'){let d=document.querySelectorAll('.ex-dot')[EX.qord?EX.qord.indexOf(i):i];if(d)d.classList.toggle('done',exAnswered(i));return}
   exDraw()}
 function exGo(d){let n=EX.paper.qs.length;EX.i=Math.max(0,Math.min(n-1,EX.i+d));exDraw()}
 async function examSubmit(auto){if(EX.busy||EX.done||!EX.paper)return;
@@ -2408,10 +2415,11 @@ async function examSubmit(auto){if(EX.busy||EX.done||!EX.paper)return;
 function exResult(score,again){EX.done=true;clearInterval(EX.timer);$('exClock').textContent='✅';$('exClock').classList.remove('low');$('exCount').textContent='';
   let P=EX.paper,K=EX.key||[],total=exTotal(P),ans=EX.ans||{};
   let show=a=>a==null||a===''?'<i class="muted">उत्तर नहीं दिया</i>':esc(String(a));
-  let rv=again&&!Object.keys(ans).length?'<div class="muted">आप यह परीक्षा पहले ही दे चुके हैं।</div>':P.qs.map((q,i)=>{let k=K[i]||{},a=ans[i],ok=exRight(q,k,a);
-    let your=q.t==='word'?show(a):(a==null||a===''?show(a):esc((q.t==='tf'?'':EX_LET[a]+'. ')+(q.o||[])[a]));
-    let right=q.t==='word'?esc((k.w||[]).join(' / ')):esc((q.t==='tf'?'':EX_LET[k.a]+'. ')+(q.o||[])[k.a]);
-    return `<div class="ex-rv ${ok?'ok':'no'}"><div class="q">${i+1}. ${esc(q.q)} <span class="muted">(${q.m||1} अंक)</span></div>
+  if(!EX.qord&&EX.me)exOrder(EX.id+'|'+EX.me.mobile);
+  let rv=again&&!Object.keys(ans).length?'<div class="muted">आप यह परीक्षा पहले ही दे चुके हैं।</div>':P.qs.map((_,pos)=>{let i=exQ(pos),q=P.qs[i],k=K[i]||{},a=ans[i],ok=exRight(q,k,a);
+    let your=q.t==='word'?show(a):(a==null||a===''?show(a):esc((q.t==='tf'?'':exLetter(i,+a)+'. ')+(q.o||[])[a]));
+    let right=q.t==='word'?esc((k.w||[]).join(' / ')):esc((q.t==='tf'?'':exLetter(i,k.a)+'. ')+(q.o||[])[k.a]);
+    return `<div class="ex-rv ${ok?'ok':'no'}"><div class="q">${pos+1}. ${esc(q.q)} <span class="muted">(${q.m||1} अंक)</span></div>
       <div class="a">${ok?'✅':'❌'} आपका उत्तर: <b>${your}</b></div>${ok?'':`<div class="a">✔️ सही उत्तर: <b>${right}</b></div>`}</div>`}).join('');
   $('exBody').innerHTML=`<div class="ex-big">${again?'📝 आपकी परीक्षा':'✅ परीक्षा जमा हो गई'}<b>${score??'—'} / ${total}</b>अंक</div>${rv}
     <div class="row"><button class="btn" onclick="openLeaders()">🏆 Leaderboard</button><button class="btn light" onclick="examClose()">🏠 Home</button></div>`;
