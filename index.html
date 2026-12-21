@@ -738,7 +738,7 @@ body.tw .bottom .log{background:#fff8e8cc}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.25-c</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.26</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -920,7 +920,10 @@ body.tw .bottom .log{background:#fff8e8cc}
       <div class="tools">Paper <select id="exPick" onchange="exAdminRender()" style="font-size:16px;padding:6px 8px;border-radius:10px;max-width:100%"></select><button class="btn light" onclick="exCsv()">⬇ Excel (CSV)</button></div>
       <div id="exResults" class="tbl"></div>
     </div>
-    <h3>⭐ Leaderboard — Top 10 (Game + परीक्षा)</h3><div id="admBoard" class="tbl"></div>
+    <div class="tools" style="margin-top:10px"><button class="btn light" onclick="res3Csv()">⬇ तीनों Result — Excel (CSV)</button></div>
+    <h3>🏆 1. Game विजेता — सभी Rooms (अंक के हिसाब से)</h3><div class="muted" style="font-size:13px">हर Room का विजेता · बराबर अंक हों तो जिसने कम समय में जीता वह ऊपर</div><div id="admRes1" class="tbl"></div>
+    <h3>📝 2. परीक्षा — अंक के हिसाब से</h3><div class="muted" style="font-size:13px">बराबर अंक हों तो जिसने परीक्षा जल्दी जमा की वह ऊपर</div><div id="admRes2" class="tbl"></div>
+    <h3>⭐ 3. Combined — Game + परीक्षा</h3><div class="muted" style="font-size:13px">Game अंक: हर student के 30 अंक, हाथ में बचे cards के अंक घटते हैं (जीतने वाले के पूरे 30) · कुल = Game अंक + परीक्षा के अंक · बराबर हों तो परीक्षा जल्दी जमा करने वाला ऊपर</div><div id="admBoard" class="tbl"></div>
     <h3>🏆 Match विजेता</h3><div id="admWinners" class="cards"></div>
     <h3>📋 हर Round का हिसाब</h3><div id="admRounds" class="tbl"></div>
     <div id="admRoster">
@@ -1788,8 +1791,9 @@ function oSaveResult(s){
   let base=ONLINE.db.ref('results/'+key);
   base.child('info').set({ev,quick:!!s.quick,title:s.title||'',room,round:s.match.round,over:!!s.match.over,target:s.match.target||0,winner:s.winner||'',at:sNow()}).catch(()=>{});
   // leaderboard: g = game score, x = exam marks, score = g + x (both together)
-  if(ONLINE.mh&&el)ONLINE.db.ref('leaders/'+ev+'/'+ONLINE.mh).transaction(v=>{let g0=v?(v.g??v.score??0):-1;if(v&&(me.total||0)<g0)return;let x=v&&v.x!=null?v.x:null;
-    let o={name:me.name,mob:maskMob(ONLINE.mobile),g:me.total||0,score:(me.total||0)+(x||0),at:sNow()};if(x!=null)o.x=x;return o}).catch(()=>{});
+  let gk=s.match.over?gameAnk(!!me.won,me.remaining||0):0;   // game ank for the board: 30 − points of cards left in hand (winner 30)
+  if(ONLINE.mh&&el&&s.match.over)ONLINE.db.ref('leaders/'+ev+'/'+ONLINE.mh).transaction(v=>{let g0=v?(v.g??v.score??0):-1;if(v&&gk<g0)return;let x=v&&v.x!=null?v.x:null;
+    let o={name:me.name,mob:maskMob(ONLINE.mobile),g:gk,score:gk+(x||0),at:sNow()};if(x!=null)o.x=x;return o}).catch(()=>{});
   if(s.match.over&&ONLINE.mobile){try{localStorage.setItem('toExamOk',JSON.stringify({mobile:ONLINE.mobile,name:me.name,mh:ONLINE.mh,ev,el,at:Date.now()}))}catch(e){}setTimeout(exOffer,300)}
   let secs=s.started_at&&s.ended_at?Math.max(0,Math.round((s.ended_at-s.started_at)/1000)):0,bot=(s.players||[]).some(x=>x.bot);
   base.child('pl/'+pid).set({el,name:me.name,mobile:ONLINE.mobile||'',won:!!me.won,earned:me.earned||0,left:me.remaining||0,total:me.total||0,secs,bot}).catch(()=>{});
@@ -1829,7 +1833,7 @@ async function openLeaders(){let box=$('leadBox');box.classList.remove('hidden')
   try{await fbInit();let ev=await getEvent();let v=(await ONLINE.db.ref('leaders/'+(ev&&ev.id||'open')).orderByChild('score').limitToLast(10).once('value')).val()||{};
     let rows=Object.values(v).filter(r=>(r.score||0)>0).sort((a,b)=>(b.score||0)-(a.score||0)||(a.at||0)-(b.at||0)).slice(0,10);
     let hasX=rows.some(r=>r.x!=null);
-    $('leadList').innerHTML=rows.length?'<table class="score-table"><tr><th>#</th><th>नाम</th><th>मोबाइल</th>'+(hasX?'<th>Game</th><th>परीक्षा</th><th>कुल</th>':'<th>Score</th>')+'</tr>'+rows.map((r,i)=>`<tr class="${i<3?'won':''}"><td>${['🥇','🥈','🥉'][i]||i+1}</td><td style="text-align:left">${esc(r.name)}</td><td>${esc(r.mob||'')}</td>${hasX?`<td>${r.g??r.score??0}</td><td>${r.x??'—'}</td>`:''}<td><b>${r.score||0}</b></td></tr>`).join('')+'</table>':'<div class="muted">अभी कोई score नहीं — पहला match पूरा होते ही यहाँ दिखेगा।</div>'}
+    $('leadList').innerHTML=rows.length?'<table class="score-table"><tr><th>#</th><th>नाम</th><th>मोबाइल</th>'+(hasX?'<th>Game</th><th>परीक्षा</th><th>कुल</th>':'<th>Game</th>')+'</tr>'+rows.map((r,i)=>`<tr class="${i<3?'won':''}"><td>${['🥇','🥈','🥉'][i]||i+1}</td><td style="text-align:left">${esc(r.name)}</td><td>${esc(r.mob||'')}</td>${hasX?`<td>${r.g??r.score??0}</td><td>${r.x??'—'}</td>`:''}<td><b>${r.score||0}</b></td></tr>`).join('')+'</table>':'<div class="muted">अभी कोई score नहीं — पहला match पूरा होते ही यहाँ दिखेगा।</div>'}
   catch(e){$('leadList').innerHTML='<div class="muted">Leaderboard अभी नहीं खुल सका।</div>'}}
 let COMPON={v:null,t:0};
 async function compOn(){if(COMPON.v===null||Date.now()-COMPON.t>20000){try{let v=(await ONLINE.db.ref('settings/comp').once('value')).val();COMPON.v=v!==false}catch(e){COMPON.v=true}COMPON.t=Date.now()}return COMPON.v}
@@ -2310,17 +2314,36 @@ function mmss(t){t=+t||0;if(!t)return '—';return Math.floor(t/60)+':'+String(t
 function adminRender(){let rows=adminFiltered();
   let wins=rows.filter(r=>r.over&&r.won);
   $('admWinners').innerHTML=wins.map(r=>`<div class="wcard"><b>🏆 ${esc(r.name)}</b><div class="mob">📱 ${esc(r.mobile||'—')}</div><div>कुल अंक: <b>${r.total}</b> · Round ${r.round}</div><div class="meta">🛕 ${esc(r.title||r.room)} · ${admTime(r.at)}</div></div>`).join('')||'<div class="muted">अभी कोई Match पूरा नहीं हुआ।</div>';
-  let by={};rows.forEach(r=>{let k=r.mobile||r.name;let b=by[k]||(by[k]={name:r.name,mobile:r.mobile,score:0,mwins:0,at:r.at,secs:0,bot:false});if(r.total>b.score||(r.total===b.score&&r.secs&&(!b.secs||r.secs<b.secs))){b.score=r.total;b.at=r.at;b.secs=r.secs||0;b.bot=r.bot}if(r.won&&r.over)b.mwins++});
-  let pk=admEvFill(),evOnly=$('admEvOnly').checked&&pk&&ADM.src!=='lan';
-  (EXA.subs||[]).forEach(x=>{if(evOnly&&(x.ev!==pk||x.el===false))return;let b=by[x.mobile||x.name];if(!b)return;let sc=exAdminScore(x);if(b.x==null||sc>b.x)b.x=sc});
-  Object.values(by).forEach(b=>b.sum=b.score+(b.x||0));
-  let hasX=Object.values(by).some(b=>b.x!=null);
-  let bl=Object.values(by).filter(b=>b.sum>0).sort((a,b)=>b.sum-a.sum||(a.secs||1e9)-(b.secs||1e9)||b.mwins-a.mwins||a.at-b.at).slice(0,10);
-  $('admBoard').innerHTML=bl.length?`<table class="score-table"><tr><th>#</th><th>नाम</th><th>मोबाइल</th>${hasX?'<th>Game</th><th>परीक्षा</th><th>कुल</th>':'<th>Score</th>'}<th>खेल का समय</th><th>Match जीते</th></tr>`+
-    bl.map((b,i)=>`<tr class="${i<3?'won':''}"><td>${['🥇','🥈','🥉'][i]||i+1}</td><td style="text-align:left">${esc(b.name)}${b.bot?' <span class="muted">(🤖 के साथ)</span>':''}</td><td>${esc(b.mobile||'—')}</td>${hasX?`<td>${b.score}</td><td>${b.x??'—'}</td><td><b>${b.sum}</b></td>`:`<td><b>${b.score}</b></td>`}<td>${mmss(b.secs)}</td><td>${b.mwins}</td></tr>`).join('')+'</table><div class="muted" style="font-size:13px">बराबर Score हो तो कम समय वाला ऊपर।</div>':'<div class="muted">अभी कोई नतीजा नहीं।</div>';
+  let R=res3(rows);RES3=R;
+  const medal=i=>['🥇','🥈','🥉'][i]||i+1,tb=(h,b)=>`<table class="score-table"><tr>${h.map(x=>'<th>'+x+'</th>').join('')}</tr>${b}</table>`;
+  $('admRes1').innerHTML=R.win.length?tb(['#','नाम','मोबाइल','Room','अंक','जीतने में समय'],R.win.map((b,i)=>`<tr class="${i<3?'won':''}"><td>${medal(i)}</td><td style="text-align:left">${esc(b.name)}${b.bot?' <span class="muted">(🤖 के साथ)</span>':''}</td><td>${esc(b.mobile||'—')}</td><td>${esc(b.title||b.room||'')}</td><td><b>${b.total}</b></td><td>${mmss(b.secs)}</td></tr>`).join('')):'<div class="muted">अभी कोई Room पूरा नहीं हुआ।</div>';
+  $('admRes2').innerHTML=R.ex.length?tb(['#','नाम','मोबाइल','अंक','जमा करने में समय'],R.ex.map((x,i)=>`<tr class="${i<3?'won':''}"><td>${medal(i)}</td><td style="text-align:left">${esc(x.name)}</td><td>${esc(x.mobile||'—')}</td><td><b>${x.sc}</b>${x.tot?' / '+x.tot:''}</td><td>${mmss(x.secs)}</td></tr>`).join('')):'<div class="muted">अभी किसी ने परीक्षा नहीं दी।</div>';
+  $('admBoard').innerHTML=R.all.length?tb(['#','नाम','मोबाइल','हाथ में बचे अंक','Game (30 में)','परीक्षा','कुल','परीक्षा का समय'],R.all.map((b,i)=>`<tr class="${i<3?'won':''}"><td>${medal(i)}</td><td style="text-align:left">${b.won?'🏆 ':''}${esc(b.name)}</td><td>${esc(b.mobile||'—')}</td><td>${b.won?'— (जीते)':b.left}</td><td>${b.g}</td><td>${b.x??'—'}</td><td><b>${b.sum}</b></td><td>${b.xs!=null?mmss(b.xs):'—'}</td></tr>`).join('')):'<div class="muted">अभी कोई नतीजा नहीं।</div>';
   $('admRounds').innerHTML=rows.length?`<table class="score-table"><tr><th>समय</th><th>Room</th><th>Round</th><th>नाम</th><th>मोबाइल</th><th>इस Round</th><th>कुल अंक</th><th>खेल का समय</th><th>Match</th></tr>`+
     rows.map(r=>`<tr class="${r.won?'won':''}"><td>${admTime(r.at)}</td><td>${r.quick||ADM.src==='lan'?'':'🔒 '}${esc(r.title||r.room)}</td><td>${r.round}</td><td style="text-align:left">${r.won?'🏆 ':''}${esc(r.name)}${r.el===false?' <span style="color:#a33">⏰ देर से</span>':''}</td><td>${esc(r.mobile||'—')}</td><td>${r.won?'+'+r.earned:'0'}</td><td>${r.total}</td><td>${mmss(r.secs)}${r.bot?' 🤖':''}</td><td>${r.over?(r.won?'विजेता':'पूरा'):'चल रहा'}</td></tr>`).join('')+'</table>':'';
 }
+/* three results: 1) room winners by points  2) exam by marks (faster first)  3) Game (30 − cards left) + exam */
+const CG_BASE=30;let RES3=null;
+function gameAnk(won,left){return won?CG_BASE:Math.max(0,CG_BASE-(left||0))}
+function res3(rows){
+  let win={};rows.filter(r=>r.won&&r.over).forEach(r=>{let k=r.mobile||r.name,b=win[k];if(!b||r.total>b.total||(r.total===b.total&&r.secs&&r.secs<(b.secs||1e9)))win[k]=r});
+  let W=Object.values(win).sort((a,b)=>b.total-a.total||(a.secs||1e9)-(b.secs||1e9)||a.at-b.at);
+  let pk=admEvFill(),evOnly=$('admEvOnly').checked&&pk&&ADM.src!=='lan',ex={};
+  (EXA.subs||[]).forEach(x=>{if(evOnly&&(x.ev!==pk||x.el===false))return;let k=x.mobile||x.name,sc=exAdminScore(x),P=EXA.papers[x.pid],o=ex[k];
+    if(!o||sc>o.sc||(sc===o.sc&&(x.secs||0)<(o.secs||0)))ex[k]={name:x.name,mobile:x.mobile,sc,secs:x.secs||0,tot:P?exTotal(P):0}});
+  let X=Object.values(ex).sort((a,b)=>b.sc-a.sc||a.secs-b.secs);
+  let by={};rows.filter(r=>r.over).forEach(r=>{let k=r.mobile||r.name,g=gameAnk(r.won,r.left),b=by[k];if(!b||g>b.g)by[k]={name:r.name,mobile:r.mobile,g,won:r.won,left:r.left||0}});
+  Object.entries(ex).forEach(([k,x])=>{let b=by[k]||(by[k]={name:x.name,mobile:x.mobile,g:0,won:false,left:'—'});b.x=x.sc;b.xs=x.secs});
+  let A=Object.values(by).map(b=>Object.assign(b,{sum:b.g+(b.x||0)})).sort((a,b)=>b.sum-a.sum||(a.xs??1e9)-(b.xs??1e9)||b.g-a.g);
+  return {win:W,ex:X,all:A}}
+function res3Csv(){let R=RES3||res3(adminFiltered()),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',L=[];
+  L.push(['1. Game विजेता — सभी Rooms'].map(q).join(','));L.push(['#','नाम','मोबाइल','Room','अंक','जीतने में समय'].map(q).join(','));
+  R.win.forEach((b,i)=>L.push([i+1,b.name,"'"+(b.mobile||''),b.title||b.room,b.total,mmss(b.secs)].map(q).join(',')));
+  L.push('');L.push(['2. परीक्षा'].map(q).join(','));L.push(['#','नाम','मोबाइल','अंक','कुल अंक','जमा करने में समय'].map(q).join(','));
+  R.ex.forEach((x,i)=>L.push([i+1,x.name,"'"+(x.mobile||''),x.sc,x.tot,mmss(x.secs)].map(q).join(',')));
+  L.push('');L.push(['3. Combined — Game (30 में) + परीक्षा'].map(q).join(','));L.push(['#','नाम','मोबाइल','हाथ में बचे अंक','Game अंक','परीक्षा','कुल','परीक्षा का समय'].map(q).join(','));
+  R.all.forEach((b,i)=>L.push([i+1,b.name,"'"+(b.mobile||''),b.won?'जीते':b.left,b.g,b.x??'',b.sum,b.xs!=null?mmss(b.xs):''].map(q).join(',')));
+  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\n')],{type:'text/csv'}));a.download='timeless-orbit-3-results.csv';a.click()}
 function adminCsv(){let rows=adminFiltered(),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   let csv='﻿'+['समय','Room','Round','नाम','मोबाइल','इस Round अंक','कुल अंक','Round जीता','Match पूरा','समय पर join (इनाम)','खेल का समय (मिनट:सेकंड)','Computer के साथ'].map(q).join(',')+'\n'+
     rows.map(r=>[admTime(r.at),r.title?r.title+' ('+r.room+')':r.room,r.round,r.name,"'"+(r.mobile||''),r.won?r.earned:0,r.total,r.won?'हाँ':'',r.over?'हाँ':'',r.el===false?'नहीं — देर से':'हाँ',mmss(r.secs),r.bot?'हाँ':''].map(q).join(',')).join('\n');
