@@ -754,7 +754,7 @@ body.tw .bottom .log{background:#fff8e8cc}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.27</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.27-a</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -929,8 +929,13 @@ body.tw .bottom .log{background:#fff8e8cc}
       <label style="font-size:17px;display:block"><input type="checkbox" id="rgOpen" onchange="regCfgSave()"> <b>Registration खुला है</b> — Home पर "📝 Registration करें" दिखेगा</label>
       <div class="tools" style="margin-top:6px">UPI ID <input id="rgUpi" placeholder="जैसे 9379377771@ybl" style="min-width:200px"> नाम <input id="rgPayee" placeholder="QR पर दिखने वाला नाम"> फ़ीस ₹ <input id="rgAmt" type="number" min="1" value="20" style="width:80px"><button class="btn" onclick="regCfgSave()">💾 सेव</button></div>
       <div id="rgNow" class="muted"></div>
+      <div class="tools" style="margin-top:8px"><button class="btn light" onclick="regCsv(true)">⬇ सभी Registration — Excel (UTR के साथ)</button></div>
+      <details style="margin:6px 0"><summary style="cursor:pointer;font-size:16px"><b>📋 Bank / UPI statement के UTR से एक साथ मंज़ूर करें</b></summary>
+        <div class="muted" style="font-size:14px">Statement में से UTR वाला पूरा column copy करके यहाँ paste कीजिए। जिनका UTR मिलेगा (और फ़ीस पूरी है), वे सब एक साथ मंज़ूर होंगे।</div>
+        <textarea id="rgBulk" rows="4" style="width:100%;font-size:15px;padding:8px;border:1px solid #b9a6dd;border-radius:10px" placeholder="435612789012&#10;435612789013&#10;…"></textarea>
+        <div class="tools"><button class="btn" onclick="regBulk()">✅ मिलने वाले सब मंज़ूर करें</button><span id="rgBulkMsg" class="muted"></span></div></details>
       <h4 style="margin:10px 0 4px">⏳ नए Registration — UPI app में पैसा आया देखकर ✅ दबाइए</h4><div id="rgPending" class="tbl"></div>
-      <h4 style="margin:10px 0 4px">✅ मंज़ूर</h4><div class="tools"><button class="btn light" onclick="regCsv()">⬇ Excel (CSV)</button><span id="rgSum" class="muted"></span></div><div id="rgDone" class="tbl"></div>
+      <h4 style="margin:10px 0 4px">✅ मंज़ूर</h4><div class="tools"><button class="btn light" onclick="regCsv(false)">⬇ मंज़ूर — Excel</button><span id="rgSum" class="muted"></span></div><div id="rgDone" class="tbl"></div>
     </div>
     <div id="admExam" style="background:#eef2fb;border:2px solid #9fb2dd;border-radius:14px;padding:10px 12px;margin:8px 0">
       <h3 style="margin-top:0">📝 परीक्षा (Game के बाद)</h3>
@@ -2461,9 +2466,18 @@ async function regNo(m){let why=prompt('मंज़ूर क्यों न�
 async function regUndo(m){if(!confirm('इस student को Student list से हटाकर फिर "नए" में रखें?'))return;
   try{await ONLINE.db.ref('roster/'+m).remove();await ONLINE.db.ref('results/reg/pl/'+m).update({ok:null});
     await ONLINE.db.ref('leaders/reg/'+await sha(m)).set({st:'wait',at:sNow()})}catch(e){alert(e.message)}}
-function regCsv(){let q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',L=REGA.list.filter(r=>r.ok);
-  let csv='\ufeff'+['नाम','मोबाइल','उम्र','शहर/गाँव','UTR','फ़ीस','समय'].map(q).join(',')+'\n'+L.map(r=>[r.name,"'"+r.mobile,r.age,r.city,"'"+r.utr,r.amount,admTime(r.at)].map(q).join(',')).join('\n');
-  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='registrations.csv';a.click()}
+function regCsv(all){let q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',L=REGA.list.filter(r=>all||r.ok).sort((a,b)=>(a.at||0)-(b.at||0));
+  let cnt={};REGA.list.forEach(r=>cnt[r.utr]=(cnt[r.utr]||0)+1);
+  // UTR as text (="…") so Excel keeps all 12 digits and VLOOKUP / MATCH with the bank statement works
+  let csv='\ufeff'+['नाम','मोबाइल','उम्र','शहर/गाँव','UTR','फ़ीस','समय','स्थिति','ध्यान दें'].map(q).join(',')+'\n'+L.map(r=>[r.name,'="'+r.mobile+'"',r.age,r.city,'="'+r.utr+'"',r.amount,admTime(r.at),r.ok?'मंज़ूर':'नया (जाँच बाकी)',cnt[r.utr]>1?'यही UTR दो बार':''].map((v,i)=>i===1||i===4?v:q(v)).join(',')).join('\n');
+  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=all?'registrations-all.csv':'registrations-approved.csv';a.click()}
+async function regBulk(){let got=new Set(($('rgBulk').value.match(/\d{12}/g)||[]));if(!got.size){$('rgBulkMsg').textContent='12 अंकों का कोई UTR नहीं मिला।';return}
+  let cnt={};REGA.list.forEach(r=>cnt[r.utr]=(cnt[r.utr]||0)+1);
+  let hit=REGA.list.filter(r=>!r.ok&&got.has(r.utr)&&cnt[r.utr]===1),dup=REGA.list.filter(r=>!r.ok&&got.has(r.utr)&&cnt[r.utr]>1);
+  if(!hit.length){$('rgBulkMsg').textContent='कोई नया registration इन UTR से नहीं मिला'+(dup.length?` (${dup.length} में UTR दो बार है — उन्हें हाथ से जाँचिए)`:'')+'।';return}
+  if(!confirm(`${hit.length} registration के UTR मिल गए:\n\n${hit.slice(0,15).map(r=>r.name+' · '+r.utr).join('\n')}${hit.length>15?'\n…':''}\n\nसब मंज़ूर करें?`))return;
+  for(const r of hit)await regOk(r.mobile);
+  $('rgBulkMsg').textContent=`✅ ${hit.length} मंज़ूर हुए।`+(dup.length?` ⚠️ ${dup.length} में UTR दो बार है — उन्हें हाथ से जाँचिए।`:'');$('rgBulk').value=''}
 
 /* ================= परीक्षा — objective exam after the game =================
    Paper (questions) : settings/exam_papers/<id>   (only the admin can write; answers kept in a scrambled form)
