@@ -586,6 +586,20 @@ body.tw .bottom .log{background:#fff8e8cc}
   #catchBtn{bottom:auto;top:calc(100% + 4px);right:0}
 }
 
+/* ---- registration ---- */
+#reg{max-width:560px;margin:0 auto}
+#reg h2{margin:0 0 8px}
+.rg-f{display:flex;flex-direction:column;gap:8px}
+.rg-f label{font-size:15px;font-weight:700;color:#5b4a3a}
+.rg-f input{width:100%;min-height:50px;font-size:18px;padding:8px 12px;border-radius:12px;border:1.5px solid #d9c7a3;background:#fffdf7}
+.rg-step{margin:12px 0;padding:12px;border-radius:14px;border:1.5px solid #e3d4b3;background:#fff}
+.rg-step h3{margin:0 0 8px;font-size:18px}
+.rg-qr{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+.rg-qr .qrbox{width:220px;height:220px;flex:none;background:#fff;border:2px solid #1f5a43;border-radius:12px;padding:8px;display:flex;align-items:center;justify-content:center}
+.rg-qr .qrbox img,.rg-qr .qrbox svg{width:100%;height:100%;image-rendering:pixelated}
+.rg-amt{font-size:34px;font-weight:800;color:#1f5a43;line-height:1.1}
+.rg-st{padding:12px;border-radius:12px;font-size:17px;font-weight:700;line-height:1.45}
+.rg-st.ok{background:#e6f4ec;border:1.5px solid #5aa07b;color:#1f5a43}.rg-st.wait{background:#fff6dd;border:1.5px solid #e8c766;color:#6b4e00}.rg-st.no{background:#fdf2f0;border:1.5px solid #d08a80;color:#8a2a1f}
 /* ---- परीक्षा (exam) ---- */
 #exam{max-width:720px;margin:0 auto}
 .ex-top{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:#1f5a43;color:#fff;margin-bottom:10px}
@@ -616,6 +630,7 @@ body.tw .bottom .log{background:#fff8e8cc}
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script defer src="firebase-config.js"></script>
+<script src="qr.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#174a34">
 <link rel="apple-touch-icon" href="cards/apple-touch-icon.png">
@@ -660,6 +675,7 @@ body.tw .bottom .log{background:#fff8e8cc}
   <div id="lanMessage" class="status">Start the host on the Windows computer first. All devices must use the same Wi-Fi/hotspot.</div>
   <div class="muted" id="lanHelp">On the host computer open <b>http://localhost:8765</b>. On phones open <b>http://HOST-IP:8765</b> (shown in the black host window).</div>
   <div class="row hidden" id="examRow"></div>
+  <div class="row hidden" id="regRow"><button class="btn exam-go" style="width:100%" onclick="regOpen()">📝 Registration करें (₹<span id="regAmtBtn">20</span>)</button></div>
   <div class="row" id="homeExtra"><button class="btn light" onclick="openLeaders()">🏆 Leaderboard</button><button class="btn light" onclick="openRules()">📜 खेल के नियम</button></div>
   <div class="row" id="installRow"><button class="btn light" onclick="installApp()">📲 App install करें (Home screen पर)</button></div>
   <div id="installHelp" class="status hidden" style="font-size:16px;text-align:left"></div>
@@ -738,7 +754,7 @@ body.tw .bottom .log{background:#fff8e8cc}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.26</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.27</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -856,6 +872,11 @@ body.tw .bottom .log{background:#fff8e8cc}
 </div>
 
 <!-- end of match -->
+<section id="reg" class="panel hidden">
+  <h2>📝 Registration — Jaina Timeless Orbit</h2>
+  <div id="regBody"></div>
+</section>
+
 <section id="exam" class="panel hidden">
   <div class="ex-top"><div class="ex-t" id="exTitleBar">📝 परीक्षा</div><div class="ex-count" id="exCount"></div><div class="ex-clock" id="exClock">--:--</div></div>
   <div id="exBody"></div>
@@ -902,6 +923,14 @@ body.tw .bottom .log{background:#fff8e8cc}
       <label><input type="checkbox" id="admEvOnly" checked onchange="adminRender()"> <b>सिर्फ़ इस Event के नतीजे, सिर्फ़ समय पर join करने वाले</b> (इनाम के लिए)</label>
       <div style="margin-top:8px;font-size:16px">📅 <b>Event चुनें:</b> <select id="admEvPick" onchange="adminRender()" style="font-size:16px;padding:6px 8px;border-radius:10px;max-width:100%"></select>
         <div class="muted" style="font-size:13px">पुराने दिनों के Event के नतीजे भी यहीं से देखिए — हर Event के नतीजे हमेशा रखे रहते हैं।</div></div>
+    </div>
+    <div id="admReg" style="background:#f3eefb;border:2px solid #b9a6dd;border-radius:14px;padding:10px 12px;margin:8px 0">
+      <h3 style="margin-top:0">🧾 Registration (UPI से फ़ीस)</h3>
+      <label style="font-size:17px;display:block"><input type="checkbox" id="rgOpen" onchange="regCfgSave()"> <b>Registration खुला है</b> — Home पर "📝 Registration करें" दिखेगा</label>
+      <div class="tools" style="margin-top:6px">UPI ID <input id="rgUpi" placeholder="जैसे 9379377771@ybl" style="min-width:200px"> नाम <input id="rgPayee" placeholder="QR पर दिखने वाला नाम"> फ़ीस ₹ <input id="rgAmt" type="number" min="1" value="20" style="width:80px"><button class="btn" onclick="regCfgSave()">💾 सेव</button></div>
+      <div id="rgNow" class="muted"></div>
+      <h4 style="margin:10px 0 4px">⏳ नए Registration — UPI app में पैसा आया देखकर ✅ दबाइए</h4><div id="rgPending" class="tbl"></div>
+      <h4 style="margin:10px 0 4px">✅ मंज़ूर</h4><div class="tools"><button class="btn light" onclick="regCsv()">⬇ Excel (CSV)</button><span id="rgSum" class="muted"></span></div><div id="rgDone" class="tbl"></div>
     </div>
     <div id="admExam" style="background:#eef2fb;border:2px solid #9fb2dd;border-radius:14px;padding:10px 12px;margin:8px 0">
       <h3 style="margin-top:0">📝 परीक्षा (Game के बाद)</h3>
@@ -1184,7 +1213,7 @@ function paintClock(){let el=$('turnClock');if(el){el.textContent=turnSeconds+'s
 document.addEventListener('pointerdown',()=>{unlockAudio()},{once:true});
 
 /* ---------- screens ---------- */
-function show(id){['home','passSetup','lanSetup','lobby','game','exam'].forEach(x=>$(x).classList.toggle('hidden',x!==id));
+function show(id){['home','passSetup','lanSetup','lobby','game','exam','reg'].forEach(x=>$(x).classList.toggle('hidden',x!==id));
   document.body.classList.toggle('in-game',id==='game');fitHeader()}
 function fitHeader(){document.documentElement.style.setProperty('--hdr',document.querySelector('.brand').offsetHeight+'px')}
 function showMode(m){mode=m;show(m==='pass'?'passSetup':'lanSetup');if(m==='pass')renderNames();
@@ -1827,7 +1856,7 @@ async function rosterLookup(){let m=$('playerMobile').value.replace(/\D/g,'');if
   try{await fbInit();if(!(await rosterOn())){$('playerName').disabled=false;return}
     let r=await rosterGet(m);
     if(r&&r.name){$('playerName').value=r.name;$('playerName').disabled=true;$('lanMessage').textContent=r.used?'🙏 '+r.name+' जी, आप एक बार खेल चुके हैं। 🏆 Leaderboard देखिए।':'🙏 जय जिनेन्द्र '+r.name+' जी! अब "▶ खेलें" दबाइए।'}
-    else{$('playerName').value='';$('playerName').disabled=true;$('lanMessage').textContent='यह मोबाइल नंबर students की list में नहीं है। सही नंबर लिखिए या Admin से संपर्क कीजिए।'}}catch(e){}}
+    else{$('playerName').value='';$('playerName').disabled=true;$('lanMessage').textContent='यह मोबाइल नंबर students की list में नहीं है। सही नंबर लिखिए'+(REG.cfg&&REG.cfg.open?' या नीचे "📝 Registration करें" से registration कीजिए।':' या Admin से संपर्क कीजिए।')+''}}catch(e){}}
 function maskMob(m){m=String(m||'');return m.length===10?m.slice(0,2)+'•••••'+m.slice(-3):m}
 async function openLeaders(){let box=$('leadBox');box.classList.remove('hidden');$('leadList').innerHTML='<div class="muted">लोड हो रहा है…</div>';
   try{await fbInit();let ev=await getEvent();let v=(await ONLINE.db.ref('leaders/'+(ev&&ev.id||'open')).orderByChild('score').limitToLast(10).once('value')).val()||{};
@@ -2033,7 +2062,7 @@ async function onlineApi(path,data){
     if(mobile.length!==10)throw Error('10 अंक का मोबाइल नंबर लिखिए।');
     // student list: only listed students may play, and only once
     let ron=await rosterOn(),rentry=null;ONLINE.ron=ron;ONLINE.usedMarked=0;
-    if(ron){rentry=await rosterGet(mobile);if(!rentry||!rentry.name)throw Error('यह मोबाइल नंबर students की list में नहीं है। Admin से संपर्क कीजिए।');name=String(rentry.name).trim().slice(0,22)}
+    if(ron){rentry=await rosterGet(mobile);if(!rentry||!rentry.name)throw Error('यह मोबाइल नंबर students की list में नहीं है। पहले "📝 Registration करें" से registration कीजिए — या Admin से संपर्क कीजिए।');name=String(rentry.name).trim().slice(0,22)}
     if(!name)throw Error('अपना नाम लिखिए।');
     let mh=await sha(mobile);ONLINE.mh=mh;ONLINE.name=name;ONLINE.mobile=mobile;
     // one mobile number = one room at a time; if you are still in a room, you go back to it
@@ -2250,10 +2279,11 @@ async function adminOpen(){
 async function adminLogin(){let pin=$('admPin').value.trim();if(!pin){$('admMsg').textContent='PIN लिखिए';return}
   try{await ONLINE.db.ref('admins/'+firebase.auth().currentUser.uid).set(pin);$('admLogin').classList.add('hidden');adminListen()}
   catch(e){$('admMsg').textContent='PIN गलत है (या Firebase Rules अभी नहीं बदले — ADMIN-RESULTS.txt देखिए)।'}}
-function adminListen(){ADM.src='online';exListen();liveLoad();if(!ADM.liveT)ADM.liveT=setInterval(liveLoad,10000);rosterListen();eventListen();modesListen();tableListen();$('admMsg').textContent='Online नतीजे — अपने आप ताज़ा होते रहते हैं।';$('admBody').classList.remove('hidden');
+function adminListen(){ADM.src='online';exListen();regAdminListen();liveLoad();if(!ADM.liveT)ADM.liveT=setInterval(liveLoad,10000);rosterListen();eventListen();modesListen();tableListen();$('admMsg').textContent='Online नतीजे — अपने आप ताज़ा होते रहते हैं।';$('admBody').classList.remove('hidden');
   ONLINE.db.ref('results').on('value',snap=>{let all=snap.val()||{},rows=[];
     EXA.subs=[];Object.entries(all).forEach(([k,v])=>{if(k.startsWith('exam_')){Object.values(v.pl||{}).forEach(x=>EXA.subs.push(Object.assign({pid:k.slice(5)},x)));return}});
-    Object.entries(all).forEach(([k,v])=>{if(k.startsWith('exam_'))return;let i=v.info||{};Object.values(v.pl||{}).forEach(p=>rows.push({key:k,ev:i.ev||'open',el:p.el!==false,quick:i.quick!==false,at:i.at||0,room:i.room||k.split('_')[0],title:i.title||'',round:i.round||1,over:!!i.over,target:i.target||0,
+    REGA.list=Object.values((all.reg||{}).pl||{});regAdminRender();
+    Object.entries(all).forEach(([k,v])=>{if(k.startsWith('exam_')||k==='reg')return;let i=v.info||{};Object.values(v.pl||{}).forEach(p=>rows.push({key:k,ev:i.ev||'open',el:p.el!==false,quick:i.quick!==false,at:i.at||0,room:i.room||k.split('_')[0],title:i.title||'',round:i.round||1,over:!!i.over,target:i.target||0,
       name:p.name,mobile:p.mobile,won:!!p.won,earned:p.earned||0,left:p.left||0,total:p.total||0,secs:p.secs||0,bot:!!p.bot}))});
     ADM.rows=rows;adminRender();exAdminRender()},e=>{$('admMsg').textContent='नतीजे पढ़ने की अनुमति नहीं — Firebase Rules देखिए (ADMIN-RESULTS.txt)।'})}
 /* ---- Live rooms (admin): which rooms are open right now and who is in them; refreshed every 10 s ---- */
@@ -2349,6 +2379,91 @@ function adminCsv(){let rows=adminFiltered(),q=v=>'"'+String(v??'').replace(/"/g
     rows.map(r=>[admTime(r.at),r.title?r.title+' ('+r.room+')':r.room,r.round,r.name,"'"+(r.mobile||''),r.won?r.earned:0,r.total,r.won?'हाँ':'',r.over?'हाँ':'',r.el===false?'नहीं — देर से':'हाँ',mmss(r.secs),r.bot?'हाँ':''].map(q).join(',')).join('\n');
   let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='timeless-orbit-results.csv';a.click()}
 if(/[?&]admin(=|&|$)/.test(location.search))window.addEventListener('load',adminOpen);
+
+/* ================= Registration with UPI fee =================
+   settings/reg           : {open, upi, payee, amount}         (admin)
+   results/reg/pl/<mobile>: the form + UTR (sent once per mobile; only the admin reads it); admin adds ok / no
+   leaders/reg/<hash>     : {st:'wait'|'ok'|'no', at}          (so the student can see his status)
+   roster/<mobile>        : added by the admin on ✅ → the student can play                                     */
+const REG={cfg:null};const REGA={list:[],cfg:null};
+async function regCfg(){try{await fbInit();return (await ONLINE.db.ref('settings/reg').once('value')).val()}catch(e){return null}}
+async function regOffer(){let r=$('regRow');if(!r)return;let c=await regCfg();REG.cfg=c;r.classList.toggle('hidden',!(c&&c.open&&c.upi));if(c&&c.amount)$('regAmtBtn').textContent=c.amount}
+function regUpiLink(c,mobile){return 'upi://pay?pa='+encodeURIComponent(c.upi)+'&pn='+encodeURIComponent(c.payee||'Timeless Orbit')+'&am='+Number(c.amount||20).toFixed(2)+'&cu=INR&tn='+encodeURIComponent('TO Reg '+mobile)}
+function regQr(text){try{let q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){return '<div class="muted">QR नहीं बन सका</div>'}}
+async function regOpen(){show('reg');$('regBody').innerHTML='<div class="muted" style="padding:16px">⏳ खुल रहा है…</div>';
+  let c=await regCfg();REG.cfg=c;
+  if(!c||!c.open||!c.upi){$('regBody').innerHTML='<div class="status">अभी Registration बंद है।</div><div class="row"><button class="btn light" onclick="regClose()">🏠 Home</button></div>';return}
+  let m=($('playerMobile')&&$('playerMobile').value||'').replace(/\D/g,'').slice(-10);
+  $('regBody').innerHTML=`<div class="rg-step"><h3>1️⃣ अपनी जानकारी</h3><div class="rg-f">
+      <label>📱 मोबाइल नंबर (10 अंक)</label><input id="rgM" inputmode="numeric" maxlength="10" value="${esc(m)}" oninput="regMob()">
+      <div id="rgStatus"></div>
+      <div id="rgForm"><label>👤 पूरा नाम</label><input id="rgN" maxlength="40">
+      <label>🎂 उम्र (साल)</label><input id="rgA" inputmode="numeric" maxlength="2">
+      <label>🏘️ शहर / गाँव</label><input id="rgC" maxlength="40"></div></div></div>
+    <div class="rg-step" id="rgPay"><h3>2️⃣ फ़ीस ₹${esc(c.amount||20)} — QR scan करके pay कीजिए</h3>
+      <div class="rg-qr"><div class="qrbox" id="rgQr"></div><div><div class="rg-amt">₹${esc(c.amount||20)}</div><div style="font-size:15px">UPI: <b>${esc(c.upi)}</b><br>नाम: <b>${esc(c.payee||'')}</b></div>
+        <a class="btn light" id="rgApp" style="margin-top:8px;display:inline-flex" href="#">📲 UPI App से Pay करें</a></div></div>
+      <div class="muted" style="margin-top:8px;font-size:14px">GPay / PhonePe / Paytm से scan कीजिए। दूसरे फ़ोन से भी scan कर सकते हैं।</div></div>
+    <div class="rg-step" id="rgUtrBox"><h3>3️⃣ Payment का Transaction ID (UTR)</h3><div class="rg-f">
+      <label>Pay करने के बाद UPI app में <b>12 अंकों का UTR / UPI Ref. No.</b> दिखता है — वह यहाँ लिखिए</label><input id="rgU" inputmode="numeric" maxlength="12" placeholder="जैसे 435612789012"></div>
+      <div class="row"><button class="btn" style="width:100%" onclick="regSubmit()">✅ Registration जमा करें</button></div></div>
+    <div id="rgMsg" class="status hidden"></div>
+    <div class="row"><button class="btn light" onclick="regClose()">🏠 Home</button></div>`;
+  regMob()}
+async function regMob(){let m=$('rgM').value.replace(/\D/g,'');$('rgM').value=m;let c=REG.cfg;
+  let link=regUpiLink(c,m||'');$('rgQr').innerHTML=regQr(link);$('rgApp').href=link;
+  let st=$('rgStatus');st.innerHTML='';['rgForm','rgPay','rgUtrBox'].forEach(x=>$(x).classList.remove('hidden'));
+  if(m.length!==10)return;
+  let ro=null,mk=null;try{ro=(await ONLINE.db.ref('roster/'+m).once('value')).val()}catch(e){}
+  try{mk=(await ONLINE.db.ref('leaders/reg/'+await sha(m)).once('value')).val()}catch(e){}
+  if($('rgM').value!==m)return;
+  const hide=()=>['rgForm','rgPay','rgUtrBox'].forEach(x=>$(x).classList.add('hidden'));
+  if(ro&&ro.name){hide();st.innerHTML=`<div class="rg-st ok">✅ ${esc(ro.name)} — आपका registration मंज़ूर है। आप खेल सकते हैं।</div>`}
+  else if(mk&&mk.st==='wait'){hide();st.innerHTML=`<div class="rg-st wait">⏳ आपका registration जमा है — Admin payment जाँच कर मंज़ूर करेंगे। थोड़ी देर बाद फिर देखिए।</div>`}
+  else if(mk&&mk.st==='no')st.innerHTML=`<div class="rg-st no">❌ पिछला registration मंज़ूर नहीं हुआ${mk.why?' ('+esc(mk.why)+')':''}। सही जानकारी और UTR के साथ फिर से भरिए।</div>`}
+async function regSubmit(){let c=REG.cfg,m=$('rgM').value.replace(/\D/g,''),n=$('rgN').value.trim(),a=$('rgA').value.replace(/\D/g,''),city=$('rgC').value.trim(),u=$('rgU').value.replace(/\D/g,'');
+  const bad=t=>{$('rgMsg').textContent='⚠️ '+t;$('rgMsg').classList.remove('hidden')};
+  if(m.length!==10)return bad('10 अंकों का मोबाइल नंबर लिखिए।');if(n.length<2)return bad('पूरा नाम लिखिए।');
+  if(!(+a>=3&&+a<=99))return bad('उम्र सही लिखिए।');if(city.length<2)return bad('शहर / गाँव लिखिए।');
+  if(u.length!==12)return bad('UTR / Transaction ID पूरे 12 अंकों का होता है — UPI app में देखकर लिखिए।');
+  $('rgMsg').textContent='⏳ जमा हो रहा है…';$('rgMsg').classList.remove('hidden');
+  let mh=await sha(m),rec={name:n,mobile:m,age:+a,city,utr:u,amount:+(c.amount||20),at:sNow()};
+  try{await ONLINE.db.ref('results/reg/info').set({reg:true,at:sNow()})}catch(e){}
+  try{await ONLINE.db.ref('results/reg/pl/'+m).set(rec)}
+  catch(e){return bad('इस मोबाइल नंबर से registration पहले ही जमा है। बदलना हो तो Admin से संपर्क कीजिए।')}
+  try{await ONLINE.db.ref('leaders/reg/'+mh).set({st:'wait',at:sNow()})}catch(e){}
+  if($('playerMobile'))$('playerMobile').value=m;
+  $('regBody').innerHTML=`<div class="rg-st wait" style="font-size:19px">🙏 धन्यवाद ${esc(n)}!<br>आपका registration जमा हो गया।<br>Admin payment (UTR ${esc(u)}) जाँच कर मंज़ूर करेंगे — उसके बाद आप इसी मोबाइल नंबर से खेल सकेंगे।</div>
+    <div class="row"><button class="btn light" onclick="regClose()">🏠 Home</button></div>`}
+function regClose(){$('reg').classList.add('hidden');showHome()}
+/* admin side */
+async function regCfgSave(){let upi=$('rgUpi').value.trim(),payee=$('rgPayee').value.trim(),amount=Math.max(1,parseInt($('rgAmt').value)||20),open=$('rgOpen').checked;
+  if(open&&!/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(upi)){$('rgOpen').checked=false;alert('पहले सही UPI ID लिखिए (जैसे 9379377771@ybl)।');open=false}
+  try{await ONLINE.db.ref('settings/reg').set({open,upi,payee,amount,at:sNow()})}catch(e){alert('सेव नहीं हुआ: '+e.message)}}
+function regAdminListen(){ONLINE.db.ref('settings/reg').on('value',sn=>{let c=sn.val()||{};REGA.cfg=c;$('rgOpen').checked=!!c.open;
+  if(document.activeElement!==$('rgUpi'))$('rgUpi').value=c.upi||'';if(document.activeElement!==$('rgPayee'))$('rgPayee').value=c.payee||'';if(c.amount&&document.activeElement!==$('rgAmt'))$('rgAmt').value=c.amount;
+  $('rgNow').innerHTML=c.upi?`UPI: <b>${esc(c.upi)}</b> · ${esc(c.payee||'')} · ₹${c.amount||20} · ${c.open?'<b style="color:#1f7a4d">🟢 खुला</b>':'<b style="color:#a33">🔴 बंद</b>'}`:'अभी UPI ID नहीं डाली।'})}
+function regAdminRender(){if(!$('rgPending'))return;let L=REGA.list.slice().sort((a,b)=>(a.at||0)-(b.at||0));
+  let utrCount={};L.forEach(r=>utrCount[r.utr]=(utrCount[r.utr]||0)+1);
+  let P=L.filter(r=>!r.ok&&!r.no),D=L.filter(r=>r.ok);
+  const row=(r,btn)=>`<tr><td style="text-align:left"><b>${esc(r.name)}</b></td><td>${esc(r.mobile)}</td><td>${esc(r.age)}</td><td>${esc(r.city)}</td><td><b>${esc(r.utr)}</b>${utrCount[r.utr]>1?' <span style="color:#a33;font-weight:800">⚠️ यही UTR दो बार</span>':''}</td><td>₹${esc(r.amount)}</td><td>${admTime(r.at)}</td>${btn}</tr>`;
+  const head='<tr><th>नाम</th><th>मोबाइल</th><th>उम्र</th><th>शहर/गाँव</th><th>UTR</th><th>फ़ीस</th><th>समय</th><th></th></tr>';
+  $('rgPending').innerHTML=P.length?`<table class="score-table">${head}${P.map(r=>row(r,`<td style="white-space:nowrap"><button class="btn" onclick="regOk('${r.mobile}')">✅ मंज़ूर</button> <button class="btn light" onclick="regNo('${r.mobile}')">❌ नहीं</button></td>`)).join('')}</table>`:'<div class="muted">कोई नया registration नहीं।</div>';
+  $('rgDone').innerHTML=D.length?`<table class="score-table">${head}${D.map(r=>row(r,`<td><button class="btn light" onclick="regUndo('${r.mobile}')">↩ वापस</button></td>`)).join('')}</table>`:'<div class="muted">अभी कोई मंज़ूर नहीं।</div>';
+  $('rgSum').textContent=D.length?`${D.length} मंज़ूर · कुल ₹${D.reduce((t,r)=>t+(+r.amount||0),0)}`:''}
+async function regOk(m){let r=REGA.list.find(x=>x.mobile===m);if(!r)return;
+  try{await ONLINE.db.ref('roster/'+m).update({name:r.name,age:r.age||'',city:r.city||'',reg:true});
+    await ONLINE.db.ref('results/reg/pl/'+m).update({ok:true,no:null,okAt:sNow()});
+    await ONLINE.db.ref('leaders/reg/'+await sha(m)).set({st:'ok',at:sNow()})}catch(e){alert('नहीं हुआ: '+e.message)}}
+async function regNo(m){let why=prompt('मंज़ूर क्यों नहीं? (student को दिखेगा)','UTR नहीं मिला');if(why===null)return;
+  try{await ONLINE.db.ref('leaders/reg/'+await sha(m)).set({st:'no',why:why||'',at:sNow()});
+    await ONLINE.db.ref('results/reg/pl/'+m).remove()}catch(e){alert('नहीं हुआ: '+e.message)}}   // removed → the student can fill the form again
+async function regUndo(m){if(!confirm('इस student को Student list से हटाकर फिर "नए" में रखें?'))return;
+  try{await ONLINE.db.ref('roster/'+m).remove();await ONLINE.db.ref('results/reg/pl/'+m).update({ok:null});
+    await ONLINE.db.ref('leaders/reg/'+await sha(m)).set({st:'wait',at:sNow()})}catch(e){alert(e.message)}}
+function regCsv(){let q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',L=REGA.list.filter(r=>r.ok);
+  let csv='\ufeff'+['नाम','मोबाइल','उम्र','शहर/गाँव','UTR','फ़ीस','समय'].map(q).join(',')+'\n'+L.map(r=>[r.name,"'"+r.mobile,r.age,r.city,"'"+r.utr,r.amount,admTime(r.at)].map(q).join(',')).join('\n');
+  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='registrations.csv';a.click()}
 
 /* ================= परीक्षा — objective exam after the game =================
    Paper (questions) : settings/exam_papers/<id>   (only the admin can write; answers kept in a scrambled form)
@@ -2542,7 +2657,7 @@ function showHome(){
   show('home')}
 (function(){if(/[?&]admin(=|&|$)/.test(location.search))return;
   ['home','lanSetup','passSetup'].forEach(x=>$(x).classList.add('hidden'));$('bootMsg').classList.remove('hidden');   // wait for the admin's choice, then show one screen
-  loadModes().then(()=>{$('bootMsg').classList.add('hidden');if(!room&&!G)showHome()});setTimeout(showEventLine,900);setTimeout(exOffer,1500);setInterval(()=>{if(!$('lanSetup').classList.contains('hidden'))exOffer()},30000);setInterval(()=>{if(!$('lanSetup').classList.contains('hidden'))showEventLine()},20000);if(localStorage.getItem('toMobile'))setTimeout(rosterLookup,1200)})();
+  loadModes().then(()=>{$('bootMsg').classList.add('hidden');if(!room&&!G)showHome()});setTimeout(showEventLine,900);setTimeout(exOffer,1500);setTimeout(regOffer,1200);setInterval(()=>{if(!$('lanSetup').classList.contains('hidden')){exOffer();regOffer()}},30000);setInterval(()=>{if(!$('lanSetup').classList.contains('hidden'))showEventLine()},20000);if(localStorage.getItem('toMobile'))setTimeout(rosterLookup,1200)})();
 </script>
 </body>
 </html>
