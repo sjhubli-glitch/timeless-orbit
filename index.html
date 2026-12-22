@@ -754,7 +754,7 @@ body.tw .bottom .log{background:#fff8e8cc}
   </div>
 </section>
 </main>
-<footer>Jaina Timeless Orbit · Online · <b>v12.27-a</b></footer>
+<footer>Jaina Timeless Orbit · Online · <b>v12.27-b</b></footer>
 
 <!-- colour choice for Wild / +4 -->
 <div id="colorPick" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Choose colour">
@@ -2450,8 +2450,9 @@ function regAdminListen(){ONLINE.db.ref('settings/reg').on('value',sn=>{let c=sn
   $('rgNow').innerHTML=c.upi?`UPI: <b>${esc(c.upi)}</b> · ${esc(c.payee||'')} · ₹${c.amount||20} · ${c.open?'<b style="color:#1f7a4d">🟢 खुला</b>':'<b style="color:#a33">🔴 बंद</b>'}`:'अभी UPI ID नहीं डाली।'})}
 function regAdminRender(){if(!$('rgPending'))return;let L=REGA.list.slice().sort((a,b)=>(a.at||0)-(b.at||0));
   let utrCount={};L.forEach(r=>utrCount[r.utr]=(utrCount[r.utr]||0)+1);
+  let nm=r=>String(r.name||'').toLowerCase().replace(/\s+/g,' ').trim(),nameCount={};L.forEach(r=>nameCount[nm(r)]=(nameCount[nm(r)]||0)+1);   // same name from another mobile
   let P=L.filter(r=>!r.ok&&!r.no),D=L.filter(r=>r.ok);
-  const row=(r,btn)=>`<tr><td style="text-align:left"><b>${esc(r.name)}</b></td><td>${esc(r.mobile)}</td><td>${esc(r.age)}</td><td>${esc(r.city)}</td><td><b>${esc(r.utr)}</b>${utrCount[r.utr]>1?' <span style="color:#a33;font-weight:800">⚠️ यही UTR दो बार</span>':''}</td><td>₹${esc(r.amount)}</td><td>${admTime(r.at)}</td>${btn}</tr>`;
+  const row=(r,btn)=>`<tr><td style="text-align:left"><b>${esc(r.name)}</b>${nameCount[nm(r)]>1?' <span style="color:#a33;font-weight:800">⚠️ यही नाम दूसरे mobile से भी</span>':''}</td><td>${esc(r.mobile)}</td><td>${esc(r.age)}</td><td>${esc(r.city)}</td><td><b>${esc(r.utr)}</b>${utrCount[r.utr]>1?' <span style="color:#a33;font-weight:800">⚠️ यही UTR दो बार</span>':''}</td><td>₹${esc(r.amount)}</td><td>${admTime(r.at)}</td>${btn}</tr>`;
   const head='<tr><th>नाम</th><th>मोबाइल</th><th>उम्र</th><th>शहर/गाँव</th><th>UTR</th><th>फ़ीस</th><th>समय</th><th></th></tr>';
   $('rgPending').innerHTML=P.length?`<table class="score-table">${head}${P.map(r=>row(r,`<td style="white-space:nowrap"><button class="btn" onclick="regOk('${r.mobile}')">✅ मंज़ूर</button> <button class="btn light" onclick="regNo('${r.mobile}')">❌ नहीं</button></td>`)).join('')}</table>`:'<div class="muted">कोई नया registration नहीं।</div>';
   $('rgDone').innerHTML=D.length?`<table class="score-table">${head}${D.map(r=>row(r,`<td><button class="btn light" onclick="regUndo('${r.mobile}')">↩ वापस</button></td>`)).join('')}</table>`:'<div class="muted">अभी कोई मंज़ूर नहीं।</div>';
@@ -2467,9 +2468,9 @@ async function regUndo(m){if(!confirm('इस student को Student list से
   try{await ONLINE.db.ref('roster/'+m).remove();await ONLINE.db.ref('results/reg/pl/'+m).update({ok:null});
     await ONLINE.db.ref('leaders/reg/'+await sha(m)).set({st:'wait',at:sNow()})}catch(e){alert(e.message)}}
 function regCsv(all){let q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',L=REGA.list.filter(r=>all||r.ok).sort((a,b)=>(a.at||0)-(b.at||0));
-  let cnt={};REGA.list.forEach(r=>cnt[r.utr]=(cnt[r.utr]||0)+1);
+  let cnt={},nc={},nm=r=>String(r.name||'').toLowerCase().replace(/\s+/g,' ').trim();REGA.list.forEach(r=>{cnt[r.utr]=(cnt[r.utr]||0)+1;nc[nm(r)]=(nc[nm(r)]||0)+1});
   // UTR as text (="…") so Excel keeps all 12 digits and VLOOKUP / MATCH with the bank statement works
-  let csv='\ufeff'+['नाम','मोबाइल','उम्र','शहर/गाँव','UTR','फ़ीस','समय','स्थिति','ध्यान दें'].map(q).join(',')+'\n'+L.map(r=>[r.name,'="'+r.mobile+'"',r.age,r.city,'="'+r.utr+'"',r.amount,admTime(r.at),r.ok?'मंज़ूर':'नया (जाँच बाकी)',cnt[r.utr]>1?'यही UTR दो बार':''].map((v,i)=>i===1||i===4?v:q(v)).join(',')).join('\n');
+  let csv='\ufeff'+['नाम','मोबाइल','उम्र','शहर/गाँव','UTR','फ़ीस','समय','स्थिति','ध्यान दें'].map(q).join(',')+'\n'+L.map(r=>[r.name,'="'+r.mobile+'"',r.age,r.city,'="'+r.utr+'"',r.amount,admTime(r.at),r.ok?'मंज़ूर':'नया (जाँच बाकी)',[cnt[r.utr]>1?'यही UTR दो बार':'',nc[nm(r)]>1?'यही नाम दूसरे mobile से भी':''].filter(Boolean).join(' · ')].map((v,i)=>i===1||i===4?v:q(v)).join(',')).join('\n');
   let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=all?'registrations-all.csv':'registrations-approved.csv';a.click()}
 async function regBulk(){let got=new Set(($('rgBulk').value.match(/\d{12}/g)||[]));if(!got.size){$('rgBulkMsg').textContent='12 अंकों का कोई UTR नहीं मिला।';return}
   let cnt={};REGA.list.forEach(r=>cnt[r.utr]=(cnt[r.utr]||0)+1);
